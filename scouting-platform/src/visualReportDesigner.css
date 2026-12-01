@@ -80,3 +80,8 @@
 .vrd-pizza-center{width:142px;height:142px}
 .vrd-pizza-center img{width:78px;height:78px}
 @media(max-width:680px){.vrd-pizza-graphic{width:100%}.vrd-pizza-center{width:96px;height:96px}.vrd-pizza-center img{width:56px;height:56px}}
+/* Keep the third Venn metric caption below the circles, clear of the bottom region. */
+.vrd-venn-wrap{margin-bottom:58px}
+.vrd-venn-caption-c{top:auto;bottom:-25px;left:50%;transform:translateX(-50%)}
+.vrd-venn-note{bottom:-46px}
+@media(max-width:680px){.vrd-venn-wrap{margin-bottom:58px}.vrd-venn-caption-c{bottom:-23px}.vrd-venn-note{bottom:-44px}}

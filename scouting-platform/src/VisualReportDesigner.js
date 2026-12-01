@@ -125,7 +125,7 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, showAverage }
   const orderedScores = [...scores].sort((a, b) => categoryOrder[metricCategory(a.metric)] - categoryOrder[metricCategory(b.metric)] || String(a.metric).localeCompare(String(b.metric)));
   const step = (Math.PI * 2) / orderedScores.length;
   const gap = Math.min(.035, step * .12);
-  const slices = orderedScores.slice(0, 12).map((item, index) => {
+  const slices = orderedScores.slice(0, 15).map((item, index) => {
     const start = -Math.PI / 2 + step * index + gap / 2;
     const end = -Math.PI / 2 + step * (index + 1) - gap / 2;
     const radius = innerRadius + (outerRadius - innerRadius) * Math.max(0, Math.min(100, item.score)) / 100;
@@ -138,9 +138,8 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, showAverage }
   const categoryLabels = ["Attacking", "Passing", "Defending"].map((category) => {
     const members = slices.filter((slice) => slice.category === category);
     if (!members.length) return null;
-    const x = members.reduce((sum, slice) => sum + Math.cos(slice.angle), 0);
-    const y = members.reduce((sum, slice) => sum + Math.sin(slice.angle), 0);
-    const angle = Math.atan2(y, x);
+    // Metrics in each category are contiguous; centre its heading on that arc.
+    const angle = (members[0].angle + members[members.length - 1].angle) / 2;
     return { category, x: centerX + Math.cos(angle) * 326, y: centerY + Math.sin(angle) * 326 };
   }).filter(Boolean);
   return <div className="vrd-pizza-wrap">
@@ -314,7 +313,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   useEffect(() => { if (!pizzaMetrics.length && pizzaMetricOptions.length) setPizzaMetrics(pizzaMetricOptions.slice(0, 8)); }, [pizzaMetricOptions, pizzaMetrics.length]);
   const togglePizzaMetric = (metric) => setPizzaMetrics((current) => {
     if (current.includes(metric)) return current.filter((item) => item !== metric);
-    if (current.length >= 12) return current;
+    if (current.length >= 15) return current;
     return [...current, metric];
   });
   const filteredReports = useMemo(() => {
@@ -350,7 +349,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             <label><span>{visual === "pizza" ? "Team for pizza chart" : "Highlight team"}</span><select value={highlightedTeam} onChange={(event) => setHighlightedTeam(event.target.value)}><option value="">{visual === "pizza" ? "Select team" : "None"}</option>{filteredRows.map((row, index) => <option key={`${row[teamKey]}-${index}`} value={row[teamKey]}>{row[teamKey]}</option>)}</select></label>
             <label><span>Horizontal measure</span><select value={metricX} onChange={(event) => setMetricX(event.target.value)}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
             <label><span>Vertical measure</span><select value={metricY} onChange={(event) => setMetricY(event.target.value)}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
-            {visual === "pizza" && <><div className="vrd-pizza-metric-picker"><strong>Metrics for pizza slices</strong><small>Choose up to 12 metrics.</small>{pizzaMetricOptions.map((metric) => <label key={metric}><input type="checkbox" checked={pizzaMetrics.includes(metric)} onChange={() => togglePizzaMetric(metric)} /><span>{metric}</span></label>)}</div><label className="vrd-sidebar-check"><input type="checkbox" checked={showAverage} onChange={(event) => setShowAverage(event.target.checked)} /><span>Compare league average</span></label></>}
+            {visual === "pizza" && <><div className="vrd-pizza-metric-picker"><strong>Metrics for pizza slices</strong><small>Choose up to 15 metrics.</small>{pizzaMetricOptions.map((metric) => <label key={metric}><input type="checkbox" checked={pizzaMetrics.includes(metric)} onChange={() => togglePizzaMetric(metric)} /><span>{metric}</span></label>)}</div><label className="vrd-sidebar-check"><input type="checkbox" checked={showAverage} onChange={(event) => setShowAverage(event.target.checked)} /><span>Compare league average</span></label></>}
             {visual === "venn" && <>
               <label><span>Third measure</span><select value={metricZ} onChange={(event) => setMetricZ(event.target.value)}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
               <label><span>Qualification threshold</span><select value={threshold} onChange={(event) => setThreshold(event.target.value)}><option>Top 50%</option><option>Top 25%</option></select></label>
@@ -363,7 +362,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             {visual === "scatter" ? <>
               <label><span>Horizontal measure</span><select value={metricX} onChange={(event) => setMetricX(event.target.value)}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
               <label><span>Vertical measure</span><select value={metricY} onChange={(event) => setMetricY(event.target.value)}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
-            </> : visual === "venn" ? <><label><span>First measure</span><select value={metricX} onChange={(event) => setMetricX(event.target.value)}>{pizzaMetricOptions.map((metric) => <option key={metric}>{metric}</option>)}</select></label><label><span>Second measure</span><select value={metricY} onChange={(event) => setMetricY(event.target.value)}>{pizzaMetricOptions.map((metric) => <option key={metric}>{metric}</option>)}</select></label><label><span>Third measure</span><select value={metricZ} onChange={(event) => setMetricZ(event.target.value)}>{pizzaMetricOptions.map((metric) => <option key={metric}>{metric}</option>)}</select></label><label><span>Qualification threshold</span><select value={threshold} onChange={(event) => setThreshold(event.target.value)}><option>Top 50%</option><option>Top 25%</option></select></label></> : <><div className="vrd-pizza-metric-picker"><strong>{visual === "pizza" ? "Metrics for pizza slices" : "Metrics to include"}</strong><small>Choose up to 12 metrics.</small>{pizzaMetricOptions.map((metric) => <label key={metric}><input type="checkbox" checked={pizzaMetrics.includes(metric)} onChange={() => togglePizzaMetric(metric)} /><span>{metric}</span></label>)}</div>{visual === "pizza" && <label className="vrd-sidebar-check"><input type="checkbox" checked={showAverage} onChange={(event) => setShowAverage(event.target.checked)} /><span>Compare league average</span></label>}</>}
+            </> : visual === "venn" ? <><label><span>First measure</span><select value={metricX} onChange={(event) => setMetricX(event.target.value)}>{pizzaMetricOptions.map((metric) => <option key={metric}>{metric}</option>)}</select></label><label><span>Second measure</span><select value={metricY} onChange={(event) => setMetricY(event.target.value)}>{pizzaMetricOptions.map((metric) => <option key={metric}>{metric}</option>)}</select></label><label><span>Third measure</span><select value={metricZ} onChange={(event) => setMetricZ(event.target.value)}>{pizzaMetricOptions.map((metric) => <option key={metric}>{metric}</option>)}</select></label><label><span>Qualification threshold</span><select value={threshold} onChange={(event) => setThreshold(event.target.value)}><option>Top 50%</option><option>Top 25%</option></select></label></> : <><div className="vrd-pizza-metric-picker"><strong>{visual === "pizza" ? "Metrics for pizza slices" : "Metrics to include"}</strong><small>Choose up to 15 metrics.</small>{pizzaMetricOptions.map((metric) => <label key={metric}><input type="checkbox" checked={pizzaMetrics.includes(metric)} onChange={() => togglePizzaMetric(metric)} /><span>{metric}</span></label>)}</div>{visual === "pizza" && <label className="vrd-sidebar-check"><input type="checkbox" checked={showAverage} onChange={(event) => setShowAverage(event.target.checked)} /><span>Compare league average</span></label>}</>}
             <p className="vrd-help">Charts compare the selected player with the other players in the uploaded dataset that generated the automatic scouting report.</p>
           </> : <>
             <label><span>Find a player/report</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search players" /></label>
