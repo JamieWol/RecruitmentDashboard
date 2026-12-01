@@ -1017,6 +1017,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     rows={filteredPlayers.length ? filteredPlayers : players}
     metrics={metrics}
     defaultTitle={selectedPlayer?.["Player Name"] || selectedPlayer?.["Full Player Name"] || "Player Scout Report"}
+    persistKey={`scoutpro-visual-designer:${user?.id || "anonymous"}:player-data`}
     onClose={() => setVisualDesignerOpen(false)}
   />;
 

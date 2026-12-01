@@ -1714,6 +1714,7 @@ export default function ScoutingReportsPageFinal() {
       mode="scout"
       reports={profileCandidates}
       defaultTitle="Scout Reports Overview"
+      persistKey={`scoutpro-visual-designer:${user?.id || "anonymous"}:published-reports`}
       onClose={() => setVisualDesignerOpen(false)}
     />;
   }

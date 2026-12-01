@@ -2143,6 +2143,7 @@ export default function TeamAnalysisPage() {
   const [isRestoring, setIsRestoring] = useState(true);
   const [moreOpen, setMoreOpen] = useState(false);
   const [visualDesignerOpen, setVisualDesignerOpen] = useState(false);
+  const visualDesignerStorageKey = `scoutpro-team-analysis-visual-designer:${user?.id || "anonymous"}`;
   const [tacticalPadOpen, setTacticalPadOpen] = useState(() => {
     try { return localStorage.getItem(tacticalViewStorageKey) === "tactical-pad"; } catch { return false; }
   });
@@ -2150,6 +2151,25 @@ export default function TeamAnalysisPage() {
   const dashboardRef = useRef(null);
   const hydrated = useRef(false);
   const storageKey = `scoutpro-team-analysis-uploaded-data:${user?.id || "anonymous"}`;
+
+  useEffect(() => {
+    if (authLoading) return;
+    try { setVisualDesignerOpen(localStorage.getItem(visualDesignerStorageKey) === "open"); } catch { setVisualDesignerOpen(false); }
+  }, [authLoading, visualDesignerStorageKey]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    try { localStorage.setItem(visualDesignerStorageKey, visualDesignerOpen ? "open" : "closed"); } catch {}
+  }, [authLoading, visualDesignerOpen, visualDesignerStorageKey]);
+
+  const openVisualDesigner = () => {
+    try { localStorage.setItem(visualDesignerStorageKey, "open"); } catch {}
+    setVisualDesignerOpen(true);
+  };
+  const closeVisualDesigner = () => {
+    try { localStorage.setItem(visualDesignerStorageKey, "closed"); } catch {}
+    setVisualDesignerOpen(false);
+  };
 
   useEffect(() => {
     if (tacticalViewOwner.current !== tacticalViewStorageKey) {
@@ -2539,7 +2559,7 @@ export default function TeamAnalysisPage() {
       <button type="button" className="sr-team-analysis-more-trigger" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>More <span aria-hidden="true">▾</span></button>
       {moreOpen && <div className="sr-team-analysis-more-menu" role="menu">
         <button type="button" role="menuitem" onClick={() => { setTacticalPadOpen((open) => !open); setMoreOpen(false); }}>{tacticalPadOpen ? "Team Analysis" : "Tactical Pad"}</button>
-        <button type="button" role="menuitem" disabled={!teamRows.length} onClick={() => { setVisualDesignerOpen(true); setMoreOpen(false); }}>Visual Report Designer</button>
+        <button type="button" role="menuitem" disabled={!teamRows.length} onClick={() => { openVisualDesigner(); setMoreOpen(false); }}>Visual Report Designer</button>
       </div>}
     </div>
   );
@@ -2579,7 +2599,8 @@ export default function TeamAnalysisPage() {
       metrics={metrics}
       selectedTeam={selectedTeam}
       defaultTitle={`${selectedTeamName || "League"} Team Analysis`}
-      onClose={() => setVisualDesignerOpen(false)}
+      persistKey={`scoutpro-visual-designer:${user?.id || "anonymous"}:team-analysis`}
+      onClose={closeVisualDesigner}
     />;
   }
 
@@ -2626,7 +2647,7 @@ export default function TeamAnalysisPage() {
             <button
               type="button"
               className="sr-outline"
-              onClick={() => setVisualDesignerOpen(true)}
+              onClick={openVisualDesigner}
               disabled={!rows.length || isRestoring}
             >
               Design visuals

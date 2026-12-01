@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { ClubBadge } from "./ClubBadge";
 import "./visualReportDesigner.css";
@@ -26,12 +26,29 @@ const dataPlayerName = (player) => String(player?.["Player Name"] || player?.["F
 const playerClub = (report) => String(report?.player_club || report?.playerClub || report?.report?.player_club || report?.report?.playerClub || report?.team || report?.Team || report?.club || "Club not added").trim();
 const metricDisplay = (value) => value === null ? "—" : Number.isInteger(value) ? String(value) : value.toFixed(1);
 const lowerIsBetter = (metric) => /against|conceded|fouls?|turnovers?|loss(?:es)?|errors?|miscontrol|dispossessed|yellow cards?|red cards?/i.test(String(metric));
+const vennCutoff = (rows, metric, threshold) => {
+  const values = rows.map((row) => numberValue(row[metric])).filter((value) => value !== null).sort((a, b) => a - b);
+  const cutoffIndex = Math.min(values.length - 1, Math.max(0, lowerIsBetter(metric)
+    ? Math.floor(values.length * (threshold === "Top 25%" ? .25 : .5))
+    : Math.ceil(values.length * (threshold === "Top 25%" ? .75 : .5)) - 1));
+  return values[cutoffIndex] ?? 0;
+};
+const isVennQualified = (row, metric, cutoff) => {
+  const value = numberValue(row[metric]);
+  return value !== null && (lowerIsBetter(metric) ? value <= cutoff : value >= cutoff);
+};
+const getMiddleTeams = (rows, teamKey, metrics, threshold) => {
+  const unique = [...new Set(metrics.filter(Boolean))];
+  if (unique.length < 3) return [];
+  const cutoffs = unique.map((metric) => vennCutoff(rows, metric, threshold));
+  return rows.filter((row) => unique.every((metric, i) => isVennQualified(row, metric, cutoffs[i]))).map((row) => String(row[teamKey] || "")).filter(Boolean);
+};
 
-function TeamGraphic({ type, rows, teamKey, metricX, metricY, metricZ, threshold, highlighted, palette, labels, metrics = [] }) {
+function TeamGraphic({ type, rows, teamKey, metricX, metricY, metricZ, threshold, highlighted, highlightedMiddleTeam, vennColors, palette, labels, metrics = [] }) {
   if (type === "pizza") return <TeamPizza rows={rows} teamKey={teamKey} metrics={metrics} selectedTeam={highlighted} palette={palette} />;
   const values = rows.map((row) => ({ name: String(row[teamKey] || "Team"), x: numberValue(row[metricX]), y: numberValue(row[metricY]) })).filter((row) => row.x !== null && row.y !== null);
   if (!values.length) return <div className="vrd-empty">Choose two numeric measures to preview the chart.</div>;
-  if (type === "venn") return <TeamVenn rows={rows} teamKey={teamKey} metrics={[metricX, metricY, metricZ]} threshold={threshold} palette={palette} />;
+  if (type === "venn") return <TeamVenn rows={rows} teamKey={teamKey} metrics={[metricX, metricY, metricZ]} threshold={threshold} highlightedMiddleTeam={highlightedMiddleTeam} colors={vennColors} palette={palette} />;
   if (type === "ranking") {
     const ranked = [...values].sort((a, b) => (b.y ?? 0) - (a.y ?? 0)).slice(0, 10);
     const max = Math.max(1, ...ranked.map((row) => row.y));
@@ -55,30 +72,24 @@ function TeamGraphic({ type, rows, teamKey, metricX, metricY, metricZ, threshold
   </svg>;
 }
 
-function TeamVenn({ rows, teamKey, metrics, threshold, palette }) {
+function TeamVenn({ rows, teamKey, metrics, threshold, highlightedMiddleTeam, colors, palette }) {
   const validMetrics = metrics.filter(Boolean);
   if (validMetrics.length < 3) return <div className="vrd-empty">Choose three numeric measures for the Venn diagram.</div>;
   const distinctMetrics = [...new Set(validMetrics)];
   if (distinctMetrics.length < 3) return <div className="vrd-empty">Choose three different numeric measures for the Venn diagram.</div>;
-  const cutoffs = distinctMetrics.map((metric) => {
-    const values = rows.map((row) => numberValue(row[metric])).filter((value) => value !== null).sort((a, b) => a - b);
-    const cutoffIndex = Math.min(values.length - 1, Math.max(0, lowerIsBetter(metric)
-      ? Math.floor(values.length * (threshold === "Top 25%" ? .25 : .5))
-      : Math.ceil(values.length * (threshold === "Top 25%" ? .75 : .5)) - 1));
-    return values[cutoffIndex] ?? 0;
-  });
+  const cutoffs = distinctMetrics.map((metric) => vennCutoff(rows, metric, threshold));
   const groups = { a: [], b: [], c: [], ab: [], ac: [], bc: [], abc: [] };
   rows.forEach((row) => {
-    const values = distinctMetrics.map((metric, i) => numberValue(row[metric]) !== null && (lowerIsBetter(metric) ? numberValue(row[metric]) <= cutoffs[i] : numberValue(row[metric]) >= cutoffs[i]));
+    const values = distinctMetrics.map((metric, i) => isVennQualified(row, metric, cutoffs[i]));
     const key = values.map(Boolean).map((value) => value ? "1" : "0").join("");
     const name = String(row[teamKey] || "");
     const group = { "100": "a", "010": "b", "001": "c", "110": "ab", "101": "ac", "011": "bc", "111": "abc" }[key];
     if (group && name) groups[group].push(name);
   });
   const regions = [["a", 7, 34], ["b", 75, 34], ["c", 41, 76], ["ab", 41, 23], ["ac", 25, 58], ["bc", 58, 58], ["abc", 42, 47]];
-  return <div className="vrd-venn-wrap"><svg className="vrd-venn-svg" viewBox="0 0 800 440" aria-label="Teams meeting three metric criteria"><circle cx="300" cy="190" r="150" fill={palette.accent} fillOpacity=".10" stroke={palette.accent} strokeOpacity=".65" strokeWidth="2"/><circle cx="500" cy="190" r="150" fill="#d8528c" fillOpacity=".10" stroke="#d8528c" strokeOpacity=".65" strokeWidth="2"/><circle cx="400" cy="290" r="150" fill="#45a58b" fillOpacity=".12" stroke="#45a58b" strokeOpacity=".7" strokeWidth="2"/></svg>
+  return <div className="vrd-venn-wrap"><svg className="vrd-venn-svg" viewBox="0 0 800 440" aria-label="Teams meeting three metric criteria"><circle cx="300" cy="190" r="150" fill={colors.a} fillOpacity=".13" stroke={colors.a} strokeOpacity=".85" strokeWidth="2.5"/><circle cx="500" cy="190" r="150" fill={colors.b} fillOpacity=".13" stroke={colors.b} strokeOpacity=".85" strokeWidth="2.5"/><circle cx="400" cy="290" r="150" fill={colors.c} fillOpacity=".14" stroke={colors.c} strokeOpacity=".9" strokeWidth="2.5"/></svg>
     <div className="vrd-venn-caption vrd-venn-caption-a">{distinctMetrics[0]}</div><div className="vrd-venn-caption vrd-venn-caption-b">{distinctMetrics[1]}</div><div className="vrd-venn-caption vrd-venn-caption-c">{distinctMetrics[2]}</div>
-    {regions.map(([key, left, top]) => <div className={`vrd-venn-region vrd-venn-region-${key}`} style={{ left: `${left}%`, top: `${top}%` }} key={key}><b>{groups[key].length || 0}</b><div>{groups[key].slice(0, 4).map((club) => <span title={club} key={club}><ClubBadge club={club} size={20} /></span>)}{groups[key].length > 4 && <small>+{groups[key].length - 4}</small>}</div></div>)}
+    {regions.map(([key, left, top]) => { const regionTeams = key === "abc" && highlightedMiddleTeam && groups.abc.includes(highlightedMiddleTeam) ? [highlightedMiddleTeam, ...groups.abc.filter((team) => team !== highlightedMiddleTeam)].slice(0, 4) : groups[key].slice(0, 4); return <div className={`vrd-venn-region vrd-venn-region-${key}`} style={{ left: `${left}%`, top: `${top}%` }} key={key}><b>{groups[key].length || 0}</b><div>{regionTeams.map((club) => <span className={key === "abc" && club === highlightedMiddleTeam ? "vrd-venn-highlighted" : ""} title={club === highlightedMiddleTeam ? `${club} · highlighted` : club} key={club}><ClubBadge club={club} size={20} /></span>)}{groups[key].length > regionTeams.length && <small>+{groups[key].length - regionTeams.length}</small>}</div></div>; })}
     <p className="vrd-venn-note">Teams qualify when they meet the {threshold.toLowerCase()} threshold for each selected measure.</p>
   </div>;
 }
@@ -145,31 +156,40 @@ function ScoutGraphic({ type, reports, selectedId, secondId, palette }) {
   return <div className="vrd-player-card"><div className="vrd-player-card-kicker">PLAYER REPORT</div><h2>{playerName(first)}</h2><p className="vrd-club-line"><ClubBadge club={playerClub(first)} size={22}/>{playerClub(first)} · {reportValue(first, "position", "playedPosition")}</p><div className="vrd-player-card-grades"><div><small>Potential</small><strong>{reportValue(first, "potential")}</strong></div><div><small>Performance</small><strong>{reportValue(first, "performance")}/5</strong></div></div><div className="vrd-player-card-fixture"><small>FIXTURE</small><b>{reportValue(first, "game", "fixture_summary", "fixture")}</b><span>{reportValue(first, "date", "completed_at")}</span></div><blockquote>{reportValue(first.report, "conclusion", "Conclusion")}</blockquote></div>;
 }
 
-export default function VisualReportDesigner({ mode, rows = [], reports = [], teamKey = "Team", metrics = [], selectedTeam = "", defaultTitle = "Visual report", onClose }) {
+export default function VisualReportDesigner({ mode, rows = [], reports = [], teamKey = "Team", metrics = [], selectedTeam = "", defaultTitle = "Visual report", persistKey = `scoutpro-visual-designer:${mode}`, onClose }) {
+  const saved = useMemo(() => {
+    try { return JSON.parse(localStorage.getItem(persistKey) || "{}"); } catch { return {}; }
+  }, [persistKey]);
   const previewRef = useRef(null);
-  const [activePanel, setActivePanel] = useState("Data");
-  const [visual, setVisual] = useState(mode === "team" ? "scatter" : mode === "player-data" ? "pizza" : "player-card");
-  const [theme, setTheme] = useState("Plain");
-  const [accent, setAccent] = useState(PALETTES.Plain.accent);
-  const [heading, setHeading] = useState(defaultTitle);
-  const [subheading, setSubheading] = useState("");
-  const [footer, setFooter] = useState("ScoutPro · Internal analysis");
-  const [labels, setLabels] = useState("Standouts");
-  const [metricX, setMetricX] = useState(metrics[0] || "");
-  const [metricY, setMetricY] = useState(metrics[1] || metrics[0] || "");
-  const [metricZ, setMetricZ] = useState(metrics[2] || metrics[0] || "");
-  const [threshold, setThreshold] = useState("Top 50%");
-  const [highlightedTeam, setHighlightedTeam] = useState(selectedTeam);
-  const [selectedDataPlayer, setSelectedDataPlayer] = useState(() => dataPlayerName(rows[0] || {}));
-  const [search, setSearch] = useState("");
-  const [selectedReportId, setSelectedReportId] = useState(String(reports[0]?.id || reports[0]?.assignment_id || ""));
-  const [secondReportId, setSecondReportId] = useState(String(reports[1]?.id || reports[1]?.assignment_id || ""));
+  const [activePanel, setActivePanel] = useState(saved.activePanel || "Data");
+  const [visual, setVisual] = useState(saved.visual || (mode === "team" ? "scatter" : mode === "player-data" ? "pizza" : "player-card"));
+  const [theme, setTheme] = useState(saved.theme || "Plain");
+  const [accent, setAccent] = useState(saved.accent || PALETTES.Plain.accent);
+  const [vennColors, setVennColors] = useState(saved.vennColors || { a: "#68aa5d", b: "#df82aa", c: "#6ab5a1" });
+  const [heading, setHeading] = useState(saved.heading || defaultTitle);
+  const [subheading, setSubheading] = useState(saved.subheading || "");
+  const [footer, setFooter] = useState(saved.footer || "ScoutPro · Internal analysis");
+  const [labels, setLabels] = useState(saved.labels || "Standouts");
+  const [metricX, setMetricX] = useState(saved.metricX || metrics[0] || "");
+  const [metricY, setMetricY] = useState(saved.metricY || metrics[1] || metrics[0] || "");
+  const [metricZ, setMetricZ] = useState(saved.metricZ || metrics[2] || metrics[0] || "");
+  const [threshold, setThreshold] = useState(saved.threshold || "Top 50%");
+  const [highlightedTeam, setHighlightedTeam] = useState(saved.highlightedTeam || selectedTeam);
+  const [highlightedMiddleTeam, setHighlightedMiddleTeam] = useState(saved.highlightedMiddleTeam || "");
+  const [selectedDataPlayer, setSelectedDataPlayer] = useState(saved.selectedDataPlayer || dataPlayerName(rows[0] || {}));
+  const [search, setSearch] = useState(saved.search || "");
+  const [selectedReportId, setSelectedReportId] = useState(saved.selectedReportId || String(reports[0]?.id || reports[0]?.assignment_id || ""));
+  const [secondReportId, setSecondReportId] = useState(saved.secondReportId || String(reports[1]?.id || reports[1]?.assignment_id || ""));
   const [notice, setNotice] = useState("");
+  useEffect(() => {
+    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, accent, vennColors, heading, subheading, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, search, selectedReportId, secondReportId })); } catch {}
+  }, [persistKey, activePanel, visual, theme, accent, vennColors, heading, subheading, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, search, selectedReportId, secondReportId]);
   const palette = { ...PALETTES[theme], accent };
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((row) => !q || String(row[teamKey] || "").toLowerCase().includes(q));
   }, [rows, search, teamKey]);
+  const middleTeams = useMemo(() => getMiddleTeams(filteredRows, teamKey, [metricX, metricY, metricZ], threshold), [filteredRows, teamKey, metricX, metricY, metricZ, threshold]);
   const filteredReports = useMemo(() => {
     const q = search.trim().toLowerCase();
     return reports.filter((report) => !q || [playerName(report), playerClub(report), report.position, report.report?.conclusion].join(" ").toLowerCase().includes(q));
@@ -207,6 +227,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             {visual === "venn" && <>
               <label><span>Third measure</span><select value={metricZ} onChange={(event) => setMetricZ(event.target.value)}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
               <label><span>Qualification threshold</span><select value={threshold} onChange={(event) => setThreshold(event.target.value)}><option>Top 50%</option><option>Top 25%</option></select></label>
+              <label><span>Highlight team in the middle</span><select value={middleTeams.includes(highlightedMiddleTeam) ? highlightedMiddleTeam : ""} onChange={(event) => setHighlightedMiddleTeam(event.target.value)}><option value="">No highlight</option>{middleTeams.map((team) => <option value={team} key={team}>{team}</option>)}</select></label>
+              {!middleTeams.length && <p className="vrd-help">No teams meet all three criteria with these measures and threshold.</p>}
             </>}
             <label><span>Team labels</span><select value={labels} onChange={(event) => setLabels(event.target.value)}><option>Standouts</option><option>All</option><option>Selected only</option></select></label>
           </> : isPlayerData ? <>
@@ -224,6 +246,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           <label><span>Foot line</span><textarea rows="2" value={footer} onChange={(event) => setFooter(event.target.value)} /></label>
           <div className="vrd-theme-picker"><span>Theme</span><div>{Object.keys(PALETTES).map((name) => <button type="button" key={name} className={theme === name ? "active" : ""} onClick={() => { setTheme(name); setAccent(PALETTES[name].accent); }}><i style={{ background: PALETTES[name].accent }} />{name}</button>)}</div></div>
           <label className="vrd-color-control"><span>Accent colour</span><input type="color" value={accent} onChange={(event) => setAccent(event.target.value)} /></label>
+          {isTeam && visual === "venn" && <div className="vrd-venn-colors"><strong>Venn circle colours</strong>{[["a", metricX], ["b", metricY], ["c", metricZ]].map(([key, metric]) => <label className="vrd-color-control" key={key}><span>{metric || `Circle ${key.toUpperCase()}`}</span><input type="color" value={vennColors[key]} onChange={(event) => setVennColors((current) => ({ ...current, [key]: event.target.value }))} /></label>)}</div>}
         </>}
         {notice && <p className="vrd-notice" role="status">{notice}</p>}
       </aside>
@@ -231,7 +254,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         <div className="vrd-stage-heading"><span>LIVE PREVIEW</span><small>{isTeam ? `${filteredRows.length} teams in view` : isPlayerData ? `${rows.length} uploaded players` : `${filteredReports.length} reports in view`}</small></div>
         <article className="vrd-page-preview" ref={previewRef} style={{ "--vrd-page": palette.page, "--vrd-ink": palette.ink, "--vrd-muted": palette.muted, "--vrd-accent": palette.accent, "--vrd-soft": palette.soft, "--vrd-line": palette.line }}>
           <div className="vrd-page-kicker">{isTeam ? "TEAM ANALYSIS" : isPlayerData ? "PLAYER SCOUT REPORT" : "SCOUT REPORTS"}</div><h1>{heading || (isTeam ? "Team Analysis" : "Scout Report")}</h1>{subheading && <p className="vrd-subheading">{subheading}</p>}
-          {isTeam ? <TeamGraphic type={visual} rows={filteredRows} teamKey={teamKey} metricX={metricX} metricY={metricY} metricZ={metricZ} threshold={threshold} highlighted={highlightedTeam} palette={palette} labels={labels} metrics={metrics} /> : isPlayerData ? <PlayerDataPizza rows={rows} metrics={metrics} selectedName={selectedDataPlayer} palette={palette} /> : <ScoutGraphic type={visual} reports={filteredReports} selectedId={selectedReportId} secondId={secondReportId} palette={palette} />}
+          {isTeam ? <TeamGraphic type={visual} rows={filteredRows} teamKey={teamKey} metricX={metricX} metricY={metricY} metricZ={metricZ} threshold={threshold} highlighted={highlightedTeam} highlightedMiddleTeam={highlightedMiddleTeam} vennColors={vennColors} palette={palette} labels={labels} metrics={metrics} /> : isPlayerData ? <PlayerDataPizza rows={rows} metrics={metrics} selectedName={selectedDataPlayer} palette={palette} /> : <ScoutGraphic type={visual} reports={filteredReports} selectedId={selectedReportId} secondId={secondReportId} palette={palette} />}
           <footer>{footer}<span>Created with ScoutPro</span></footer>
         </article>
       </section>
