@@ -132,7 +132,9 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, showAverage }
     const labelRadius = 278;
     const mid = (start + end) / 2;
     const avgRadius = innerRadius + (outerRadius - innerRadius) * Math.max(0, Math.min(100, item.averageScore ?? 50)) / 100;
-    return { ...item, category: metricCategory(item.metric), backgroundPath: arcPath(start, end, innerRadius, outerRadius), path: arcPath(start, end, innerRadius, Math.max(innerRadius + 1, radius)), color: pizzaColor, lx: centerX + Math.cos(mid) * labelRadius, ly: centerY + Math.sin(mid) * labelRadius, tx: centerX + Math.cos(mid) * (radius + 13), ty: centerY + Math.sin(mid) * (radius + 13), ax1: centerX + Math.cos(mid) * (avgRadius - 5), ay1: centerY + Math.sin(mid) * (avgRadius - 5), ax2: centerX + Math.cos(mid) * (avgRadius + 5), ay2: centerY + Math.sin(mid) * (avgRadius + 5), angle: mid, anchor: Math.cos(mid) > .2 ? "start" : Math.cos(mid) < -.2 ? "end" : "middle" };
+    const avgLabelRadius = avgRadius + 15;
+    const avgLabelOffset = 24;
+    return { ...item, category: metricCategory(item.metric), backgroundPath: arcPath(start, end, innerRadius, outerRadius), averagePath: arcPath(start, end, innerRadius, Math.max(innerRadius + 1, avgRadius)), path: arcPath(start, end, innerRadius, Math.max(innerRadius + 1, radius)), color: pizzaColor, lx: centerX + Math.cos(mid) * labelRadius, ly: centerY + Math.sin(mid) * labelRadius, tx: centerX + Math.cos(mid) * (radius + 13), ty: centerY + Math.sin(mid) * (radius + 13), atx: centerX + Math.cos(mid) * avgLabelRadius - Math.sin(mid) * avgLabelOffset, aty: centerY + Math.sin(mid) * avgLabelRadius + Math.cos(mid) * avgLabelOffset, angle: mid, anchor: Math.cos(mid) > .2 ? "start" : Math.cos(mid) < -.2 ? "end" : "middle" };
   });
   const rings = [25, 50, 75, 100].map((score) => innerRadius + (outerRadius - innerRadius) * score / 100);
   const categoryLabels = ["Attacking", "Passing", "Defending"].map((category) => {
@@ -140,18 +142,19 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, showAverage }
     if (!members.length) return null;
     // Metrics in each category are contiguous; centre its heading on that arc.
     const angle = (members[0].angle + members[members.length - 1].angle) / 2;
-    return { category, x: centerX + Math.cos(angle) * 326, y: centerY + Math.sin(angle) * 326 };
+    return { category, x: centerX + Math.cos(angle) * 302, y: centerY + Math.sin(angle) * 302 };
   }).filter(Boolean);
   return <div className="vrd-pizza-wrap">
-    <div className="vrd-pizza-heading"><strong>{subject}</strong><span>Percentile profile{showAverage ? " · dark ticks show league average" : ""}</span></div>
+    <div className="vrd-pizza-heading"><strong>{subject}</strong><span>Percentile profile{showAverage ? " · lighter slices and Avg labels show league average" : ""}</span></div>
     <div className="vrd-pizza-graphic"><svg className="vrd-pizza-svg" viewBox="0 0 900 720" role="img" aria-label={`${subject} radial pizza chart with metric slices`}>
       {slices.map((slice) => <path key={`bg-${slice.metric}`} d={slice.backgroundPath} fill={pizzaColor} fillOpacity=".16" stroke={palette.page} strokeWidth="4"><title>{slice.category}</title></path>)}
+      {showAverage && slices.map((slice) => <path key={`average-${slice.metric}`} d={slice.averagePath} fill={pizzaColor} fillOpacity=".48" stroke={palette.page} strokeWidth="1"><title>{slice.metric} league average: {slice.averageScore} percentile</title></path>)}
       {slices.map((slice) => <path key={slice.metric} d={slice.path} fill={slice.color} stroke={palette.page} strokeWidth="1.5"><title>{slice.metric}: {slice.score} percentile</title></path>)}
       {rings.map((radius) => <circle key={radius} cx={centerX} cy={centerY} r={radius} fill="none" stroke={palette.line} strokeOpacity=".8" strokeWidth="1" pointerEvents="none"/>)}
-      {showAverage && slices.map((slice) => <line key={`avg-${slice.metric}`} x1={slice.ax1} y1={slice.ay1} x2={slice.ax2} y2={slice.ay2} stroke={palette.ink} strokeWidth="3" strokeLinecap="round"><title>{slice.metric} league average: {slice.averageScore} percentile</title></line>)}
+      {showAverage && slices.map((slice) => <g key={`avg-label-${slice.metric}`}><rect x={slice.atx - 26} y={slice.aty - 9} width="52" height="18" rx="5" fill={palette.page} stroke={palette.muted} strokeWidth="1.25"/><text x={slice.atx} y={slice.aty + 3.5} textAnchor="middle" fill={palette.muted} fontSize="8" fontWeight="700">Avg {slice.averageScore}%</text></g>)}
       {slices.map((slice) => <g key={`score-${slice.metric}`}><rect x={slice.tx - 17} y={slice.ty - 9} width="34" height="18" rx="5" fill={palette.page} stroke={pizzaColor} strokeWidth="1.5"/><text x={slice.tx} y={slice.ty + 3.5} textAnchor="middle" fill={palette.ink} fontSize="9" fontWeight="700">{slice.score}%</text></g>)}
       {slices.map((slice) => <text key={`label-${slice.metric}`} x={slice.lx} y={slice.ly} textAnchor={slice.anchor} dominantBaseline="middle" fill={palette.ink} fillOpacity=".78" fontSize="11">{slice.metric.length > 22 ? `${slice.metric.slice(0, 21)}…` : slice.metric}</text>)}
-      {categoryLabels.map((label) => <text key={`category-${label.category}`} x={label.x} y={label.y} textAnchor={label.x < centerX - 30 ? "end" : label.x > centerX + 30 ? "start" : "middle"} dominantBaseline="middle" fill={palette.muted} fillOpacity=".68" fontSize="13" fontWeight="700" letterSpacing="1.1">{label.category.toUpperCase()}</text>)}
+      {categoryLabels.map((label) => <text key={`category-${label.category}`} x={label.x} y={label.y} transform={`rotate(-18 ${label.x} ${label.y})`} textAnchor={label.x < centerX - 30 ? "end" : label.x > centerX + 30 ? "start" : "middle"} dominantBaseline="middle" fill={palette.muted} fillOpacity=".68" fontSize="13" fontWeight="700" letterSpacing="1.1">{label.category.toUpperCase()}</text>)}
       <circle cx={centerX} cy={centerY} r="73" fill={palette.page} stroke={palette.line} strokeWidth="3" />
     </svg><div className="vrd-pizza-center"><ClubBadge club={badge} size={72}/></div></div>
   </div>;
