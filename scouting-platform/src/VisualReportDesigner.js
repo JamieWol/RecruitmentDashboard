@@ -127,7 +127,7 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor,
     const start = -Math.PI / 2 + step * index + gap / 2;
     const end = -Math.PI / 2 + step * (index + 1) - gap / 2;
     const radius = innerRadius + (outerRadius - innerRadius) * Math.max(0, Math.min(100, item.score)) / 100;
-    const labelRadius = 326;
+    const labelRadius = 291;
     const mid = (start + end) / 2;
     const avgRadius = innerRadius + (outerRadius - innerRadius) * Math.max(0, Math.min(100, item.averageScore ?? 50)) / 100;
     const avgLabelRadius = avgRadius + 15;
@@ -143,7 +143,7 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor,
     let rotation = angle * 180 / Math.PI + 90;
     while (rotation > 90) rotation -= 180;
     while (rotation < -90) rotation += 180;
-    return { category, x: centerX + Math.cos(angle) * 266, y: centerY + Math.sin(angle) * 266, rotation };
+    return { category, x: centerX + Math.cos(angle) * 248, y: centerY + Math.sin(angle) * 248, rotation };
   }).filter(Boolean);
   return <div className="vrd-pizza-wrap">
     <div className="vrd-pizza-heading"><ClubBadge club={badge} size={25}/><strong>{subject}</strong><span>Percentile profile</span></div>
@@ -155,8 +155,8 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor,
       {rings.map((radius) => <circle key={radius} cx={centerX} cy={centerY} r={radius} fill="none" stroke={palette.line} strokeOpacity=".8" strokeWidth="1" pointerEvents="none"/>)}
       {showAverage && slices.map((slice) => <g key={`avg-label-${slice.metric}`}><rect x={slice.atx - 20} y={slice.aty - 9} width="40" height="18" rx="5" fill={palette.page} stroke={averageColor} strokeWidth="1.5"/><text x={slice.atx} y={slice.aty + 3.5} textAnchor="middle" fill={averageColor} fontSize="9" fontWeight="700">{slice.averageScore}%</text></g>)}
       {slices.map((slice) => <g key={`score-${slice.metric}`}><rect x={slice.tx - 17} y={slice.ty - 9} width="34" height="18" rx="5" fill={palette.page} stroke={pizzaColor} strokeWidth="1.5"/><text x={slice.tx} y={slice.ty + 3.5} textAnchor="middle" fill={palette.ink} fontSize="9" fontWeight="700">{slice.score}%</text></g>)}
-      {slices.map((slice) => <text key={`label-${slice.metric}`} x={slice.lx} y={slice.ly} textAnchor={slice.anchor} dominantBaseline="middle" fill={palette.ink} fillOpacity=".78" fontSize="11">{slice.metric.length > 22 ? `${slice.metric.slice(0, 21)}…` : slice.metric}</text>)}
-      {categoryLabels.map((label) => <text key={`category-${label.category}`} x={label.x} y={label.y} transform={`rotate(${label.rotation} ${label.x} ${label.y})`} textAnchor="middle" dominantBaseline="middle" fill={palette.muted} fillOpacity=".68" fontSize="13" fontWeight="700" letterSpacing="1.1">{label.category.toUpperCase()}</text>)}
+      {slices.map((slice) => <text key={`label-${slice.metric}`} x={slice.lx} y={slice.ly} textAnchor={slice.anchor} dominantBaseline="middle" fill={palette.ink} fillOpacity=".78" fontSize="9.5">{slice.metric.length > 22 ? `${slice.metric.slice(0, 21)}…` : slice.metric}</text>)}
+      {categoryLabels.map((label) => <text key={`category-${label.category}`} x={label.x} y={label.y} transform={`rotate(${label.rotation} ${label.x} ${label.y})`} textAnchor="middle" dominantBaseline="middle" fill={palette.muted} fillOpacity=".72" fontSize="10" fontWeight="700" letterSpacing=".75">{label.category.toUpperCase()}</text>)}
       <circle cx={centerX} cy={centerY} r="73" fill={palette.page} stroke={palette.line} strokeWidth="3" />
     </svg><div className="vrd-pizza-center"><ClubBadge club={badge} size={72}/></div></div>
   </div>;
