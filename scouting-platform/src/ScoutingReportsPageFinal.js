@@ -1766,7 +1766,7 @@ export default function ScoutingReportsPageFinal() {
               : "Back to assignments"}
         </button>
         <section className="sr-profile-head">
-          <div className="sr-profile-summary-info">
+          <div>
             <div className="sr-kicker">PLAYER PROFILE</div>
             <h1>{profile.player}</h1>
             <p>
