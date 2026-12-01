@@ -1766,7 +1766,7 @@ export default function ScoutingReportsPageFinal() {
               : "Back to assignments"}
         </button>
         <section className="sr-profile-head">
-          <div>
+          <div className="sr-profile-summary-info">
             <div className="sr-kicker">PLAYER PROFILE</div>
             <h1>{profile.player}</h1>
             <p>
@@ -1801,7 +1801,7 @@ export default function ScoutingReportsPageFinal() {
             <span>{profile.player.slice(0, 2).toUpperCase()}</span>
             <label className="sr-add-photo" title={profileHasDirectPhoto ? "Replace player photo" : "Add player photo"} aria-label={profileHasDirectPhoto ? "Replace player photo" : "Add player photo"}><input type="file" accept="image/*" onChange={uploadProfilePhoto} disabled={photoUploading} />{photoUploading ? "…" : profileHasDirectPhoto ? "↻" : "+"}</label>
           </div>
-          <div>
+          <div className="sr-profile-summary-info">
             <h2>{profile.player}</h2>
             <p className="sr-player-club">
               <ClubName club={clubName} externalUrl={clubBadge !== "—" ? clubBadge : undefined} size={24} />
@@ -1813,8 +1813,8 @@ export default function ScoutingReportsPageFinal() {
               ].map((x) => [x.id, x])).values()].length} {" "}
               published reports
             </span>
+            {photoStatus && <small className="sr-photo-status">{photoStatus}</small>}
           </div>
-          {photoStatus && <small className="sr-photo-status">{photoStatus}</small>}
           {canUseFullTools && <button
             className="sr-outline"
             onClick={() => {
