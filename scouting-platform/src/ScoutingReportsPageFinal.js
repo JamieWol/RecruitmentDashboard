@@ -6,6 +6,7 @@ import { useAuth } from "./AuthContext";
 import { hasFullToolAccess } from "./planAccess";
 import { removeBackground } from "@imgly/background-removal";
 import ReportImportModal from "./ReportImportModal";
+import VisualReportDesigner from "./VisualReportDesigner";
 import { normalizeImportedViewing, parseScoutNotesFile, scoutNotesFieldLabels, splitImportedFixtures } from "./reportImport";
 import { choosePlayerRecord, normalizePlayerName, playerNameMatchScore } from "./playerProfileMatching";
 import { createMasterPlayer } from "./playerDatabase";
@@ -455,6 +456,7 @@ export default function ScoutingReportsPageFinal() {
   const [reportImportOpen, setReportImportOpen] = useState(() => sessionStorage.getItem(`${reportImportStorageKey}:open`) === "true");
   const [importNotice, setImportNotice] = useState("");
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+  const [visualDesignerOpen, setVisualDesignerOpen] = useState(false);
   const actionsMenuRef = useRef(null);
   useEffect(() => {
     let activeRequest = true;
@@ -1707,6 +1709,14 @@ export default function ScoutingReportsPageFinal() {
       </section>
     </div>
   );
+  if (visualDesignerOpen) {
+    return <VisualReportDesigner
+      mode="scout"
+      reports={profileCandidates}
+      defaultTitle="Scout Reports Overview"
+      onClose={() => setVisualDesignerOpen(false)}
+    />;
+  }
   if (profile)
     return (
       <main className="sr-page sr-profile-page">
@@ -2071,6 +2081,7 @@ export default function ScoutingReportsPageFinal() {
               <button type="button" role="menuitem" onClick={() => { setDashboardView(dashboardView === "checker" ? "reports" : "checker"); setActionsMenuOpen(false); }}>{dashboardView === "checker" ? "Reports and Assignments" : "Profile Checker"}</button>
               <button type="button" role="menuitem" onClick={() => { setActionsMenuOpen(false); nav("/shortlists"); }}>View Shortlists</button>
               <button type="button" role="menuitem" onClick={() => { setActionsMenuOpen(false); setReportImportOpen(true); }}>Import Reports</button>
+              <button type="button" role="menuitem" disabled={!profileCandidates.length} onClick={() => { setActionsMenuOpen(false); setVisualDesignerOpen(true); }}>Visual Report Designer</button>
             </div>}
           </div>
           <button className="sr-cyan" onClick={() => nav("/create-assignment")}>

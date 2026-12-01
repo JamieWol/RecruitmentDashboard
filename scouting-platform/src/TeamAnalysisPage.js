@@ -7,6 +7,7 @@ import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
+import VisualReportDesigner from "./VisualReportDesigner";
 import {
   PolarAngleAxis,
   PolarGrid,
@@ -2141,6 +2142,7 @@ export default function TeamAnalysisPage() {
   const [dataStorageKey, setDataStorageKey] = useState("");
   const [isRestoring, setIsRestoring] = useState(true);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [visualDesignerOpen, setVisualDesignerOpen] = useState(false);
   const [tacticalPadOpen, setTacticalPadOpen] = useState(() => {
     try { return localStorage.getItem(tacticalViewStorageKey) === "tactical-pad"; } catch { return false; }
   });
@@ -2568,6 +2570,18 @@ export default function TeamAnalysisPage() {
     </main>;
   }
 
+  if (visualDesignerOpen) {
+    return <VisualReportDesigner
+      mode="team"
+      rows={teamRows}
+      teamKey={teamKey}
+      metrics={metrics}
+      selectedTeam={selectedTeam}
+      defaultTitle={`${selectedTeamName || "League"} Team Analysis`}
+      onClose={() => setVisualDesignerOpen(false)}
+    />;
+  }
+
   return (
     <main style={pageStyle}>
       <style>{`[data-old-metric-section]{display:none!important}[data-grouped-metrics]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;order:3!important}[data-grouped-metrics] span{color:#fff!important}section[style*="order: 3"]{order:2!important}section[style*="order: 4"]{display:none!important}@media(max-width:800px){[data-grouped-metrics]{grid-template-columns:1fr}}`}</style>
@@ -2607,6 +2621,14 @@ export default function TeamAnalysisPage() {
               }}
             >
               Export one-page PDF
+            </button>
+            <button
+              type="button"
+              className="sr-outline"
+              onClick={() => setVisualDesignerOpen(true)}
+              disabled={!rows.length || isRestoring}
+            >
+              Design visuals
             </button>
           </div>
           <input
