@@ -526,19 +526,25 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 
 
 
-/* Restore the compact, left-aligned player profile banner. */
-.sr-profile-page .sr-profile-summary{box-sizing:border-box;display:flex;flex-direction:row;align-items:center;gap:18px;width:100%;max-width:none;margin:0 0 22px;text-align:left;justify-content:flex-start}
-.sr-profile-page .sr-profile-summary-info{min-width:0;flex:1 1 auto;text-align:left}
-.sr-profile-page .sr-profile-summary-info h2{text-align:left}
-.sr-profile-page .sr-profile-summary-info .sr-player-club{justify-content:flex-start}
-.sr-profile-page .sr-profile-summary>.sr-avatar{flex:0 0 110px;width:110px;height:110px}
-.sr-profile-page .sr-profile-summary>.sr-outline{flex:0 0 auto;margin-left:auto}
-@media(max-width:800px){
-  .sr-profile-page .sr-profile-summary{flex-wrap:wrap;gap:16px}
-  .sr-profile-page .sr-profile-summary>.sr-avatar{flex-basis:72px;width:72px;height:72px}
-  .sr-profile-page .sr-profile-summary-info{flex:1 1 calc(100% - 100px)}
-  .sr-profile-page .sr-profile-summary>.sr-outline{flex:1 0 100%;width:100%;margin:0}
-}
-@media(max-width:480px){
-  .sr-profile-page .sr-profile-summary{gap:13px;padding:17px}
+
+
+/* Player profile banner styled as a compact, three-part information strip. */
+.sr-profile-page .sr-player-banner{box-sizing:border-box;display:grid;grid-template-columns:minmax(270px,.95fr) minmax(330px,1.2fr) minmax(300px,1.2fr);align-items:center;gap:24px;width:100%;max-width:1420px;margin:0 auto 30px;padding:18px 28px;background:#244f82;border-radius:12px;text-align:left}
+.sr-profile-page .sr-player-banner-identity{display:flex;align-items:center;gap:18px;min-width:0;padding-right:22px;border-right:1px solid #6a96bd}
+.sr-profile-page .sr-player-banner-identity .sr-avatar{flex:0 0 80px;width:80px;height:104px}
+.sr-profile-page .sr-player-banner-identity h2{margin:0 0 5px;font-size:25px;line-height:1.05;white-space:normal}
+.sr-profile-page .sr-player-banner-identity p{margin:0 0 6px}
+.sr-profile-page .sr-player-banner-identity small{display:block;color:#d2e5fa}
+.sr-profile-page .sr-player-banner-facts,.sr-profile-page .sr-player-banner-positions{display:grid;gap:9px;min-width:0}
+.sr-profile-page .sr-player-banner-facts{padding-right:22px;border-right:1px solid #6a96bd}
+.sr-profile-page .sr-player-banner-facts>div,.sr-profile-page .sr-player-banner-positions>div{display:grid;grid-template-columns:minmax(110px,1fr) minmax(90px,auto);align-items:center;gap:14px;min-width:0}
+.sr-profile-page .sr-player-banner-facts span,.sr-profile-page .sr-player-banner-positions span{color:#fff;font-weight:600}
+.sr-profile-page .sr-player-banner-facts strong,.sr-profile-page .sr-player-banner-positions strong{text-align:center;color:#fff;font-weight:600;overflow-wrap:anywhere}
+.sr-profile-page .sr-player-banner-positions .sr-outline{justify-self:end;margin-top:4px}
+@media(max-width:1050px){.sr-profile-page .sr-player-banner{grid-template-columns:minmax(220px,.9fr) minmax(280px,1.1fr);}.sr-profile-page .sr-player-banner-positions{grid-column:2}}
+@media(max-width:700px){
+  .sr-profile-page .sr-player-banner{grid-template-columns:minmax(0,1fr);gap:16px;padding:18px}
+  .sr-profile-page .sr-player-banner-identity,.sr-profile-page .sr-player-banner-facts{padding:0 0 14px;border-right:0;border-bottom:1px solid #6a96bd}
+  .sr-profile-page .sr-player-banner-positions{grid-column:auto}
+  .sr-profile-page .sr-player-banner-identity .sr-avatar{flex-basis:72px;width:72px;height:88px}
 }

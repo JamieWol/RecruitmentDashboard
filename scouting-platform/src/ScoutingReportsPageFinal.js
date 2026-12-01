@@ -1788,46 +1788,45 @@ export default function ScoutingReportsPageFinal() {
             Create Assignment
           </button>
         </section>
-        <section className="sr-profile-layout">
-          <div className="sr-profile-info-column">
-        <section className="sr-profile-summary">
-          <div className="sr-avatar">
-            <img
-              src={playerPhotoFor({ ...profile, ...(playerData || {}) })}
-              alt=""
-              onLoad={(e) => {
-                e.currentTarget.nextElementSibling.style.display = "none";
-              }}
-              onError={(e) => retryPhoto(e, playerData?.Name || playerData?.name || profile.player)}
-            />
-            <span>{profile.player.slice(0, 2).toUpperCase()}</span>
-            <label className="sr-add-photo" title={profileHasDirectPhoto ? "Replace player photo" : "Add player photo"} aria-label={profileHasDirectPhoto ? "Replace player photo" : "Add player photo"}><input type="file" accept="image/*" onChange={uploadProfilePhoto} disabled={photoUploading} />{photoUploading ? "…" : profileHasDirectPhoto ? "↻" : "+"}</label>
-          </div>
-          <div className="sr-profile-summary-info">
-            <h2>{profile.player}</h2>
-            <p className="sr-player-club">
-              <ClubName club={clubName} externalUrl={clubBadge !== "—" ? clubBadge : undefined} size={24} />
-            </p>
-            <span>
-              {[...new Map([
+        <section className="sr-profile-summary sr-player-banner">
+          <div className="sr-player-banner-identity">
+            <div className="sr-avatar">
+              <img
+                src={playerPhotoFor({ ...profile, ...(playerData || {}) })}
+                alt=""
+                onLoad={(e) => { e.currentTarget.nextElementSibling.style.display = "none"; }}
+                onError={(e) => retryPhoto(e, playerData?.Name || playerData?.name || profile.player)}
+              />
+              <span>{profile.player.slice(0, 2).toUpperCase()}</span>
+              <label className="sr-add-photo" title={profileHasDirectPhoto ? "Replace player photo" : "Add player photo"} aria-label={profileHasDirectPhoto ? "Replace player photo" : "Add player photo"}><input type="file" accept="image/*" onChange={uploadProfilePhoto} disabled={photoUploading} />{photoUploading ? "…" : profileHasDirectPhoto ? "↻" : "+"}</label>
+            </div>
+            <div>
+              <h2>{profile.player}</h2>
+              <p className="sr-player-club"><ClubName club={clubName} externalUrl={clubBadge !== "—" ? clubBadge : undefined} size={24} /></p>
+              <small>{[...new Map([
                 ...items.filter((x) => x.player === profile.player && x.status === "Published"),
                 ...sharedReports.filter((x) => x.player === profile.player).map((x) => ({ ...x, id: x.assignment_id || x.id, report: x.report, status: "Published", club: clubFromReport(x.player_club, x.playerClub, x.team, x.Team, x.report?.player_club, x.report?.playerClub, x.report?.club, x.report?.Club, x.report?.team, x.report?.Team), date: x.completed_at, game: x.fixture_summary, scout: x.scout })),
-              ].map((x) => [x.id, x])).values()].length} {" "}
-              published reports
-            </span>
-            {photoStatus && <small className="sr-photo-status">{photoStatus}</small>}
+              ].map((x) => [x.id, x])).values()].length} published reports</small>
+              {photoStatus && <small className="sr-photo-status">{photoStatus}</small>}
+            </div>
           </div>
-          {canUseFullTools && <button
-            className="sr-outline"
-            onClick={() => {
+          <div className="sr-player-banner-facts">
+            <div><span>DOB</span><strong>{dataValue("DOB", "Date of Birth", "date_of_birth", "dateOfBirth", "dob", "birth_date", "birthDate")}</strong></div>
+            <div><span>Place of birth</span><strong>{dataValue("Place of Birth", "place_of_birth", "placeOfBirth", "Birthplace", "birthplace")}</strong></div>
+            <div><span>Nationality</span><strong>{dataValue("Nationality", "nationality")}</strong></div>
+          </div>
+          <div className="sr-player-banner-positions">
+            <div><span>Primary position</span><strong>{dataValue("Primary Position", "Playing Position", "Position", "playing_position", "primary_position", "position")}</strong></div>
+            <div><span>Secondary position</span><strong>{dataValue("Secondary Position", "secondary_position", "secondaryPosition", "Position 2", "position_2")}</strong></div>
+            {canUseFullTools && <button className="sr-outline" onClick={() => {
               const lists = appState?.shortlists || [];
               setSelectedShortlist(lists[0]?.id || "");
               setShortlistPicker(true);
-            }}
-          >
-            Add to Shortlist
-          </button>}
+            }}>Add to Shortlist</button>}
+          </div>
         </section>
+        <section className="sr-profile-layout">
+          <div className="sr-profile-info-column">
             <section className="sr-player-details">
             <h2>Player Information</h2>
             <div className="sr-detail-list">
