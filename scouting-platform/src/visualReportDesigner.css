@@ -72,3 +72,6 @@
 @media(max-width:680px){.vrd-visual-gallery>div{grid-template-columns:repeat(2,minmax(0,1fr))}.vrd-visual-gallery button{min-height:68px;padding:7px;gap:4px}.vrd-venn-center-team{width:96px;min-height:88px;padding:6px}.vrd-venn-center-team img{width:30px;height:30px}.vrd-venn-center-team>b{max-width:82px;font-size:8px}}
 
 .vrd-sidebar-check{display:flex!important;align-items:center;gap:8px;margin:-8px 0 16px!important;color:#36465d;font-size:12px}.vrd-sidebar .vrd-sidebar-check input[type=checkbox]{width:16px;min-height:16px;margin:0;accent-color:#1a4d8f}
+.vrd-player-venn-face{display:grid!important;flex:0 0 21px!important;place-items:center;width:21px!important;height:21px!important;overflow:hidden;border-radius:50%;background:var(--vrd-page);color:var(--vrd-ink);font-size:10px;font-weight:700}
+.vrd-player-venn-face img{width:100%!important;height:100%!important;object-fit:cover!important}
+.vrd-player-venn-center img{object-fit:cover!important}

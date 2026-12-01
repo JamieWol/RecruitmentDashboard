@@ -47,7 +47,15 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   const [shortlistPicker, setShortlistPicker] = useState(false);
   const [selectedShortlist, setSelectedShortlist] = useState("");
   const [selectedPosition, setSelectedPosition] = useState("CF-0");
-  const [visualDesignerOpen, setVisualDesignerOpen] = useState(false);
+  const [visualDesignerOpen, setVisualDesignerOpen] = useState(() => {
+    try { return sessionStorage.getItem("scoutpro-scout-report-visual-designer-open") === "true"; } catch { return false; }
+  });
+  useEffect(() => {
+    try {
+      if (visualDesignerOpen) sessionStorage.setItem("scoutpro-scout-report-visual-designer-open", "true");
+      else sessionStorage.removeItem("scoutpro-scout-report-visual-designer-open");
+    } catch {}
+  }, [visualDesignerOpen]);
   const inactivityTimerRef = useRef(null);
   useEffect(() => {
     if (!profile?.club) return;
