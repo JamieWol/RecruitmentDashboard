@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "./supabaseClient";
 import { useAuth } from "./AuthContext";
 import { hasFullToolAccess } from "./planAccess";
+import VisualReportDesigner from "./VisualReportDesigner";
 import {
   RadarChart,
   Radar,
@@ -46,6 +47,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   const [shortlistPicker, setShortlistPicker] = useState(false);
   const [selectedShortlist, setSelectedShortlist] = useState("");
   const [selectedPosition, setSelectedPosition] = useState("CF-0");
+  const [visualDesignerOpen, setVisualDesignerOpen] = useState(false);
   const inactivityTimerRef = useRef(null);
   useEffect(() => {
     if (!profile?.club) return;
@@ -1010,6 +1012,14 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     </div>
   );
 
+  if (visualDesignerOpen) return <VisualReportDesigner
+    mode="player-data"
+    rows={filteredPlayers.length ? filteredPlayers : players}
+    metrics={metrics}
+    defaultTitle={selectedPlayer?.["Player Name"] || selectedPlayer?.["Full Player Name"] || "Player Scout Report"}
+    onClose={() => setVisualDesignerOpen(false)}
+  />;
+
   return (
     <>
       {shortlistModal}
@@ -1020,7 +1030,10 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
       minHeight: "100vh"
     }}>
       <h1 style={{ color: "#1f77b4", textAlign:"center" }}>Create Scouting & Analysis Reports</h1>
-      <input type="file" accept=".csv,.xlsx,.xls" onChange={handleUpload} style={{ marginTop: 10 }} />
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 10, margin: "10px auto 18px" }}>
+        <input aria-label="Upload player data" type="file" accept=".csv,.xlsx,.xls" onChange={handleUpload} />
+        <button type="button" disabled={!players.length} onClick={() => setVisualDesignerOpen(true)} style={{ background: players.length ? "#1f77b4" : "#8ea4b8", color: "#fff", border: 0, borderRadius: 8, padding: "11px 16px", fontWeight: 700, cursor: players.length ? "pointer" : "not-allowed" }}>Design player visuals</button>
+      </div>
 
       {/* Filters + Right Column */}
       <div className="sr-scout-dashboard-grid" style={{ marginTop: 20, display:"grid", gridTemplateColumns:"260px 1fr", gap:24, maxWidth:1400, margin:"auto" }}>
