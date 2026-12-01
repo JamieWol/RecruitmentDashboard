@@ -1813,17 +1813,12 @@ export default function ScoutingReportsPageFinal() {
           <div className="sr-player-banner-facts">
             <div><span>DOB</span><strong>{dataValue("DOB", "Date of Birth", "date_of_birth", "dateOfBirth", "dob", "birth_date", "birthDate")}</strong></div>
             <div><span>Place of birth</span><strong>{dataValue("Place of Birth", "place_of_birth", "placeOfBirth", "Birthplace", "birthplace")}</strong></div>
-            <div><span>Nationality</span><strong>{dataValue("Nationality", "nationality")}</strong></div>
           </div>
-          <div className="sr-player-banner-positions">
-            <div><span>Primary position</span><strong>{dataValue("Primary Position", "Playing Position", "Position", "playing_position", "primary_position", "position")}</strong></div>
-            <div><span>Secondary position</span><strong>{dataValue("Secondary Position", "secondary_position", "secondaryPosition", "Position 2", "position_2")}</strong></div>
-            {canUseFullTools && <button className="sr-outline" onClick={() => {
-              const lists = appState?.shortlists || [];
-              setSelectedShortlist(lists[0]?.id || "");
-              setShortlistPicker(true);
-            }}>Add to Shortlist</button>}
-          </div>
+          {canUseFullTools && <button className="sr-outline sr-player-banner-shortlist" onClick={() => {
+            const lists = appState?.shortlists || [];
+            setSelectedShortlist(lists[0]?.id || "");
+            setShortlistPicker(true);
+          }}>Add to Shortlist</button>}
         </section>
         <section className="sr-profile-layout">
           <div className="sr-profile-info-column">
