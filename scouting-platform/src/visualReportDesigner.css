@@ -85,3 +85,6 @@
 .vrd-venn-caption-c{top:auto;bottom:-25px;left:50%;transform:translateX(-50%)}
 .vrd-venn-note{bottom:-46px}
 @media(max-width:680px){.vrd-venn-wrap{margin-bottom:58px}.vrd-venn-caption-c{bottom:-23px}.vrd-venn-note{bottom:-44px}}
+.vrd-pizza-key{display:flex;justify-content:center;gap:16px;margin:-1px auto 4px;color:var(--vrd-muted);font-size:10px}
+.vrd-pizza-key>span{display:inline-flex;align-items:center;gap:5px}
+.vrd-pizza-key i{display:inline-block;width:9px;height:9px;border-radius:2px}

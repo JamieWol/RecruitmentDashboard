@@ -60,8 +60,8 @@ const visualDescriptions = {
 };
 const visualSymbols = { scatter: "••", ranking: "▰", comparison: "↔", pizza: "◔", venn: "◎", radar: "✳", "metric-bars": "▤", "player-card": "▣", "grade-distribution": "▥", "report-list": "☷", "player-comparison": "⇄" };
 
-function TeamGraphic({ type, rows, teamKey, metricX, metricY, metricZ, threshold, highlighted, highlightedMiddleTeam, vennColors, pizzaMetrics, pizzaColor, showAverage, palette, labels, metrics = [] }) {
-  if (type === "pizza") return <TeamPizza rows={rows} teamKey={teamKey} metrics={metrics} selectedTeam={highlighted} selectedMetrics={pizzaMetrics} pizzaColor={pizzaColor} showAverage={showAverage} palette={palette} />;
+function TeamGraphic({ type, rows, teamKey, metricX, metricY, metricZ, threshold, highlighted, highlightedMiddleTeam, vennColors, pizzaMetrics, pizzaColor, averageColor, showAverage, palette, labels, metrics = [] }) {
+  if (type === "pizza") return <TeamPizza rows={rows} teamKey={teamKey} metrics={metrics} selectedTeam={highlighted} selectedMetrics={pizzaMetrics} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} palette={palette} />;
   const values = rows.map((row) => ({ name: String(row[teamKey] || "Team"), x: numberValue(row[metricX]), y: numberValue(row[metricY]) })).filter((row) => row.x !== null && row.y !== null);
   if (!values.length) return <div className="vrd-empty">Choose two numeric measures to preview the chart.</div>;
   if (type === "venn") return <TeamVenn rows={rows} teamKey={teamKey} metrics={[metricX, metricY, metricZ]} threshold={threshold} highlightedMiddleTeam={highlightedMiddleTeam} colors={vennColors} palette={palette} />;
@@ -111,7 +111,7 @@ function TeamVenn({ rows, teamKey, metrics, threshold, highlightedMiddleTeam, co
   </div>;
 }
 
-function PizzaChart({ subject, badge, scores, palette, pizzaColor, showAverage }) {
+function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor, showAverage }) {
   if (scores.length < 2) return <div className="vrd-empty">Choose at least two numeric measures for the pizza chart.</div>;
   const centerX = 450; const centerY = 350; const innerRadius = 78; const outerRadius = 238;
   const arcPath = (start, end, inner, outer) => {
@@ -129,7 +129,7 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, showAverage }
     const start = -Math.PI / 2 + step * index + gap / 2;
     const end = -Math.PI / 2 + step * (index + 1) - gap / 2;
     const radius = innerRadius + (outerRadius - innerRadius) * Math.max(0, Math.min(100, item.score)) / 100;
-    const labelRadius = 278;
+    const labelRadius = 326;
     const mid = (start + end) / 2;
     const avgRadius = innerRadius + (outerRadius - innerRadius) * Math.max(0, Math.min(100, item.averageScore ?? 50)) / 100;
     const avgLabelRadius = avgRadius + 15;
@@ -142,25 +142,26 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, showAverage }
     if (!members.length) return null;
     // Metrics in each category are contiguous; centre its heading on that arc.
     const angle = (members[0].angle + members[members.length - 1].angle) / 2;
-    return { category, x: centerX + Math.cos(angle) * 302, y: centerY + Math.sin(angle) * 302 };
+    return { category, x: centerX + Math.cos(angle) * 282, y: centerY + Math.sin(angle) * 282 };
   }).filter(Boolean);
   return <div className="vrd-pizza-wrap">
-    <div className="vrd-pizza-heading"><strong>{subject}</strong><span>Percentile profile{showAverage ? " · lighter slices and Avg labels show league average" : ""}</span></div>
+    <div className="vrd-pizza-heading"><strong>{subject}</strong><span>Percentile profile</span></div>
+    {showAverage && <div className="vrd-pizza-key"><span><i style={{ background: pizzaColor }} />Selected team/player</span><span><i style={{ background: averageColor }} />League average</span></div>}
     <div className="vrd-pizza-graphic"><svg className="vrd-pizza-svg" viewBox="0 0 900 720" role="img" aria-label={`${subject} radial pizza chart with metric slices`}>
       {slices.map((slice) => <path key={`bg-${slice.metric}`} d={slice.backgroundPath} fill={pizzaColor} fillOpacity=".16" stroke={palette.page} strokeWidth="4"><title>{slice.category}</title></path>)}
-      {showAverage && slices.map((slice) => <path key={`average-${slice.metric}`} d={slice.averagePath} fill={pizzaColor} fillOpacity=".48" stroke={palette.page} strokeWidth="1"><title>{slice.metric} league average: {slice.averageScore} percentile</title></path>)}
+      {showAverage && slices.map((slice) => <path key={`average-${slice.metric}`} d={slice.averagePath} fill={averageColor} fillOpacity=".92" stroke={palette.page} strokeWidth="1"><title>{slice.metric} league average: {slice.averageScore} percentile</title></path>)}
       {slices.map((slice) => <path key={slice.metric} d={slice.path} fill={slice.color} stroke={palette.page} strokeWidth="1.5"><title>{slice.metric}: {slice.score} percentile</title></path>)}
       {rings.map((radius) => <circle key={radius} cx={centerX} cy={centerY} r={radius} fill="none" stroke={palette.line} strokeOpacity=".8" strokeWidth="1" pointerEvents="none"/>)}
-      {showAverage && slices.map((slice) => <g key={`avg-label-${slice.metric}`}><rect x={slice.atx - 26} y={slice.aty - 9} width="52" height="18" rx="5" fill={palette.page} stroke={palette.muted} strokeWidth="1.25"/><text x={slice.atx} y={slice.aty + 3.5} textAnchor="middle" fill={palette.muted} fontSize="8" fontWeight="700">Avg {slice.averageScore}%</text></g>)}
+      {showAverage && slices.map((slice) => <g key={`avg-label-${slice.metric}`}><rect x={slice.atx - 20} y={slice.aty - 9} width="40" height="18" rx="5" fill={palette.page} stroke={averageColor} strokeWidth="1.5"/><text x={slice.atx} y={slice.aty + 3.5} textAnchor="middle" fill={averageColor} fontSize="9" fontWeight="700">{slice.averageScore}%</text></g>)}
       {slices.map((slice) => <g key={`score-${slice.metric}`}><rect x={slice.tx - 17} y={slice.ty - 9} width="34" height="18" rx="5" fill={palette.page} stroke={pizzaColor} strokeWidth="1.5"/><text x={slice.tx} y={slice.ty + 3.5} textAnchor="middle" fill={palette.ink} fontSize="9" fontWeight="700">{slice.score}%</text></g>)}
       {slices.map((slice) => <text key={`label-${slice.metric}`} x={slice.lx} y={slice.ly} textAnchor={slice.anchor} dominantBaseline="middle" fill={palette.ink} fillOpacity=".78" fontSize="11">{slice.metric.length > 22 ? `${slice.metric.slice(0, 21)}…` : slice.metric}</text>)}
-      {categoryLabels.map((label) => <text key={`category-${label.category}`} x={label.x} y={label.y} transform={`rotate(-18 ${label.x} ${label.y})`} textAnchor={label.x < centerX - 30 ? "end" : label.x > centerX + 30 ? "start" : "middle"} dominantBaseline="middle" fill={palette.muted} fillOpacity=".68" fontSize="13" fontWeight="700" letterSpacing="1.1">{label.category.toUpperCase()}</text>)}
+      {categoryLabels.map((label) => <text key={`category-${label.category}`} x={label.x} y={label.y} transform={`rotate(-22 ${label.x} ${label.y})`} textAnchor={label.x < centerX - 30 ? "end" : label.x > centerX + 30 ? "start" : "middle"} dominantBaseline="middle" fill={palette.muted} fillOpacity=".68" fontSize="13" fontWeight="700" letterSpacing="1.1">{label.category.toUpperCase()}</text>)}
       <circle cx={centerX} cy={centerY} r="73" fill={palette.page} stroke={palette.line} strokeWidth="3" />
     </svg><div className="vrd-pizza-center"><ClubBadge club={badge} size={72}/></div></div>
   </div>;
 }
 
-function TeamPizza({ rows, teamKey, metrics, selectedTeam, selectedMetrics, pizzaColor, showAverage, palette }) {
+function TeamPizza({ rows, teamKey, metrics, selectedTeam, selectedMetrics, pizzaColor, averageColor, showAverage, palette }) {
   const team = rows.find((row) => String(row[teamKey] || "") === selectedTeam) || rows[0];
   if (!team) return <div className="vrd-empty">Upload team data to create a pizza chart.</div>;
   const usable = selectedMetrics.filter((metric) => metrics.includes(metric) && rows.some((row) => numberValue(row[metric]) !== null));
@@ -172,10 +173,10 @@ function TeamPizza({ rows, teamKey, metrics, selectedTeam, selectedMetrics, pizz
     const meanPercentile = values.filter((value) => value <= mean).length / Math.max(1, values.length) * 100;
     return { metric, score: Math.round(lowerIsBetter(metric) ? 100 - percentile : percentile), averageScore: Math.round(lowerIsBetter(metric) ? 100 - meanPercentile : meanPercentile) };
   });
-  return <PizzaChart subject={team[teamKey]} badge={team[teamKey]} scores={scores} pizzaColor={pizzaColor} showAverage={showAverage} palette={palette} />;
+  return <PizzaChart subject={team[teamKey]} badge={team[teamKey]} scores={scores} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} palette={palette} />;
 }
 
-function PlayerDataPizza({ rows, metrics: availableMetrics, selectedMetrics, selectedName, pizzaColor, showAverage, palette }) {
+function PlayerDataPizza({ rows, metrics: availableMetrics, selectedMetrics, selectedName, pizzaColor, averageColor, showAverage, palette }) {
   const player = rows.find((row) => dataPlayerName(row) === selectedName) || rows[0];
   const metrics = (availableMetrics || []).filter((key) => selectedMetrics.includes(key) && rows.some((row) => numberValue(row[key]) !== null) && !/^(id|age|dob|birth|year|number|shirt|minutes played)$/i.test(key) && !/name|team|club|position|nationality|competition|league|country|photo|url/i.test(key));
   if (!player) return <div className="vrd-empty">Upload player data to create a pizza chart.</div>;
@@ -187,7 +188,7 @@ function PlayerDataPizza({ rows, metrics: availableMetrics, selectedMetrics, sel
     const meanPercentile = values.filter((item) => item <= mean).length / Math.max(1, values.length) * 100;
     return { metric, score: Math.round(lowerIsBetter(metric) ? 100 - percentile : percentile), averageScore: Math.round(lowerIsBetter(metric) ? 100 - meanPercentile : meanPercentile) };
   });
-  return <PizzaChart subject={dataPlayerName(player)} badge={player.Team || player.Club || player.club || player.Squad} scores={scores} pizzaColor={pizzaColor} showAverage={showAverage} palette={palette} />;
+  return <PizzaChart subject={dataPlayerName(player)} badge={player.Team || player.Club || player.club || player.Squad} scores={scores} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} palette={palette} />;
 }
 
 function PlayerDataRadar({ rows, metrics: availableMetrics, selectedMetrics, selectedName, palette }) {
@@ -298,14 +299,15 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [selectedDataPlayer, setSelectedDataPlayer] = useState(saved.selectedDataPlayer || dataPlayerName(rows[0] || {}));
   const [pizzaMetrics, setPizzaMetrics] = useState(saved.pizzaMetrics || metrics.slice(0, 8));
   const [pizzaColor, setPizzaColor] = useState(saved.pizzaColor || "#d946ef");
+  const [averageColor, setAverageColor] = useState(saved.averageColor || "#253b70");
   const [showAverage, setShowAverage] = useState(saved.showAverage || false);
   const [search, setSearch] = useState(saved.search || "");
   const [selectedReportId, setSelectedReportId] = useState(saved.selectedReportId || String(reports[0]?.id || reports[0]?.assignment_id || ""));
   const [secondReportId, setSecondReportId] = useState(saved.secondReportId || String(reports[1]?.id || reports[1]?.assignment_id || ""));
   const [notice, setNotice] = useState("");
   useEffect(() => {
-    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, accent, vennColors, heading, subheading, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, pizzaMetrics, pizzaColor, showAverage, search, selectedReportId, secondReportId })); } catch {}
-  }, [persistKey, activePanel, visual, theme, accent, vennColors, heading, subheading, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, pizzaMetrics, pizzaColor, showAverage, search, selectedReportId, secondReportId]);
+    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, accent, vennColors, heading, subheading, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, pizzaMetrics, pizzaColor, averageColor, showAverage, search, selectedReportId, secondReportId })); } catch {}
+  }, [persistKey, activePanel, visual, theme, accent, vennColors, heading, subheading, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, pizzaMetrics, pizzaColor, averageColor, showAverage, search, selectedReportId, secondReportId]);
   const palette = { ...PALETTES[theme], accent };
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -379,7 +381,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           <label><span>Foot line</span><textarea rows="2" value={footer} onChange={(event) => setFooter(event.target.value)} /></label>
           <div className="vrd-theme-picker"><span>Theme</span><div>{Object.keys(PALETTES).map((name) => <button type="button" key={name} className={theme === name ? "active" : ""} onClick={() => { setTheme(name); setAccent(PALETTES[name].accent); }}><i style={{ background: PALETTES[name].accent }} />{name}</button>)}</div></div>
           <label className="vrd-color-control"><span>Accent colour</span><input type="color" value={accent} onChange={(event) => setAccent(event.target.value)} /></label>
-          {visual === "pizza" && <label className="vrd-color-control"><span>Pizza slice colour</span><input type="color" value={pizzaColor} onChange={(event) => setPizzaColor(event.target.value)} /></label>}
+          {visual === "pizza" && <><label className="vrd-color-control"><span>Team/player slice colour</span><input type="color" value={pizzaColor} onChange={(event) => setPizzaColor(event.target.value)} /></label><label className="vrd-color-control"><span>League average slice colour</span><input type="color" value={averageColor} onChange={(event) => setAverageColor(event.target.value)} /></label></>}
           {isTeam && visual === "venn" && <div className="vrd-venn-colors"><strong>Venn circle colours</strong>{[["a", metricX], ["b", metricY], ["c", metricZ]].map(([key, metric]) => <label className="vrd-color-control" key={key}><span>{metric || `Circle ${key.toUpperCase()}`}</span><input type="color" value={vennColors[key]} onChange={(event) => setVennColors((current) => ({ ...current, [key]: event.target.value }))} /></label>)}</div>}
         </>}
         {notice && <p className="vrd-notice" role="status">{notice}</p>}
@@ -388,7 +390,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         <div className="vrd-stage-heading"><span>LIVE PREVIEW</span><small>{isTeam ? `${filteredRows.length} teams in view` : isPlayerData ? `${rows.length} uploaded players` : `${filteredReports.length} reports in view`}</small></div>
         <article className="vrd-page-preview" ref={previewRef} style={{ "--vrd-page": palette.page, "--vrd-ink": palette.ink, "--vrd-muted": palette.muted, "--vrd-accent": palette.accent, "--vrd-soft": palette.soft, "--vrd-line": palette.line }}>
           <div className="vrd-page-kicker">{isTeam ? "TEAM ANALYSIS" : isPlayerData ? "PLAYER SCOUT REPORT" : "SCOUT REPORTS"}</div><h1>{heading || (isTeam ? "Team Analysis" : "Scout Report")}</h1>{subheading && <p className="vrd-subheading">{subheading}</p>}
-          {isTeam ? <TeamGraphic type={visual} rows={filteredRows} teamKey={teamKey} metricX={metricX} metricY={metricY} metricZ={metricZ} threshold={threshold} highlighted={highlightedTeam} highlightedMiddleTeam={highlightedMiddleTeam} vennColors={vennColors} pizzaMetrics={pizzaMetrics} pizzaColor={pizzaColor} showAverage={showAverage} palette={palette} labels={labels} metrics={metrics} /> : isPlayerData ? visual === "pizza" ? <PlayerDataPizza rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} pizzaColor={pizzaColor} showAverage={showAverage} palette={palette} /> : visual === "radar" ? <PlayerDataRadar rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} palette={palette} /> : visual === "metric-bars" ? <PlayerDataBars rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} palette={palette} /> : visual === "venn" ? <PlayerDataVenn rows={rows} metrics={metrics} selectedMetrics={[metricX, metricY, metricZ]} selectedName={selectedDataPlayer} threshold={threshold} palette={palette} /> : <PlayerDataScatter rows={rows} metricX={metricX} metricY={metricY} selectedName={selectedDataPlayer} palette={palette} /> : <ScoutGraphic type={visual} reports={filteredReports} selectedId={selectedReportId} secondId={secondReportId} palette={palette} />}
+          {isTeam ? <TeamGraphic type={visual} rows={filteredRows} teamKey={teamKey} metricX={metricX} metricY={metricY} metricZ={metricZ} threshold={threshold} highlighted={highlightedTeam} highlightedMiddleTeam={highlightedMiddleTeam} vennColors={vennColors} pizzaMetrics={pizzaMetrics} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} palette={palette} labels={labels} metrics={metrics} /> : isPlayerData ? visual === "pizza" ? <PlayerDataPizza rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} palette={palette} /> : visual === "radar" ? <PlayerDataRadar rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} palette={palette} /> : visual === "metric-bars" ? <PlayerDataBars rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} palette={palette} /> : visual === "venn" ? <PlayerDataVenn rows={rows} metrics={metrics} selectedMetrics={[metricX, metricY, metricZ]} selectedName={selectedDataPlayer} threshold={threshold} palette={palette} /> : <PlayerDataScatter rows={rows} metricX={metricX} metricY={metricY} selectedName={selectedDataPlayer} palette={palette} /> : <ScoutGraphic type={visual} reports={filteredReports} selectedId={selectedReportId} secondId={secondReportId} palette={palette} />}
           <footer>{footer}<span>Created with ScoutPro</span></footer>
         </article>
       </section>
