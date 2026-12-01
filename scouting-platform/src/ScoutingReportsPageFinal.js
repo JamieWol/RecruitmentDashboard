@@ -1788,6 +1788,8 @@ export default function ScoutingReportsPageFinal() {
             Create Assignment
           </button>
         </section>
+        <section className="sr-profile-layout">
+          <div className="sr-profile-info-column">
         <section className="sr-profile-summary">
           <div className="sr-avatar">
             <img
@@ -1826,8 +1828,6 @@ export default function ScoutingReportsPageFinal() {
             Add to Shortlist
           </button>}
         </section>
-        <section className="sr-profile-layout">
-          <div className="sr-profile-info-column">
             <section className="sr-player-details">
             <h2>Player Information</h2>
             <div className="sr-detail-list">

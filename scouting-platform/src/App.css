@@ -527,7 +527,7 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 
 
 /* Restore the compact, left-aligned player profile banner. */
-.sr-profile-page .sr-profile-summary{box-sizing:border-box;display:flex;flex-direction:row;align-items:center;gap:22px;width:100%;max-width:1180px;margin:0 auto;text-align:left;justify-content:flex-start}
+.sr-profile-page .sr-profile-summary{box-sizing:border-box;display:flex;flex-direction:row;align-items:center;gap:18px;width:100%;max-width:none;margin:0 0 22px;text-align:left;justify-content:flex-start}
 .sr-profile-page .sr-profile-summary-info{min-width:0;flex:1 1 auto;text-align:left}
 .sr-profile-page .sr-profile-summary-info h2{text-align:left}
 .sr-profile-page .sr-profile-summary-info .sr-player-club{justify-content:flex-start}
