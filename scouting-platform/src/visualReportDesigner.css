@@ -86,6 +86,9 @@
 .vrd-venn-region-abc{z-index:3}
 .vrd-venn-note{font-size:10px}
 .vrd-venn-arc-label{font-size:10px;paint-order:stroke;stroke:var(--vrd-page);stroke-width:4px;stroke-linejoin:round}
+.vrd-player-venn{margin-top:62px}
+.vrd-player-venn>.vrd-pizza-heading{position:absolute;z-index:3;top:-38px;right:0;left:0}
+.vrd-player-scatter-wrap{margin:14px auto 24px}
 @media(max-width:680px){.vrd-venn-wrap{min-height:0;aspect-ratio:800/500;margin-bottom:32px}.vrd-venn-region>div{width:145px;max-width:27vw;gap:3px 0}.vrd-venn-team-item,.vrd-player-venn-item{flex-basis:34px!important;width:34px!important}.vrd-venn-team-item img,.vrd-player-venn-item img,.vrd-player-venn-item>b{width:19px;height:19px}.vrd-venn-team-item small,.vrd-player-venn-item small{max-width:35px;font-size:7px}}
 .vrd-player-venn-face img{width:100%!important;height:100%!important;object-fit:cover!important}
 .vrd-player-venn-center img{object-fit:cover!important}
