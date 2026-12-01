@@ -525,19 +525,20 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 .sr-shortlists-page .sr-shortlist-card-actions{justify-content:flex-end;gap:8px}.sr-shortlists-page .sr-shortlist-card-actions .sr-shortlist-icon-button{display:inline-flex;align-items:center;justify-content:center;width:42px;min-width:42px;height:42px;padding:0;border:1px solid #6a96bd;border-radius:9px;background:transparent;color:#d2e5fa;cursor:pointer}.sr-shortlists-page .sr-shortlist-card-actions .sr-shortlist-icon-button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.sr-shortlists-page .sr-shortlist-card-actions .sr-shortlist-icon-button:hover,.sr-shortlists-page .sr-shortlist-card-actions .sr-shortlist-icon-button:focus-visible{border-color:#62dcff;color:#fff}.sr-shortlists-page .sr-shortlist-card-actions .sr-shortlist-icon-button:last-of-type{color:#ffb6bd;border-color:#b66d83}.sr-shortlists-page .sr-shortlist-card-actions .sr-shortlist-icon-button:last-of-type:hover{color:#fff;border-color:#ff7b8b;background:rgba(194,45,72,.2)}.sr-shortlists-page .sr-shortlist-card-actions .sr-shortlist-icon-button:disabled{opacity:.45;cursor:not-allowed}.sr-shortlists-page .sr-shortlist-card-actions .sr-shortlist-folder-select{width:100%}
 
 
+
 /* Restore the compact, left-aligned player profile banner. */
-.sr-profile-page .sr-profile-summary{box-sizing:border-box;width:100%;max-width:1180px;margin:0 auto;text-align:left;justify-content:flex-start}
+.sr-profile-page .sr-profile-summary{box-sizing:border-box;display:flex;flex-direction:row;align-items:center;gap:22px;width:100%;max-width:1180px;margin:0 auto;text-align:left;justify-content:flex-start}
 .sr-profile-page .sr-profile-summary-info{min-width:0;flex:1 1 auto;text-align:left}
 .sr-profile-page .sr-profile-summary-info h2{text-align:left}
 .sr-profile-page .sr-profile-summary-info .sr-player-club{justify-content:flex-start}
+.sr-profile-page .sr-profile-summary>.sr-avatar{flex:0 0 110px;width:110px;height:110px}
 .sr-profile-page .sr-profile-summary>.sr-outline{flex:0 0 auto;margin-left:auto}
 @media(max-width:800px){
-  .sr-profile-page .sr-profile-summary{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:center;gap:16px}
-  .sr-profile-page .sr-profile-summary>.sr-avatar{width:110px;height:110px}
-  .sr-profile-page .sr-profile-summary-info{grid-column:2;grid-row:1}
-  .sr-profile-page .sr-profile-summary>.sr-outline{grid-column:1/-1;width:100%;margin:0}
+  .sr-profile-page .sr-profile-summary{flex-wrap:wrap;gap:16px}
+  .sr-profile-page .sr-profile-summary>.sr-avatar{flex-basis:72px;width:72px;height:72px}
+  .sr-profile-page .sr-profile-summary-info{flex:1 1 calc(100% - 100px)}
+  .sr-profile-page .sr-profile-summary>.sr-outline{flex:1 0 100%;width:100%;margin:0}
 }
 @media(max-width:480px){
-  .sr-profile-page .sr-profile-summary{grid-template-columns:72px minmax(0,1fr);gap:13px;padding:17px}
-  .sr-profile-page .sr-profile-summary>.sr-avatar{width:72px;height:72px}
+  .sr-profile-page .sr-profile-summary{gap:13px;padding:17px}
 }
