@@ -73,6 +73,19 @@
 
 .vrd-sidebar-check{display:flex!important;align-items:center;gap:8px;margin:-8px 0 16px!important;color:#36465d;font-size:12px}.vrd-sidebar .vrd-sidebar-check input[type=checkbox]{width:16px;min-height:16px;margin:0;accent-color:#1a4d8f}
 .vrd-player-venn-face{display:grid!important;flex:0 0 21px!important;place-items:center;width:21px!important;height:21px!important;overflow:hidden;border-radius:50%;background:var(--vrd-page);color:var(--vrd-ink);font-size:10px;font-weight:700}
+.vrd-venn-wrap{max-width:900px;min-height:0;margin:24px auto 34px;aspect-ratio:800/440}
+.vrd-venn-svg{overflow:visible}
+.vrd-venn-arc-label{fill:var(--vrd-muted);font-size:12px;font-weight:600;letter-spacing:.15px}
+.vrd-venn-region{min-width:0;max-width:25%;}
+.vrd-venn-region>div{width:230px;max-width:min(230px,27vw);gap:5px 2px;align-items:start}
+.vrd-venn-team-item,.vrd-player-venn-item{display:flex!important;flex:0 0 42px!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;width:42px!important;height:auto!important;overflow:visible!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--vrd-ink);text-align:center}
+.vrd-venn-team-item img{width:22px;height:22px;object-fit:contain;border:1.5px solid var(--vrd-page);border-radius:50%;background:var(--vrd-page);box-shadow:0 1px 4px #0003}
+.vrd-venn-team-item small,.vrd-player-venn-item small{display:block;max-width:44px;overflow:hidden;color:var(--vrd-ink);font-size:8px;line-height:1.05;text-overflow:ellipsis;white-space:nowrap}
+.vrd-player-venn-item img,.vrd-player-venn-item>b{display:grid;place-items:center;width:23px;height:23px;object-fit:cover;border:1.5px solid var(--vrd-page);border-radius:50%;background:var(--vrd-soft);color:var(--vrd-ink);font-size:10px;box-shadow:0 1px 4px #0003}
+.vrd-venn-team-item.is-selected img,.vrd-player-venn-item.is-selected img,.vrd-player-venn-item.is-selected>b{outline:2px solid var(--vrd-accent);outline-offset:1px}
+.vrd-venn-region-abc{z-index:3}
+.vrd-venn-note{font-size:10px}
+@media(max-width:680px){.vrd-venn-wrap{min-height:0;aspect-ratio:800/500;margin-bottom:32px}.vrd-venn-region>div{width:145px;max-width:27vw;gap:3px 0}.vrd-venn-team-item,.vrd-player-venn-item{flex-basis:34px!important;width:34px!important}.vrd-venn-team-item img,.vrd-player-venn-item img,.vrd-player-venn-item>b{width:19px;height:19px}.vrd-venn-team-item small,.vrd-player-venn-item small{max-width:35px;font-size:7px}}
 .vrd-player-venn-face img{width:100%!important;height:100%!important;object-fit:cover!important}
 .vrd-player-venn-center img{object-fit:cover!important}
 .vrd-pizza-wrap{max-width:980px;margin:14px auto 24px}
