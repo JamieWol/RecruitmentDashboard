@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { ClubBadge } from "./ClubBadge";
+import { supabase } from "./supabaseClient";
 import "./visualReportDesigner.css";
 
 const PALETTES = {
@@ -24,6 +25,9 @@ const reportValue = (report, ...keys) => {
 const playerName = (report) => String(report?.player || report?.Name || report?.name || "Player").trim();
 const dataPlayerName = (player) => String(player?.["Player Name"] || player?.["Full Player Name"] || player?.["Display Name"] || player?.Player || player?.name || "Player").trim();
 const dataPlayerClub = (player) => String(player?.Team || player?.team || player?.Club || player?.club || player?.Squad || player?.squad || "").trim();
+const dataPlayerPhoto = (player) => ["Photo", "photo", "_photoUrl", "photoUrl", "photo_url", "playerPhoto", "player_photo", "profile_photo", "profilePhoto", "headshot", "headshot_url", "Image", "image", "Photo URL", "Photo Url", "Image URL", "image_url"]
+  .map((key) => player?.[key]).find((value) => typeof value === "string" && value.trim()) || "";
+const playerPhotoPath = (name) => String(name || "").trim().split(/\s+/).filter(Boolean).map((part) => part.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase()).join("_");
 const playerClub = (report) => String(report?.player_club || report?.playerClub || report?.report?.player_club || report?.report?.playerClub || report?.team || report?.Team || report?.club || "Club not added").trim();
 const metricDisplay = (value) => value === null ? "—" : Number.isInteger(value) ? String(value) : value.toFixed(1);
 const lowerIsBetter = (metric) => /against|conceded|fouls?|turnovers?|loss(?:es)?|errors?|miscontrol|dispossessed|yellow cards?|red cards?/i.test(String(metric));
@@ -277,12 +281,11 @@ function PlayerDataBars({ rows, metrics: availableMetrics, selectedMetrics, sele
 function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette }) {
   const points = rows.map((row) => ({ row, name: dataPlayerName(row), x: numberValue(row[metricX]), y: numberValue(row[metricY]) })).filter((item) => item.x !== null && item.y !== null);
   if (points.length < 2) return <div className="vrd-empty">Choose two measures with numeric data to make the player scatter chart.</div>;
-  const selectedPlayer = rows.find((row) => dataPlayerName(row) === selectedName) || points.find((point) => point.name === selectedName)?.row || points[0].row;
   const minX = Math.min(...points.map((point) => point.x)); const maxX = Math.max(...points.map((point) => point.x));
   const minY = Math.min(...points.map((point) => point.y)); const maxY = Math.max(...points.map((point) => point.y));
   const px = (value) => 55 + (maxX === minX ? .5 : (value - minX) / (maxX - minX)) * 680;
   const py = (value) => 340 - (maxY === minY ? .5 : (value - minY) / (maxY - minY)) * 270;
-  return <div className="vrd-pizza-wrap vrd-player-scatter-wrap"><div className="vrd-pizza-heading"><ClubBadge club={dataPlayerClub(selectedPlayer)} size={26}/><strong>{dataPlayerName(selectedPlayer)}</strong></div><svg className="vrd-scatter" viewBox="0 0 800 420" role="img" aria-label={`${metricX} versus ${metricY} player scatter chart`}>
+  return <div className="vrd-pizza-wrap vrd-player-scatter-wrap"><svg className="vrd-scatter" viewBox="0 0 800 420" role="img" aria-label={`${metricX} versus ${metricY} player scatter chart`}>
     <line x1="55" y1="340" x2="750" y2="340" stroke={palette.line}/><line x1="55" y1="45" x2="55" y2="340" stroke={palette.line}/>
     {points.map((point, index) => { const selected = point.name === selectedName; const x = px(point.x); const y = py(point.y); const anchor = x > 650 ? "end" : "start"; const labelX = x > 650 ? x - 12 : x + 12; const labelY = Math.max(54, Math.min(331, y + (index % 3 === 1 ? 19 : index % 3 === 2 ? -17 : 4))); const imageSize = selected ? 22 : 17; const badgeSize = imageSize - 4; return <g key={`${point.name}-${index}`}><circle cx={x} cy={y} r={imageSize / 2 + 2} fill={selected ? palette.accent : palette.line} stroke={palette.page} strokeWidth="2"/><foreignObject x={x - imageSize / 2} y={y - imageSize / 2} width={imageSize} height={imageSize}><div xmlns="http://www.w3.org/1999/xhtml" className="vrd-player-scatter-badge"><ClubBadge club={dataPlayerClub(point.row)} size={badgeSize}/></div></foreignObject><title>{point.name}: {metricX} {metricDisplay(point.x)}, {metricY} {metricDisplay(point.y)}</title><text x={labelX} y={labelY} textAnchor={anchor} fill={palette.ink} stroke={palette.page} strokeWidth="3" paintOrder="stroke" fontSize={selected ? "11" : "9"} fontWeight={selected ? "700" : "500"}>{point.name}</text></g>; })}
     <text x="400" y="390" textAnchor="middle" fill={palette.muted} fontSize="13">{metricX}</text><text transform="translate(15 195) rotate(-90)" textAnchor="middle" fill={palette.muted} fontSize="13">{metricY}</text>
@@ -353,6 +356,11 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [highlightedTeam, setHighlightedTeam] = useState(saved.highlightedTeam || selectedTeam);
   const [highlightedMiddleTeam, setHighlightedMiddleTeam] = useState(saved.highlightedMiddleTeam || "");
   const [selectedDataPlayer, setSelectedDataPlayer] = useState(saved.selectedDataPlayer || defaultPlayer || dataPlayerName(rows[0] || {}));
+  const [uploadedPlayerPhotos, setUploadedPlayerPhotos] = useState({});
+  const [photoUploadBusy, setPhotoUploadBusy] = useState(false);
+  const [photoUploadMessage, setPhotoUploadMessage] = useState("");
+  const [photoUnavailable, setPhotoUnavailable] = useState(false);
+  const photoInputRef = useRef(null);
   const [pizzaMetrics, setPizzaMetrics] = useState(saved.pizzaMetrics || metrics.slice(0, 8));
   const [pizzaColor, setPizzaColor] = useState(saved.pizzaColor || "#d946ef");
   const [averageColor, setAverageColor] = useState(saved.averageColor || "#253b70");
@@ -384,6 +392,37 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   }, [reports, search]);
   const isTeam = mode === "team";
   const isPlayerData = mode === "player-data";
+  const selectedPlayerRow = rows.find((row) => dataPlayerName(row) === selectedDataPlayer) || {};
+  const selectedPlayerPhoto = uploadedPlayerPhotos[selectedDataPlayer] || dataPlayerPhoto(selectedPlayerRow) || `https://syjsmvvsvvprxibqoizw.supabase.co/storage/v1/object/public/player-photos/player-photos/${playerPhotoPath(selectedDataPlayer)}.png`;
+  useEffect(() => { setPhotoUnavailable(false); setPhotoUploadMessage(""); }, [selectedDataPlayer]);
+  const uploadSelectedPlayerPhoto = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file || !selectedDataPlayer) return;
+    const path = `player-photos/${playerPhotoPath(selectedDataPlayer)}.png`;
+    try {
+      setPhotoUploadBusy(true);
+      setPhotoUploadMessage("");
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width;
+      canvas.height = bitmap.height;
+      canvas.getContext("2d").drawImage(bitmap, 0, 0);
+      bitmap.close?.();
+      const png = await new Promise((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("Could not prepare this image.")), "image/png"));
+      const { error } = await supabase.storage.from("player-photos").upload(path, png, { upsert: true, contentType: "image/png" });
+      if (error) throw error;
+      const { data } = supabase.storage.from("player-photos").getPublicUrl(path);
+      const url = `${data.publicUrl}?v=${Date.now()}`;
+      setUploadedPlayerPhotos((current) => ({ ...current, [selectedDataPlayer]: url }));
+      setPhotoUnavailable(false);
+      setPhotoUploadMessage("Player photo saved.");
+    } catch (error) {
+      setPhotoUploadMessage(`Photo upload failed: ${error?.message || "Please try again."}`);
+    } finally {
+      setPhotoUploadBusy(false);
+      event.target.value = "";
+    }
+  };
   const visualOptions = isTeam
     ? [["scatter", "Scatter plot"], ["ranking", "League ranking"], ["comparison", "Team comparison"], ["pizza", "Pizza chart"], ["venn", "Venn diagram"]]
     : isPlayerData ? [["pizza", "Pizza chart"], ["radar", "Radar chart"], ["metric-bars", "Metric bars"], ["scatter", "Player scatter plot"], ["venn", "Player Venn diagram"]] : [["player-card", "Player report card"], ["grade-distribution", "Performance grades"], ["report-list", "Report overview"], ["player-comparison", "Compare players"]];
@@ -391,12 +430,14 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const captureImage = async () => {
     if (!previewRef.current) return;
     try {
+      previewRef.current.classList.add("vrd-exporting");
       const dataUrl = await toPng(previewRef.current, { pixelRatio: 2, backgroundColor: palette.page });
       const link = document.createElement("a");
       const exportName = isPlayerData ? selectedDataPlayer : !isTeam ? playerName(filteredReports.find((report) => String(report.id || report.assignment_id) === String(selectedReportId)) || filteredReports[0] || reports[0] || {}) : heading;
       link.download = `${exportName.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "scoutpro-visual"}.png`;
       link.href = dataUrl; link.click(); setNotice("PNG downloaded.");
     } catch (error) { setNotice(`Could not create the PNG: ${error.message || "try again"}`); }
+    finally { previewRef.current?.classList.remove("vrd-exporting"); }
   };
   const printPreview = () => window.print();
   return <div className="vrd-overlay" role="dialog" aria-modal="true" aria-label={title}>
@@ -448,7 +489,15 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       </aside>
       <section className="vrd-stage">
         <div className="vrd-stage-heading"><span>LIVE PREVIEW</span><small>{isTeam ? `${filteredRows.length} teams in view` : isPlayerData ? `${rows.length} uploaded players` : `${filteredReports.length} reports in view`}</small></div>
-        <article className="vrd-page-preview" ref={previewRef} style={{ "--vrd-page": palette.page, "--vrd-ink": palette.ink, "--vrd-muted": palette.muted, "--vrd-accent": palette.accent, "--vrd-soft": palette.soft, "--vrd-line": palette.line }}>
+        <article className={`vrd-page-preview${isPlayerData ? " vrd-has-player-photo" : ""}`} ref={previewRef} style={{ "--vrd-page": palette.page, "--vrd-ink": palette.ink, "--vrd-muted": palette.muted, "--vrd-accent": palette.accent, "--vrd-soft": palette.soft, "--vrd-line": palette.line }}>
+          {isPlayerData && <div className="vrd-player-photo-slot" aria-label={`${selectedDataPlayer} photo`}>
+            {!photoUnavailable && selectedPlayerPhoto && <img src={selectedPlayerPhoto} alt={`${selectedDataPlayer}`} crossOrigin="anonymous" onError={() => setPhotoUnavailable(true)} />}
+            {photoUnavailable && <span className="vrd-player-photo-placeholder" aria-hidden="true">{selectedDataPlayer.slice(0, 1).toUpperCase()}</span>}
+            <label className="vrd-player-photo-upload" title={photoUnavailable ? "Add player photo" : "Replace player photo"} aria-label={photoUnavailable ? "Add player photo" : "Replace player photo"}>
+              <input ref={photoInputRef} type="file" accept="image/*" onChange={uploadSelectedPlayerPhoto} disabled={photoUploadBusy} />{photoUploadBusy ? "…" : photoUnavailable ? "+" : "↻"}
+            </label>
+            {photoUploadMessage && <span className="vrd-player-photo-status">{photoUploadMessage}</span>}
+          </div>}
           <div className="vrd-page-kicker">{isTeam ? "TEAM ANALYSIS" : isPlayerData ? "PLAYER SCOUT REPORT" : "SCOUT REPORTS"}</div><h1>{(isPlayerData ? selectedDataPlayer : heading) || (isTeam ? "Team Analysis" : "Scout Report")}</h1>{subheading && <p className="vrd-subheading">{subheading}</p>}
           {isTeam ? <TeamGraphic type={visual} rows={filteredRows} teamKey={teamKey} metricX={metricX} metricY={metricY} metricZ={metricZ} threshold={threshold} highlighted={highlightedTeam} highlightedMiddleTeam={highlightedMiddleTeam} vennColors={vennColors} highlightVennCenter={highlightVennCenter} pizzaMetrics={pizzaMetrics} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} pizzaCaption={pizzaCaption} palette={palette} labels={labels} metrics={metrics} /> : isPlayerData ? visual === "pizza" ? <PlayerDataPizza rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} caption={pizzaCaption} palette={palette} /> : visual === "radar" ? <PlayerDataRadar rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} palette={palette} /> : visual === "metric-bars" ? <PlayerDataBars rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} palette={palette} /> : visual === "venn" ? <PlayerDataVenn rows={rows} metrics={metrics} selectedMetrics={[metricX, metricY, metricZ]} selectedName={selectedDataPlayer} threshold={threshold} palette={palette} colors={vennColors} highlightCenter={highlightVennCenter} outlineSelected={outlineSelectedPlayer} /> : <PlayerDataScatter rows={rows} metricX={metricX} metricY={metricY} selectedName={selectedDataPlayer} palette={palette} /> : <ScoutGraphic type={visual} reports={filteredReports} selectedId={selectedReportId} secondId={secondReportId} palette={palette} />}
           <footer>{footer}<span>Created with ScoutPro</span></footer>

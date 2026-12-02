@@ -127,3 +127,13 @@
 .vrd-pizza-caption{margin:6px auto 0;color:var(--vrd-muted);font-size:10px;line-height:1.4;text-align:center}
 
 .vrd-scatter{max-height:480px;overflow:visible}
+/* Player photo in the report corner; the upload affordance is editor-only. */
+.vrd-page-preview{position:relative}
+.vrd-has-player-photo h1{padding-right:78px}
+.vrd-player-photo-slot{position:absolute;top:30px;right:38px;z-index:2;width:58px;height:58px;border:2px solid var(--vrd-line);border-radius:50%;background:var(--vrd-soft);box-shadow:0 2px 7px #0002}
+.vrd-player-photo-slot>img,.vrd-player-photo-placeholder{display:grid;width:100%;height:100%;place-items:center;border-radius:inherit;object-fit:cover;color:var(--vrd-muted);font-size:22px;font-weight:700}
+.vrd-player-photo-upload{position:absolute;right:-5px;bottom:-3px;display:grid;place-items:center;width:21px;height:21px;border:2px solid var(--vrd-page);border-radius:50%;background:var(--vrd-accent);color:var(--vrd-page);font:700 14px Arial,sans-serif;cursor:pointer}
+.vrd-player-photo-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.vrd-player-photo-status{position:absolute;top:66px;right:0;width:max-content;max-width:180px;color:var(--vrd-muted);font-size:9px;text-align:right}
+.vrd-exporting .vrd-player-photo-upload,.vrd-exporting .vrd-player-photo-status{display:none!important}
+.vrd-player-scatter-wrap{margin-top:0}
