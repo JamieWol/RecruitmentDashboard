@@ -171,7 +171,7 @@ function TeamVenn({ rows, teamKey, metrics, threshold, highlightedMiddleTeam, co
 
 function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor, showAverage, caption }) {
   if (scores.length < 2) return <div className="vrd-empty">Choose at least two numeric measures for the pizza chart.</div>;
-  const centerX = 450; const centerY = 350; const innerRadius = 78; const outerRadius = 238;
+  const centerX = 450; const centerY = 360; const innerRadius = 78; const outerRadius = 238;
   const arcPath = (start, end, inner, outer) => {
     const polar = (radius, angle) => [centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius];
     const [osx, osy] = polar(outer, start); const [oex, oey] = polar(outer, end);
@@ -212,6 +212,7 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor,
       {showAverage && slices.map((slice) => <path key={`average-${slice.metric}`} d={slice.averagePath} fill={averageColor} fillOpacity=".92" stroke={palette.page} strokeWidth="1"><title>{slice.metric} league average: {slice.averageScore} percentile</title></path>)}
       {slices.map((slice) => <path key={slice.metric} d={slice.path} fill={slice.color} stroke={palette.page} strokeWidth="1.5"><title>{slice.metric}: {slice.score} percentile</title></path>)}
       {rings.map((radius) => <circle key={radius} cx={centerX} cy={centerY} r={radius} fill="none" stroke={palette.line} strokeOpacity=".8" strokeWidth="1" pointerEvents="none"/>)}
+      <circle cx={centerX} cy={centerY} r={innerRadius + 3} fill={palette.page} stroke={palette.line} strokeWidth="1.5" pointerEvents="none"/>
       {showAverage && slices.map((slice) => <g key={`avg-label-${slice.metric}`}><rect x={slice.atx - 20} y={slice.aty - 9} width="40" height="18" rx="5" fill={palette.page} stroke={averageColor} strokeWidth="1.5"/><text x={slice.atx} y={slice.aty + 3.5} textAnchor="middle" fill={palette.ink} fontSize="9" fontWeight="700">{slice.averageScore}%</text></g>)}
       {slices.map((slice) => <g key={`score-${slice.metric}`}><rect x={slice.tx - 17} y={slice.ty - 9} width="34" height="18" rx="5" fill={palette.page} stroke={pizzaColor} strokeWidth="1.5"/><text x={slice.tx} y={slice.ty + 3.5} textAnchor="middle" fill={palette.ink} fontSize="9" fontWeight="700">{slice.score}%</text></g>)}
       {slices.map((slice) => <text key={`label-${slice.metric}`} x={slice.lx} y={slice.ly} textAnchor={slice.anchor} dominantBaseline="middle" fill={palette.ink} fillOpacity=".78" fontSize="9.5">{slice.metric.length > 22 ? `${slice.metric.slice(0, 21)}…` : slice.metric}</text>)}
