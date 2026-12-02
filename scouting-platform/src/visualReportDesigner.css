@@ -25,7 +25,6 @@
 .vrd-pizza-heading img{object-fit:contain;border-radius:50%}
 .vrd-pizza-heading>span{color:var(--vrd-muted);font-size:11px}
 .vrd-pizza-svg{display:block;width:100%;height:auto;max-height:510px;margin:8px auto 0;overflow:visible}
-.vrd-pizza-average-label{fill:#fff!important}
 .vrd-venn-team-item img{box-sizing:border-box;width:28px!important;height:28px!important;padding:3px;background:#fff!important;border:1px solid #dce3ed!important;border-radius:50%;object-fit:contain;box-shadow:0 1px 5px #0005}
 .vrd-player-venn-item.is-selected{position:relative;z-index:5}
 .vrd-player-venn-item.is-selected .vrd-player-venn-avatar{outline:3px solid var(--vrd-accent);outline-offset:2px;transform:scale(1.22);box-shadow:0 0 0 5px color-mix(in srgb,var(--vrd-accent) 28%,transparent),0 2px 8px #0008}
