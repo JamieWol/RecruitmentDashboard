@@ -304,7 +304,7 @@ function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette }) {
 
 function PlayerVennAvatar({ player, selected }) {
   const club = dataPlayerClub(player);
-  return <span className={`vrd-player-venn-avatar${selected ? " is-star" : ""}`}>{selected ? <b aria-label="Selected player">★</b> : club ? <ClubBadge club={club} size={23}/> : <b>{dataPlayerName(player).slice(0, 1).toUpperCase()}</b>}</span>;
+  return <span className="vrd-player-venn-avatar">{club ? <ClubBadge club={club} size={23}/> : <b>{dataPlayerName(player).slice(0, 1).toUpperCase()}</b>}</span>;
 }
 
 function PlayerDataVenn({ rows, metrics, selectedMetrics, selectedName, threshold, palette, colors, highlightCenter, outlineSelected }) {
