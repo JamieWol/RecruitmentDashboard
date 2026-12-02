@@ -362,7 +362,11 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [outlineSelectedPlayer, setOutlineSelectedPlayer] = useState(Boolean(saved.outlineSelectedPlayer));
   const [heading, setHeading] = useState(saved.heading || defaultTitle);
   const [subheading, setSubheading] = useState(saved.subheading || "");
-  const [footer, setFooter] = useState(saved.footer || "ScoutPro · Internal analysis");
+  const [footer, setFooter] = useState(() => {
+    const savedFooter = saved.footer || "ScoutPro · Internal analysis";
+    const playerChanged = defaultPlayer && saved.selectedDataPlayer && defaultPlayer !== saved.selectedDataPlayer;
+    return playerChanged && /analysis$/i.test(String(savedFooter).trim()) && !/scoutpro/i.test(savedFooter) ? `${defaultPlayer} Analysis` : savedFooter;
+  });
   const [labels, setLabels] = useState(saved.labels || "Standouts");
   const [metricX, setMetricX] = useState(saved.metricX || metrics[0] || "");
   const [metricY, setMetricY] = useState(saved.metricY || metrics[1] || metrics[0] || "");
@@ -370,7 +374,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [threshold, setThreshold] = useState(saved.threshold || "Top 50%");
   const [highlightedTeam, setHighlightedTeam] = useState(saved.highlightedTeam || selectedTeam);
   const [highlightedMiddleTeam, setHighlightedMiddleTeam] = useState(saved.highlightedMiddleTeam || "");
-  const [selectedDataPlayer, setSelectedDataPlayer] = useState(saved.selectedDataPlayer || defaultPlayer || dataPlayerName(rows[0] || {}));
+  const [selectedDataPlayer, setSelectedDataPlayer] = useState(defaultPlayer || saved.selectedDataPlayer || dataPlayerName(rows[0] || {}));
   const [uploadedPlayerPhotos, setUploadedPlayerPhotos] = useState({});
   const [photoUploadBusy, setPhotoUploadBusy] = useState(false);
   const [photoUploadMessage, setPhotoUploadMessage] = useState("");
@@ -387,6 +391,11 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [selectedReportId, setSelectedReportId] = useState(saved.selectedReportId || String(reports[0]?.id || reports[0]?.assignment_id || ""));
   const [secondReportId, setSecondReportId] = useState(saved.secondReportId || String(reports[1]?.id || reports[1]?.assignment_id || ""));
   const [notice, setNotice] = useState("");
+  const handleDataPlayerChange = (nextPlayer) => {
+    const previousFooter = String(footer || "").trim();
+    setSelectedDataPlayer(nextPlayer);
+    if (previousFooter && /analysis$/i.test(previousFooter) && !/scoutpro/i.test(previousFooter)) setFooter(`${nextPlayer} Analysis`);
+  };
   useEffect(() => {
     try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, pizzaMetrics, pizzaColor, averageColor, showAverage, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId })); } catch {}
   }, [persistKey, activePanel, visual, theme, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, pizzaMetrics, pizzaColor, averageColor, showAverage, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId]);
@@ -479,7 +488,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             </>}
             <label><span>Team labels</span><select value={labels} onChange={(event) => setLabels(event.target.value)}><option>Standouts</option><option>All</option><option>Selected only</option></select></label>
           </> : isPlayerData ? <>
-            <label><span>Player</span><select value={selectedDataPlayer} onChange={(event) => setSelectedDataPlayer(event.target.value)}>{rows.map((row, index) => <option key={`${dataPlayerName(row)}-${index}`}>{dataPlayerName(row)}</option>)}</select></label>
+            <label><span>Player</span><select value={selectedDataPlayer} onChange={(event) => handleDataPlayerChange(event.target.value)}>{rows.map((row, index) => <option key={`${dataPlayerName(row)}-${index}`}>{dataPlayerName(row)}</option>)}</select></label>
             {visual === "scatter" ? <>
               <label><span>Horizontal measure</span><select value={metricX} onChange={(event) => setMetricX(event.target.value)}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
               <label><span>Vertical measure</span><select value={metricY} onChange={(event) => setMetricY(event.target.value)}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
