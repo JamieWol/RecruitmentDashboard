@@ -131,9 +131,24 @@
 .vrd-page-preview{position:relative}
 .vrd-has-player-photo h1{padding-right:78px}
 .vrd-player-photo-slot{position:absolute;top:30px;right:38px;z-index:2;width:58px;height:58px;border:2px solid var(--vrd-line);border-radius:50%;background:var(--vrd-soft);box-shadow:0 2px 7px #0002}
+.vrd-player-photo-slot{width:80px;height:80px}
+.vrd-player-photo-status{top:89px}
 .vrd-player-photo-slot>img,.vrd-player-photo-placeholder{display:grid;width:100%;height:100%;place-items:center;border-radius:inherit;object-fit:cover;color:var(--vrd-muted);font-size:22px;font-weight:700}
 .vrd-player-photo-upload{position:absolute;right:-5px;bottom:-3px;display:grid;place-items:center;width:21px;height:21px;border:2px solid var(--vrd-page);border-radius:50%;background:var(--vrd-accent);color:var(--vrd-page);font:700 14px Arial,sans-serif;cursor:pointer}
 .vrd-player-photo-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .vrd-player-photo-status{position:absolute;top:66px;right:0;width:max-content;max-width:180px;color:var(--vrd-muted);font-size:9px;text-align:right}
 .vrd-exporting .vrd-player-photo-upload,.vrd-exporting .vrd-player-photo-status{display:none!important}
 .vrd-player-scatter-wrap{margin-top:0}
+/* Give transparent club marks a clean backing on every preview theme. */
+.vrd-page-preview .vrd-rank-name img,.vrd-page-preview .vrd-pizza-heading>img,.vrd-page-preview .vrd-club-line img,.vrd-page-preview .vrd-venn-region>div>span img,.vrd-page-preview .vrd-player-venn-avatar>img:first-child{box-sizing:border-box;padding:3px;border:1px solid #dce3ed;border-radius:50%;background:#fff;object-fit:contain}
+.vrd-page-preview .vrd-venn-region>div>span,.vrd-page-preview .vrd-player-venn-avatar{background:#fff}
+.vrd-page-preview .vrd-pizza-center>img{box-sizing:border-box;padding:7px;border:1px solid #dce3ed;border-radius:50%;background:#fff}
+.vrd-player-photo-slot{width:80px;height:80px}
+.vrd-player-photo-status{top:88px}
+.vrd-traffic-controls{display:grid;gap:11px;margin:16px 0;padding:13px;border:1px solid #d7dee8;border-radius:8px;background:#f8fafc;color:#35435a}
+.vrd-traffic-controls>strong{font-size:12px}
+.vrd-traffic-controls>label{display:grid;gap:6px;margin:0}
+.vrd-traffic-controls>label>span{display:flex;justify-content:space-between;gap:8px;font-size:11px}
+.vrd-traffic-controls input[type=range]{width:100%;min-height:20px;padding:0;accent-color:#e7a832}
+.vrd-traffic-gradient{height:12px;border:1px solid #d2dae5;border-radius:999px}
+.vrd-traffic-controls>small{color:#64748b;font-size:10px}

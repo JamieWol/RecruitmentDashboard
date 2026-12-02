@@ -15,6 +15,16 @@ const numberValue = (value) => {
   const n = Number(String(value ?? "").replace(/[%,$£€\s,]/g, ""));
   return Number.isFinite(n) ? n : null;
 };
+const blendColor = (from, to, amount) => {
+  const channel = (hex, offset) => parseInt(hex.slice(offset, offset + 2), 16);
+  const t = Math.max(0, Math.min(1, amount));
+  return `#${[1, 3, 5].map((offset) => Math.round(channel(from, offset) + (channel(to, offset) - channel(from, offset)) * t).toString(16).padStart(2, "0")).join("")}`;
+};
+const trafficLightColor = (score, redAt, amberAt) => score <= redAt
+  ? "#ef5350"
+  : score < amberAt
+    ? blendColor("#ef5350", "#f5b942", (score - redAt) / Math.max(1, amberAt - redAt))
+    : blendColor("#f5b942", "#24d17e", (score - amberAt) / Math.max(1, 100 - amberAt));
 const reportValue = (report, ...keys) => {
   for (const key of keys) {
     const value = report?.[key] ?? report?.report?.[key];
@@ -242,7 +252,7 @@ function PlayerDataPizza({ rows, metrics: availableMetrics, selectedMetrics, sel
   return <PizzaChart subject={dataPlayerName(player)} badge={player.Team || player.Club || player.club || player.Squad} scores={scores} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} caption={caption} palette={palette} />;
 }
 
-function PlayerDataRadar({ rows, metrics: availableMetrics, selectedMetrics, selectedName, palette }) {
+function PlayerDataRadar({ rows, metrics: availableMetrics, selectedMetrics, selectedName, palette, showAverage, averageColor }) {
   const player = rows.find((row) => dataPlayerName(row) === selectedName) || rows[0];
   const metrics = (availableMetrics || []).filter((key) => selectedMetrics.includes(key) && rows.some((row) => numberValue(row[key]) !== null) && !/name|team|club|position|nationality|competition|league|country|photo|url/i.test(key));
   if (!player || metrics.length < 3) return <div className="vrd-empty">Choose at least three numeric measures for the radar chart.</div>;
@@ -252,17 +262,22 @@ function PlayerDataRadar({ rows, metrics: availableMetrics, selectedMetrics, sel
     const pct = value === null ? 0 : values.filter((item) => item <= value).length / Math.max(values.length, 1) * 100;
     const score = Math.round(lowerIsBetter(metric) ? 100 - pct : pct);
     const angle = -Math.PI / 2 + index * Math.PI * 2 / metrics.length;
-    return { metric, score, x: 300 + Math.cos(angle) * 135 * score / 100, y: 220 + Math.sin(angle) * 135 * score / 100, lx: 300 + Math.cos(angle) * 188, ly: 220 + Math.sin(angle) * 188 };
+    const mean = values.reduce((sum, item) => sum + item, 0) / Math.max(1, values.length);
+    const meanPct = values.filter((item) => item <= mean).length / Math.max(values.length, 1) * 100;
+    const averageScore = Math.round(lowerIsBetter(metric) ? 100 - meanPct : meanPct);
+    return { metric, score, averageScore, angle, x: 300 + Math.cos(angle) * 135 * score / 100, y: 220 + Math.sin(angle) * 135 * score / 100, averageX: 300 + Math.cos(angle) * 135 * averageScore / 100, averageY: 220 + Math.sin(angle) * 135 * averageScore / 100, lx: 300 + Math.cos(angle) * 188, ly: 220 + Math.sin(angle) * 188 };
   });
   return <div className="vrd-pizza-wrap"><div className="vrd-pizza-heading"><ClubBadge club={player.Team || player.Club || player.club || player.Squad} size={26}/><strong>{dataPlayerName(player)}</strong><span>Percentile radar</span></div><svg className="vrd-radar-svg" viewBox="0 0 600 440" role="img" aria-label={`${dataPlayerName(player)} radar chart`}>
     {[25,50,75,100].map((level) => <polygon key={level} points={metrics.map((_, index) => { const angle = -Math.PI / 2 + index * Math.PI * 2 / metrics.length; return `${300 + Math.cos(angle) * 135 * level / 100},${220 + Math.sin(angle) * 135 * level / 100}`; }).join(" ")} fill="none" stroke={palette.line}/>)}
     {points.map((point, index) => { const angle = -Math.PI / 2 + index * Math.PI * 2 / metrics.length; return <line key={point.metric} x1="300" y1="220" x2={300 + Math.cos(angle) * 135} y2={220 + Math.sin(angle) * 135} stroke={palette.line}/>; })}
+    {showAverage && <polygon points={points.map((point) => `${point.averageX},${point.averageY}`).join(" ")} fill={averageColor} fillOpacity=".14" stroke={averageColor} strokeWidth="2.5" strokeDasharray="6 4"/>}
     <polygon points={points.map((point) => `${point.x},${point.y}`).join(" ")} fill={palette.accent} fillOpacity=".24" stroke={palette.accent} strokeWidth="3"/>
+    {points.map((point) => <g key={`${point.metric}-score`}><circle cx={point.x} cy={point.y} r="3.5" fill={palette.accent}/><text x={point.x + Math.cos(point.angle) * 13} y={point.y + Math.sin(point.angle) * 13} textAnchor={Math.cos(point.angle) < -.25 ? "end" : Math.cos(point.angle) > .25 ? "start" : "middle"} dominantBaseline="middle" fill={palette.ink} stroke={palette.page} strokeWidth="3" paintOrder="stroke" fontSize="10" fontWeight="700">{point.score}</text><title>{point.metric}: {point.score} percentile</title></g>)}
     {points.map((point) => <text key={point.metric} x={point.lx} y={point.ly} textAnchor={point.lx < 260 ? "end" : point.lx > 340 ? "start" : "middle"} dominantBaseline="middle" fill={palette.ink} fontSize="10">{point.metric.length > 24 ? `${point.metric.slice(0,22)}…` : point.metric}</text>)}
-  </svg></div>;
+  </svg>{showAverage && <div className="vrd-pizza-key"><span><i style={{ background: palette.accent }} />{dataPlayerName(player)}</span><span><i style={{ background: averageColor }} />League average</span></div>}</div>;
 }
 
-function PlayerDataBars({ rows, metrics: availableMetrics, selectedMetrics, selectedName, palette }) {
+function PlayerDataBars({ rows, metrics: availableMetrics, selectedMetrics, selectedName, palette, redThreshold, amberThreshold }) {
   const player = rows.find((row) => dataPlayerName(row) === selectedName) || rows[0];
   const metrics = (availableMetrics || []).filter((key) => selectedMetrics.includes(key) && rows.some((row) => numberValue(row[key]) !== null));
   if (!player || !metrics.length) return <div className="vrd-empty">Choose numeric measures to show the metric bars.</div>;
@@ -271,7 +286,7 @@ function PlayerDataBars({ rows, metrics: availableMetrics, selectedMetrics, sele
     const value = numberValue(player[metric]);
     const percentile = value === null ? 0 : cohort.filter((item) => item <= value).length / Math.max(cohort.length, 1) * 100;
     const score = Math.round(lowerIsBetter(metric) ? 100 - percentile : percentile);
-    const color = score >= 75 ? "#24d17e" : score <= 25 ? "#ef5350" : "#f5b942";
+    const color = trafficLightColor(score, redThreshold, amberThreshold);
     const rank = value === null ? null : 1 + cohort.filter((item) => lowerIsBetter(metric) ? item < value : item > value).length;
     return { metric, score, color, rank, cohortSize: cohort.length };
   });
@@ -365,14 +380,16 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [pizzaColor, setPizzaColor] = useState(saved.pizzaColor || "#d946ef");
   const [averageColor, setAverageColor] = useState(saved.averageColor || "#253b70");
   const [showAverage, setShowAverage] = useState(saved.showAverage || false);
+  const [redThreshold, setRedThreshold] = useState(saved.redThreshold ?? 25);
+  const [amberThreshold, setAmberThreshold] = useState(saved.amberThreshold ?? 75);
   const [pizzaCaption, setPizzaCaption] = useState(saved.pizzaCaption || "");
   const [search, setSearch] = useState(saved.search || "");
   const [selectedReportId, setSelectedReportId] = useState(saved.selectedReportId || String(reports[0]?.id || reports[0]?.assignment_id || ""));
   const [secondReportId, setSecondReportId] = useState(saved.secondReportId || String(reports[1]?.id || reports[1]?.assignment_id || ""));
   const [notice, setNotice] = useState("");
   useEffect(() => {
-    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, pizzaMetrics, pizzaColor, averageColor, showAverage, pizzaCaption, search, selectedReportId, secondReportId })); } catch {}
-  }, [persistKey, activePanel, visual, theme, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, pizzaMetrics, pizzaColor, averageColor, showAverage, pizzaCaption, search, selectedReportId, secondReportId]);
+    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, pizzaMetrics, pizzaColor, averageColor, showAverage, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId })); } catch {}
+  }, [persistKey, activePanel, visual, theme, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, pizzaMetrics, pizzaColor, averageColor, showAverage, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId]);
   const palette = { ...PALETTES[theme], accent };
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -466,7 +483,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             {visual === "scatter" ? <>
               <label><span>Horizontal measure</span><select value={metricX} onChange={(event) => setMetricX(event.target.value)}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
               <label><span>Vertical measure</span><select value={metricY} onChange={(event) => setMetricY(event.target.value)}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
-            </> : visual === "venn" ? <><label><span>First measure</span><select value={metricX} onChange={(event) => setMetricX(event.target.value)}>{pizzaMetricOptions.map((metric) => <option key={metric}>{metric}</option>)}</select></label><label><span>Second measure</span><select value={metricY} onChange={(event) => setMetricY(event.target.value)}>{pizzaMetricOptions.map((metric) => <option key={metric}>{metric}</option>)}</select></label><label><span>Third measure</span><select value={metricZ} onChange={(event) => setMetricZ(event.target.value)}>{pizzaMetricOptions.map((metric) => <option key={metric}>{metric}</option>)}</select></label><label><span>Qualification threshold</span><select value={threshold} onChange={(event) => setThreshold(event.target.value)}><option>Top 50%</option><option>Top 25%</option></select></label></> : <><div className="vrd-pizza-metric-picker"><strong>{visual === "pizza" ? "Metrics for pizza slices" : "Metrics to include"}</strong><small>Choose up to 15 metrics.</small>{pizzaMetricOptions.map((metric) => <label key={metric}><input type="checkbox" checked={pizzaMetrics.includes(metric)} onChange={() => togglePizzaMetric(metric)} /><span>{metric}</span></label>)}</div>{visual === "pizza" && <label className="vrd-sidebar-check"><input type="checkbox" checked={showAverage} onChange={(event) => setShowAverage(event.target.checked)} /><span>Compare league average</span></label>}</>}
+            </> : visual === "venn" ? <><label><span>First measure</span><select value={metricX} onChange={(event) => setMetricX(event.target.value)}>{pizzaMetricOptions.map((metric) => <option key={metric}>{metric}</option>)}</select></label><label><span>Second measure</span><select value={metricY} onChange={(event) => setMetricY(event.target.value)}>{pizzaMetricOptions.map((metric) => <option key={metric}>{metric}</option>)}</select></label><label><span>Third measure</span><select value={metricZ} onChange={(event) => setMetricZ(event.target.value)}>{pizzaMetricOptions.map((metric) => <option key={metric}>{metric}</option>)}</select></label><label><span>Qualification threshold</span><select value={threshold} onChange={(event) => setThreshold(event.target.value)}><option>Top 50%</option><option>Top 25%</option></select></label></> : <><div className="vrd-pizza-metric-picker"><strong>{visual === "pizza" ? "Metrics for pizza slices" : "Metrics to include"}</strong><small>Choose up to 15 metrics.</small>{pizzaMetricOptions.map((metric) => <label key={metric}><input type="checkbox" checked={pizzaMetrics.includes(metric)} onChange={() => togglePizzaMetric(metric)} /><span>{metric}</span></label>)}</div>{(visual === "pizza" || visual === "radar") && <label className="vrd-sidebar-check"><input type="checkbox" checked={showAverage} onChange={(event) => setShowAverage(event.target.checked)} /><span>Compare league average</span></label>}</>}
             <p className="vrd-help">Charts compare the selected player with the other players in the uploaded dataset that generated the automatic scouting report.</p>
           </> : <>
             <label><span>Find a player/report</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search players" /></label>
@@ -481,6 +498,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           {visual === "pizza" && <label><span>Chart caption</span><textarea rows="2" value={pizzaCaption} onChange={(event) => setPizzaCaption(event.target.value)} placeholder="Data: competition, season, filters" /></label>}
           <div className="vrd-theme-picker"><span>Theme</span><div>{Object.keys(PALETTES).map((name) => <button type="button" key={name} className={theme === name ? "active" : ""} onClick={() => { setTheme(name); setAccent(PALETTES[name].accent); }}><i style={{ background: PALETTES[name].accent }} />{name}</button>)}</div></div>
           <label className="vrd-color-control"><span>Accent colour</span><input type="color" value={accent} onChange={(event) => setAccent(event.target.value)} /></label>
+          {visual === "metric-bars" && <div className="vrd-traffic-controls"><strong>Traffic light colour transitions</strong><label><span>Red begins shifting at <b>{redThreshold}%</b></span><input type="range" min="0" max={amberThreshold - 1} value={redThreshold} onChange={(event) => setRedThreshold(Math.min(Number(event.target.value), amberThreshold - 1))} /></label><label><span>Amber point <b>{amberThreshold}%</b></span><input type="range" min={redThreshold + 1} max="99" value={amberThreshold} onChange={(event) => setAmberThreshold(Math.max(Number(event.target.value), redThreshold + 1))} /></label><div className="vrd-traffic-gradient" style={{ background: `linear-gradient(to right, #ef5350 0%, #ef5350 ${redThreshold}%, #f5b942 ${amberThreshold}%, #24d17e 100%)` }} /><small>Red → amber → green · 100% is always green</small></div>}
           {visual === "pizza" && <><label className="vrd-color-control"><span>Team/player slice colour</span><input type="color" value={pizzaColor} onChange={(event) => setPizzaColor(event.target.value)} /></label><label className="vrd-color-control"><span>League average slice colour</span><input type="color" value={averageColor} onChange={(event) => setAverageColor(event.target.value)} /></label></>}
           {visual === "venn" && <><label className="vrd-sidebar-check"><input type="checkbox" checked={highlightVennCenter} onChange={(event) => setHighlightVennCenter(event.target.checked)} /><span>Highlight the shared middle</span></label><div className="vrd-venn-colors"><strong>Venn circle colours</strong>{[["a", metricX], ["b", metricY], ["c", metricZ]].map(([key, metric], index) => <label className="vrd-color-control" key={key}><span>{metric || `Circle ${index + 1}`}</span><input type="color" value={vennColors[key]} onChange={(event) => setVennColors((current) => ({ ...current, [key]: event.target.value }))} /></label>)}{highlightVennCenter && <label className="vrd-color-control"><span>Shared middle colour</span><input type="color" value={vennColors.center || "#e93697"} onChange={(event) => setVennColors((current) => ({ ...current, center: event.target.value }))} /></label>}</div></>}
           {visual === "venn" && isPlayerData && <label className="vrd-sidebar-check"><input type="checkbox" checked={outlineSelectedPlayer} onChange={(event) => setOutlineSelectedPlayer(event.target.checked)} /><span>Outline selected player badge and name</span></label>}
@@ -499,7 +517,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             {photoUploadMessage && <span className="vrd-player-photo-status">{photoUploadMessage}</span>}
           </div>}
           <div className="vrd-page-kicker">{isTeam ? "TEAM ANALYSIS" : isPlayerData ? "PLAYER SCOUT REPORT" : "SCOUT REPORTS"}</div><h1>{(isPlayerData ? selectedDataPlayer : heading) || (isTeam ? "Team Analysis" : "Scout Report")}</h1>{subheading && <p className="vrd-subheading">{subheading}</p>}
-          {isTeam ? <TeamGraphic type={visual} rows={filteredRows} teamKey={teamKey} metricX={metricX} metricY={metricY} metricZ={metricZ} threshold={threshold} highlighted={highlightedTeam} highlightedMiddleTeam={highlightedMiddleTeam} vennColors={vennColors} highlightVennCenter={highlightVennCenter} pizzaMetrics={pizzaMetrics} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} pizzaCaption={pizzaCaption} palette={palette} labels={labels} metrics={metrics} /> : isPlayerData ? visual === "pizza" ? <PlayerDataPizza rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} caption={pizzaCaption} palette={palette} /> : visual === "radar" ? <PlayerDataRadar rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} palette={palette} /> : visual === "metric-bars" ? <PlayerDataBars rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} palette={palette} /> : visual === "venn" ? <PlayerDataVenn rows={rows} metrics={metrics} selectedMetrics={[metricX, metricY, metricZ]} selectedName={selectedDataPlayer} threshold={threshold} palette={palette} colors={vennColors} highlightCenter={highlightVennCenter} outlineSelected={outlineSelectedPlayer} /> : <PlayerDataScatter rows={rows} metricX={metricX} metricY={metricY} selectedName={selectedDataPlayer} palette={palette} /> : <ScoutGraphic type={visual} reports={filteredReports} selectedId={selectedReportId} secondId={secondReportId} palette={palette} />}
+          {isTeam ? <TeamGraphic type={visual} rows={filteredRows} teamKey={teamKey} metricX={metricX} metricY={metricY} metricZ={metricZ} threshold={threshold} highlighted={highlightedTeam} highlightedMiddleTeam={highlightedMiddleTeam} vennColors={vennColors} highlightVennCenter={highlightVennCenter} pizzaMetrics={pizzaMetrics} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} pizzaCaption={pizzaCaption} palette={palette} labels={labels} metrics={metrics} /> : isPlayerData ? visual === "pizza" ? <PlayerDataPizza rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} caption={pizzaCaption} palette={palette} /> : visual === "radar" ? <PlayerDataRadar rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} palette={palette} showAverage={showAverage} averageColor={averageColor === "#253b70" ? palette.muted : averageColor} /> : visual === "metric-bars" ? <PlayerDataBars rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} palette={palette} redThreshold={redThreshold} amberThreshold={amberThreshold} /> : visual === "venn" ? <PlayerDataVenn rows={rows} metrics={metrics} selectedMetrics={[metricX, metricY, metricZ]} selectedName={selectedDataPlayer} threshold={threshold} palette={palette} colors={vennColors} highlightCenter={highlightVennCenter} outlineSelected={outlineSelectedPlayer} /> : <PlayerDataScatter rows={rows} metricX={metricX} metricY={metricY} selectedName={selectedDataPlayer} palette={palette} /> : <ScoutGraphic type={visual} reports={filteredReports} selectedId={selectedReportId} secondId={secondReportId} palette={palette} />}
           <footer>{footer}<span>Created with ScoutPro</span></footer>
         </article>
       </section>
