@@ -266,9 +266,11 @@ function PlayerDataBars({ rows, metrics: availableMetrics, selectedMetrics, sele
     const cohort = rows.map((row) => numberValue(row[metric])).filter((value) => value !== null);
     const value = numberValue(player[metric]);
     const percentile = value === null ? 0 : cohort.filter((item) => item <= value).length / Math.max(cohort.length, 1) * 100;
-    return { metric, score: Math.round(lowerIsBetter(metric) ? 100 - percentile : percentile) };
+    const score = Math.round(lowerIsBetter(metric) ? 100 - percentile : percentile);
+    const color = score >= 75 ? "#24d17e" : score <= 25 ? "#ef5350" : "#f5b942";
+    return { metric, score, color };
   });
-  return <div className="vrd-player-bars"><div className="vrd-pizza-heading"><ClubBadge club={player.Team || player.Club || player.club || player.Squad} size={26}/><strong>{dataPlayerName(player)}</strong><span>Percentile ranks</span></div>{values.map(({ metric, score }) => <div className="vrd-player-bar-row" key={metric}><span title={metric}>{metric}</span><div><i style={{ width: `${score}%`, background: palette.accent }}/></div><b>{score}</b></div>)}</div>;
+  return <div className="vrd-player-bars"><div className="vrd-pizza-heading"><ClubBadge club={player.Team || player.Club || player.club || player.Squad} size={26}/><strong>{dataPlayerName(player)}</strong><span>Percentile ranks</span></div>{values.map(({ metric, score, color }) => <div className="vrd-player-bar-row" key={metric}><span title={metric}>{metric}</span><div><i style={{ width: `${score}%`, background: color }}/></div><b>{score}</b></div>)}</div>;
 }
 
 function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette }) {
