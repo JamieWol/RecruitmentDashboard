@@ -217,7 +217,6 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor,
       {slices.map((slice) => <g key={`score-${slice.metric}`}><rect x={slice.tx - 17} y={slice.ty - 9} width="34" height="18" rx="5" fill={palette.page} stroke={pizzaColor} strokeWidth="1.5"/><text x={slice.tx} y={slice.ty + 3.5} textAnchor="middle" fill={palette.ink} fontSize="9" fontWeight="700">{slice.score}%</text></g>)}
       {slices.map((slice) => <text key={`label-${slice.metric}`} x={slice.lx} y={slice.ly} textAnchor={slice.anchor} dominantBaseline="middle" fill={palette.ink} fillOpacity=".78" fontSize="9.5">{slice.metric.length > 22 ? `${slice.metric.slice(0, 21)}…` : slice.metric}</text>)}
       {categoryLabels.map((label) => <text key={`category-${label.category}`} x={label.x} y={label.y} transform={`rotate(${label.rotation} ${label.x} ${label.y})`} textAnchor="middle" dominantBaseline="middle" fill={palette.muted} fillOpacity=".72" fontSize="10" fontWeight="700" letterSpacing=".75">{label.category.toUpperCase()}</text>)}
-      <circle cx={centerX} cy={centerY} r="73" fill={palette.page} stroke={palette.line} strokeWidth="3" />
     </svg><div className="vrd-pizza-center"><ClubBadge club={badge} size={72}/></div></div>
   </div>;
 }
