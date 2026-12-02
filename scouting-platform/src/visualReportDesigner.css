@@ -108,6 +108,35 @@
 .vrd-player-venn{margin-top:62px}
 .vrd-player-venn>.vrd-pizza-heading{position:absolute;z-index:3;top:-38px;right:0;left:0}
 .vrd-player-scatter-wrap{margin:14px auto 24px}
+.vrd-head-to-head-picker{display:grid;gap:6px;margin:0 0 17px;padding:10px;border:1px solid #d7dee8;border-radius:7px;background:#f8fafc}
+.vrd-head-to-head-picker>strong{margin-bottom:2px;color:#35435a;font-size:12px}
+.vrd-head-to-head-picker label{display:grid;gap:4px}
+.vrd-head-to-head-picker label>span{color:#65748a;font-size:11px;font-weight:700}
+.vrd-h2h{display:grid;gap:14px;margin:18px 0 28px;color:var(--vrd-ink)}
+.vrd-h2h>header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--vrd-line);padding-bottom:10px}
+.vrd-h2h>header strong,.vrd-scorecard-title strong{font-size:18px}
+.vrd-h2h>header span,.vrd-scorecard-title span{color:var(--vrd-muted);font-size:11px}
+.vrd-h2h-legend{display:flex;flex-wrap:wrap;gap:16px}
+.vrd-h2h-legend>span{display:inline-flex;align-items:center;gap:6px;font-size:11px}
+.vrd-h2h-axis{display:grid;grid-template-columns:24px 1fr 24px 1fr auto;align-items:center;gap:7px;color:var(--vrd-muted);font-size:9px}
+.vrd-h2h-axis i{height:1px;background:var(--vrd-line)}
+.vrd-h2h-rows{display:grid;gap:5px}
+.vrd-h2h-rows>section{display:grid;grid-template-columns:minmax(105px,185px) minmax(180px,1fr);gap:14px;align-items:center;min-height:62px;border-bottom:1px solid var(--vrd-line)}
+.vrd-h2h-rows>section>strong{overflow:hidden;color:var(--vrd-ink);font-size:11px;text-overflow:ellipsis;white-space:nowrap}
+.vrd-h2h-track{position:relative;height:58px;background:linear-gradient(90deg,transparent 49.8%,var(--vrd-line) 50%,transparent 50.2%)}
+.vrd-h2h-point{position:absolute;z-index:1;display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:17px;padding:0 5px;transform:translate(-50%,-50%);border:2px solid var(--vrd-page);border-radius:999px;color:#101723;font-size:9px;font-weight:800;box-shadow:0 1px 3px #0004}
+.vrd-scorecard-wrap{margin:18px 0 28px;color:var(--vrd-ink)}
+.vrd-scorecard-title{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+.vrd-scorecard-scroll{overflow:auto;max-height:560px;border:1px solid var(--vrd-line);border-radius:8px}
+.vrd-scorecard{width:100%;border-collapse:separate;border-spacing:0;font-size:10px}
+.vrd-scorecard th,.vrd-scorecard td{padding:7px 8px;border-right:1px solid color-mix(in srgb,var(--vrd-line) 65%,transparent);border-bottom:1px solid color-mix(in srgb,var(--vrd-line) 65%,transparent);text-align:center;white-space:nowrap}
+.vrd-scorecard thead th{position:sticky;top:0;z-index:2;background:var(--vrd-soft);color:var(--vrd-muted);font-size:9px;white-space:normal}
+.vrd-scorecard tr th:first-child{position:sticky;left:0;z-index:1;min-width:110px;background:var(--vrd-page);text-align:left}
+.vrd-scorecard thead th:first-child{z-index:3;background:var(--vrd-soft)}
+.vrd-scorecard tbody th>span{display:inline-flex;align-items:center;gap:6px;max-width:180px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.vrd-scorecard tbody td{min-width:48px;color:#13202d;font-weight:800}
+.vrd-scorecard tbody tr:last-child>*{border-bottom:0}
+@media(max-width:680px){.vrd-h2h>header{align-items:flex-start;flex-direction:column}.vrd-h2h-rows>section{grid-template-columns:minmax(85px,125px) minmax(140px,1fr);gap:7px}.vrd-h2h-legend{gap:8px}.vrd-scorecard{font-size:9px}}
 @media(max-width:680px){.vrd-venn-wrap{min-height:0;aspect-ratio:800/500;margin-bottom:32px}.vrd-venn-region>div{width:145px;max-width:27vw;gap:3px 0}.vrd-venn-team-item,.vrd-player-venn-item{flex-basis:34px!important;width:34px!important}.vrd-venn-team-item img,.vrd-player-venn-avatar{width:19px;height:19px}.vrd-player-venn-item img,.vrd-player-venn-item>b{width:19px;height:19px}.vrd-venn-team-item small,.vrd-player-venn-item small{max-width:35px;font-size:7px}}
 .vrd-player-venn-face img{width:100%!important;height:100%!important;object-fit:cover!important}
 .vrd-player-venn-center img{object-fit:cover!important}
@@ -155,3 +184,4 @@
 .vrd-player-bars{position:relative;left:50%;width:calc(100% + 64px);max-width:none;margin:22px 0;transform:translateX(-50%)}
 .vrd-player-bars-content{grid-template-columns:minmax(0,1.85fr) minmax(190px,.78fr);gap:26px;width:100%}
 @media(max-width:680px){.vrd-player-bars{left:auto;width:100%;margin:22px auto;transform:none}}
+.vrd-venn-arc-label{font-size:10px;stroke-width:1.25px;letter-spacing:.2px}
