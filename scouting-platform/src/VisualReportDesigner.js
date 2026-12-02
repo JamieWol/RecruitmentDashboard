@@ -40,6 +40,12 @@ const dataPlayerPhoto = (player) => ["Photo", "photo", "_photoUrl", "photoUrl", 
 const playerPhotoPath = (name) => String(name || "").trim().split(/\s+/).filter(Boolean).map((part) => part.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase()).join("_");
 const playerClub = (report) => String(report?.player_club || report?.playerClub || report?.report?.player_club || report?.report?.playerClub || report?.team || report?.Team || report?.club || "Club not added").trim();
 const metricDisplay = (value) => value === null ? "—" : Number.isInteger(value) ? String(value) : value.toFixed(1);
+const metricScoreLabel = (row, metric) => {
+  const raw = row?.[metric];
+  if (raw === null || raw === undefined || String(raw).trim() === "") return "—";
+  if (typeof raw === "number") return String(raw);
+  return String(raw).trim();
+};
 const lowerIsBetter = (metric) => /against|conceded|fouls?|turnovers?|loss(?:es)?|errors?|miscontrol|dispossessed|yellow cards?|red cards?/i.test(String(metric));
 const metricCategory = (metric) => /xg\s*assisted|deep progressions?/i.test(String(metric)) ? "Attacking" : /pass|cross|assist|key ball|chance creat|through ball|long ball|switch|progression|build.?up|possession/i.test(String(metric)) ? "Passing" : /tackl|interception|defen|duel|aerial|block|clearance|recover|pressure|pressing|foul|dispossess/i.test(String(metric)) ? "Defending" : "Attacking";
 const vennCutoff = (rows, metric, threshold) => {
@@ -321,8 +327,8 @@ function PlayerHeadToHead({ rows, metrics, selectedMetrics, selectedPlayers, pal
       return <section key={metric}>
       <strong title={metric}>{metric}</strong><div className="vrd-h2h-track">{cohort.map(({ row }, tick) => { const score = playerPercentile(rows, metric, row); return score === null ? null : <i className="vrd-h2h-rug-tick" key={`${dataPlayerName(row)}-${tick}`} style={{ left: `${score}%` }} title={`${dataPlayerName(row)} · ${score} percentile`} />; })}<i className="vrd-h2h-average" style={{ left: `${averageScore}%` }} title={`League average · ${metricDisplay(mean)}`} />{players.map((player, index) => {
         const score = playerPercentile(rows, metric, player);
-        const value = numberValue(player[metric]);
-        return score === null ? null : <span className="vrd-h2h-point" key={dataPlayerName(player)} style={{ left: `${score}%`, top: `${17 + index * 23}px`, "--h2h-player-color": colors[index] }} title={`${dataPlayerName(player)}: ${metricDisplay(value)} · ${score} percentile`}><ClubBadge club={dataPlayerClub(player)} size={25}/><b>{metricDisplay(value)}</b></span>;
+        const scoreLabel = metricScoreLabel(player, metric);
+        return score === null ? null : <span className="vrd-h2h-point" key={dataPlayerName(player)} style={{ left: `${score}%`, top: `${17 + index * 23}px`, "--h2h-player-color": colors[index] }} title={`${dataPlayerName(player)}: ${scoreLabel} actual score · ${score} percentile`}><ClubBadge club={dataPlayerClub(player)} size={25}/><b>{scoreLabel}</b></span>;
       })}</div>
     </section>; })}</div>
   </div>;
