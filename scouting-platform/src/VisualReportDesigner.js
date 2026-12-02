@@ -201,36 +201,14 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor,
     const groupStart = -Math.PI / 2 + step * memberIndexes[0];
     const groupEnd = -Math.PI / 2 + step * (memberIndexes[memberIndexes.length - 1] + 1);
     const groupMid = (groupStart + groupEnd) / 2;
-    const searchRange = (groupEnd - groupStart) * .4;
-    const blockers = slices.flatMap((slice) => [
-      { x: slice.tx, y: slice.ty, halfWidth: 19, halfHeight: 10 },
-      ...(showAverage ? [{ x: slice.atx, y: slice.aty, halfWidth: 22, halfHeight: 10 }] : []),
-    ]);
-    const halfText = category.length * 3.2;
-    let angle = groupMid;
-    let bestCost = Infinity;
-    for (let candidateIndex = 0; candidateIndex <= 32; candidateIndex += 1) {
-      const candidate = groupMid - searchRange + (2 * searchRange * candidateIndex) / 32;
-      const x = centerX + Math.cos(candidate) * 250;
-      const y = centerY + Math.sin(candidate) * 250;
-      const tangentX = -Math.sin(candidate);
-      const tangentY = Math.cos(candidate);
-      const cost = blockers.reduce((total, blocker) => {
-        const dx = blocker.x - x;
-        const dy = blocker.y - y;
-        const alongLabel = Math.abs(dx * tangentX + dy * tangentY);
-        const acrossLabel = Math.abs(dx * Math.cos(candidate) + dy * Math.sin(candidate));
-        const overlapAlong = Math.max(0, halfText + blocker.halfWidth - alongLabel);
-        const overlapAcross = Math.max(0, 7 + blocker.halfHeight - acrossLabel);
-        return total + overlapAlong * overlapAcross;
-      }, Math.abs(candidate - groupMid) * 2);
-      if (cost < bestCost) { bestCost = cost; angle = candidate; }
-    }
+    // Centre each caption over its full metric group. This keeps all three
+    // labels in the same tangent, between-slices position as Defending.
+    const angle = groupMid;
     let rotation = angle * 180 / Math.PI + 90;
     while (rotation > 90) rotation -= 180;
     while (rotation < -90) rotation += 180;
     rotation = Math.max(-55, Math.min(55, rotation));
-    return { category, x: centerX + Math.cos(angle) * 250, y: centerY + Math.sin(angle) * 250, rotation };
+    return { category, x: centerX + Math.cos(angle) * 258, y: centerY + Math.sin(angle) * 258, rotation };
   }).filter(Boolean);
   return <div className="vrd-pizza-wrap">
     <div className="vrd-pizza-graphic"><svg className="vrd-pizza-svg" viewBox="0 0 900 650" role="img" aria-label={`${subject} radial pizza chart with metric slices`}>
