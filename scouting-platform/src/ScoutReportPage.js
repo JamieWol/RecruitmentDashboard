@@ -35,6 +35,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   const { profile, appState, updateAppState, user, entitlement, workspaceEntitlement } = useAuth();
   const canUseFullTools = hasFullToolAccess(profile, entitlement, workspaceEntitlement);
   const [players, setPlayers] = useState([]);
+  const [uploadedDataVersion, setUploadedDataVersion] = useState("");
   const [publishedReports, setPublishedReports] = useState([]);
   const exportRef = useRef(null);
   const [clipsLink, setClipsLink] = useState("");
@@ -626,7 +627,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   };
 
 
-  const processRows = (rows) => {
+  const processRows = (rows, { preserveSelection = false } = {}) => {
     const parsed = (rows || []).map((p) => {
       const obj = {};
       Object.keys(p || {}).forEach((k) => {
@@ -636,8 +637,15 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     });
 
     const normalized = normalizeRows(parsed);
+    const serializedData = JSON.stringify(normalized);
+    let dataHash = 2166136261;
+    for (let index = 0; index < serializedData.length; index += 1) {
+      dataHash ^= serializedData.charCodeAt(index);
+      dataHash = Math.imul(dataHash, 16777619);
+    }
+    setUploadedDataVersion(`${normalized.length}-${(dataHash >>> 0).toString(36)}`);
     try {
-      sessionStorage.setItem("scoutReportUploadedData", JSON.stringify(normalized));
+      sessionStorage.setItem("scoutReportUploadedData", serializedData);
     } catch (error) {
       // Keep the report page usable if browser storage is unavailable or full.
     }
@@ -649,6 +657,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     setFilteredPlayers(ranked);
     setMetrics(detected);
     setScatterMetrics({ x: detected[0] || "", y: detected[1] || "" });
+    setFilters({ minMinutes: 0, maxMinutes: 99999, competition: "All", positions: [] });
 
     const comps = uniquePreserveOrder(
       ranked
@@ -658,7 +667,11 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     setCompetitions(["All", ...comps]);
 
     let savedSelection = null;
-    try { savedSelection = JSON.parse(sessionStorage.getItem("scoutReportSelectedPlayer") || "null"); } catch {}
+    if (preserveSelection) {
+      try { savedSelection = JSON.parse(sessionStorage.getItem("scoutReportSelectedPlayer") || "null"); } catch {}
+    } else {
+      sessionStorage.removeItem("scoutReportSelectedPlayer");
+    }
     const savedName = String(savedSelection?.["Player Name"] || savedSelection?.["Full Player Name"] || "").trim().toLowerCase();
     const savedClub = String(savedSelection?.Team || savedSelection?.Club || savedSelection?.club || "").trim().toLowerCase();
     const restoredPlayer = savedName
@@ -693,6 +706,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   const handleUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = "";
 
     const fileName = file.name.toLowerCase();
 
@@ -723,6 +737,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
       sessionStorage.removeItem("scoutReportUploadedData");
       sessionStorage.removeItem("scoutReportSelectedPlayer");
       setPlayers([]);
+      setUploadedDataVersion("");
       setFilteredPlayers([]);
       setMetrics([]);
       setCompetitions([]);
@@ -747,7 +762,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     } else {
       try {
         const savedData = sessionStorage.getItem("scoutReportUploadedData");
-        if (savedData) processRows(JSON.parse(savedData));
+        if (savedData) processRows(JSON.parse(savedData), { preserveSelection: true });
       } catch (error) {
         sessionStorage.removeItem("scoutReportUploadedData");
       }
@@ -1021,11 +1036,13 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   );
 
   if (visualDesignerOpen) return <VisualReportDesigner
+    key={uploadedDataVersion || "no-uploaded-data"}
     mode="player-data"
     rows={filteredPlayers.length ? filteredPlayers : players}
     metrics={metrics}
     defaultTitle={selectedPlayer?.["Player Name"] || selectedPlayer?.["Full Player Name"] || "Player Scout Report"}
-    persistKey={`scoutpro-visual-designer:${user?.id || "anonymous"}:player-data`}
+    defaultPlayer={selectedPlayer?.["Player Name"] || selectedPlayer?.["Full Player Name"] || ""}
+    persistKey={`scoutpro-visual-designer:${user?.id || "anonymous"}:player-data:${uploadedDataVersion || "empty"}`}
     onClose={() => setVisualDesignerOpen(false)}
   />;
 

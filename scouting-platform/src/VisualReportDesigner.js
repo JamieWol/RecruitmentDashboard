@@ -311,7 +311,7 @@ function ScoutGraphic({ type, reports, selectedId, secondId, palette }) {
   return <div className="vrd-player-card"><div className="vrd-player-card-kicker">PLAYER REPORT</div><h2>{playerName(first)}</h2><p className="vrd-club-line"><ClubBadge club={playerClub(first)} size={22}/>{playerClub(first)} · {reportValue(first, "position", "playedPosition")}</p><div className="vrd-player-card-grades"><div><small>Potential</small><strong>{reportValue(first, "potential")}</strong></div><div><small>Performance</small><strong>{reportValue(first, "performance")}/5</strong></div></div><div className="vrd-player-card-fixture"><small>FIXTURE</small><b>{reportValue(first, "game", "fixture_summary", "fixture")}</b><span>{reportValue(first, "date", "completed_at")}</span></div><blockquote>{reportValue(first.report, "conclusion", "Conclusion")}</blockquote></div>;
 }
 
-export default function VisualReportDesigner({ mode, rows = [], reports = [], teamKey = "Team", metrics = [], selectedTeam = "", defaultTitle = "Visual report", persistKey = `scoutpro-visual-designer:${mode}`, onClose }) {
+export default function VisualReportDesigner({ mode, rows = [], reports = [], teamKey = "Team", metrics = [], selectedTeam = "", defaultTitle = "Visual report", defaultPlayer = "", persistKey = `scoutpro-visual-designer:${mode}`, onClose }) {
   const saved = useMemo(() => {
     try { return JSON.parse(localStorage.getItem(persistKey) || "{}"); } catch { return {}; }
   }, [persistKey]);
@@ -332,7 +332,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [threshold, setThreshold] = useState(saved.threshold || "Top 50%");
   const [highlightedTeam, setHighlightedTeam] = useState(saved.highlightedTeam || selectedTeam);
   const [highlightedMiddleTeam, setHighlightedMiddleTeam] = useState(saved.highlightedMiddleTeam || "");
-  const [selectedDataPlayer, setSelectedDataPlayer] = useState(saved.selectedDataPlayer || dataPlayerName(rows[0] || {}));
+  const [selectedDataPlayer, setSelectedDataPlayer] = useState(saved.selectedDataPlayer || defaultPlayer || dataPlayerName(rows[0] || {}));
   const [pizzaMetrics, setPizzaMetrics] = useState(saved.pizzaMetrics || metrics.slice(0, 8));
   const [pizzaColor, setPizzaColor] = useState(saved.pizzaColor || "#d946ef");
   const [averageColor, setAverageColor] = useState(saved.averageColor || "#253b70");
