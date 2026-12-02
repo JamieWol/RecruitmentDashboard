@@ -51,7 +51,7 @@ const handlePlayerPhotoError = (event, player) => {
 const playerClub = (report) => String(report?.player_club || report?.playerClub || report?.report?.player_club || report?.report?.playerClub || report?.team || report?.Team || report?.club || "Club not added").trim();
 const metricDisplay = (value) => value === null ? "—" : Number.isInteger(value) ? String(value) : value.toFixed(1);
 const lowerIsBetter = (metric) => /against|conceded|fouls?|turnovers?|loss(?:es)?|errors?|miscontrol|dispossessed|yellow cards?|red cards?/i.test(String(metric));
-const metricCategory = (metric) => /pass|cross|assist|key ball|chance creat|through ball|long ball|switch|progression|build.?up|possession/i.test(String(metric)) ? "Passing" : /tackl|interception|defen|duel|aerial|block|clearance|recover|pressure|pressing|foul|dispossess/i.test(String(metric)) ? "Defending" : "Attacking";
+const metricCategory = (metric) => /xg\s*assisted|deep progressions?/i.test(String(metric)) ? "Attacking" : /pass|cross|assist|key ball|chance creat|through ball|long ball|switch|progression|build.?up|possession/i.test(String(metric)) ? "Passing" : /tackl|interception|defen|duel|aerial|block|clearance|recover|pressure|pressing|foul|dispossess/i.test(String(metric)) ? "Defending" : "Attacking";
 const vennCutoff = (rows, metric, threshold) => {
   const values = rows.map((row) => numberValue(row[metric])).filter((value) => value !== null).sort((a, b) => a - b);
   const cutoffIndex = Math.min(values.length - 1, Math.max(0, lowerIsBetter(metric)
@@ -204,10 +204,11 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor,
     let rotation = angle * 180 / Math.PI + 90;
     while (rotation > 90) rotation -= 180;
     while (rotation < -90) rotation += 180;
-    return { category, x: centerX + Math.cos(angle) * 254, y: centerY + Math.sin(angle) * 254, rotation };
+    rotation = Math.max(-55, Math.min(55, rotation));
+    return { category, x: centerX + Math.cos(angle) * 250, y: centerY + Math.sin(angle) * 250, rotation };
   }).filter(Boolean);
   return <div className="vrd-pizza-wrap">
-    <div className="vrd-pizza-graphic"><svg className="vrd-pizza-svg" viewBox="0 0 900 720" role="img" aria-label={`${subject} radial pizza chart with metric slices`}>
+    <div className="vrd-pizza-graphic"><svg className="vrd-pizza-svg" viewBox="0 0 900 650" role="img" aria-label={`${subject} radial pizza chart with metric slices`}>
       {slices.map((slice) => <path key={`bg-${slice.metric}`} d={slice.backgroundPath} fill={pizzaColor} fillOpacity=".16" stroke={palette.page} strokeWidth="4"><title>{slice.category}</title></path>)}
       {showAverage && slices.map((slice) => <path key={`average-${slice.metric}`} d={slice.averagePath} fill={averageColor} fillOpacity=".92" stroke={palette.page} strokeWidth="1"><title>{slice.metric} league average: {slice.averageScore} percentile</title></path>)}
       {slices.map((slice) => <path key={slice.metric} d={slice.path} fill={slice.color} stroke={palette.page} strokeWidth="1.5"><title>{slice.metric}: {slice.score} percentile</title></path>)}
