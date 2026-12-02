@@ -300,9 +300,9 @@ function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette }) {
   </svg></div>;
 }
 
-function PlayerVennAvatar({ player }) {
+function PlayerVennAvatar({ player, selected }) {
   const club = dataPlayerClub(player);
-  return <span className="vrd-player-venn-avatar">{club ? <ClubBadge club={club} size={23}/> : <b>{dataPlayerName(player).slice(0, 1).toUpperCase()}</b>}</span>;
+  return <span className={`vrd-player-venn-avatar${selected ? " is-star" : ""}`}>{selected ? <b aria-label="Selected player">★</b> : club ? <ClubBadge club={club} size={23}/> : <b>{dataPlayerName(player).slice(0, 1).toUpperCase()}</b>}</span>;
 }
 
 function PlayerDataVenn({ rows, metrics, selectedMetrics, selectedName, threshold, palette, colors, highlightCenter }) {
@@ -319,7 +319,7 @@ function PlayerDataVenn({ rows, metrics, selectedMetrics, selectedName, threshol
   });
   const regions = [["a",27,42],["b",73,42],["c",50,87],["ab",50,23],["ac",39,65],["bc",61,65],["abc",50,49]];
   return <div className="vrd-venn-wrap vrd-player-venn"><div className="vrd-pizza-heading"><ClubBadge club={dataPlayerClub(selectedPlayer)} size={26}/><strong>{dataPlayerName(selectedPlayer)}</strong></div><svg className="vrd-venn-svg" viewBox="0 0 800 440" role="img" aria-label="Players meeting three metric criteria"><defs><path id="vrd-player-arc-a" d="M 138 190 A 162 162 0 0 1 300 28"/><path id="vrd-player-arc-b" d="M 500 28 A 162 162 0 0 1 662 190"/><path id="vrd-player-arc-c" d="M 238 290 A 162 162 0 0 0 562 290"/></defs><circle cx="300" cy="190" r="150" fill={colors.a || "#68aa5d"} fillOpacity=".12" stroke={colors.a || "#68aa5d"} strokeOpacity=".8" strokeWidth="2"/><circle cx="500" cy="190" r="150" fill={colors.b || "#df82aa"} fillOpacity=".12" stroke={colors.b || "#df82aa"} strokeOpacity=".8" strokeWidth="2"/><circle cx="400" cy="290" r="150" fill={colors.c || "#6ab5a1"} fillOpacity=".12" stroke={colors.c || "#6ab5a1"} strokeOpacity=".8" strokeWidth="2"/>{highlightCenter && groups.abc.length > 0 && <path d="M 443.54 146.46 A 150 150 0 0 1 400 301.80 A 150 150 0 0 1 356.46 146.46 A 150 150 0 0 1 443.54 146.46 Z" fill={colors.center || "#e93697"} fillOpacity=".92" stroke={palette.page} strokeWidth="1.5"/>}<VennArcCaption pathId="vrd-player-arc-a" metric={selected[0]} threshold={threshold}/><VennArcCaption pathId="vrd-player-arc-b" metric={selected[1]} threshold={threshold}/><VennArcCaption pathId="vrd-player-arc-c" metric={selected[2]} threshold={threshold}/></svg>
-    {regions.map(([key,left,top]) => <div className={`vrd-venn-region vrd-venn-region-${key}`} style={{left:`${left}%`,top:`${top}%`}} key={key}><div>{groups[key].map((row,index) => <span className={`vrd-player-venn-item${dataPlayerName(row) === selectedName ? " is-selected" : ""}`} title={dataPlayerName(row)} key={`${dataPlayerName(row)}-${index}`}><PlayerVennAvatar player={row}/><small>{dataPlayerName(row).split(/\s+/).slice(-1)[0]}</small></span>)}</div></div>)}
+    {regions.map(([key,left,top]) => <div className={`vrd-venn-region vrd-venn-region-${key}`} style={{left:`${left}%`,top:`${top}%`}} key={key}><div>{groups[key].map((row,index) => { const isSelected = dataPlayerName(row) === selectedName; return <span className={`vrd-player-venn-item${isSelected ? " is-selected" : ""}`} title={dataPlayerName(row)} key={`${dataPlayerName(row)}-${index}`}><PlayerVennAvatar player={row} selected={isSelected}/><small>{dataPlayerName(row).split(/\s+/).slice(-1)[0]}</small></span>; })}</div></div>)}
     <p className="vrd-venn-note">Players qualify when they meet the {threshold.toLowerCase()} threshold for each selected measure.</p>
   </div>;
 }
