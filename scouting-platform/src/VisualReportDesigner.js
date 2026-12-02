@@ -312,14 +312,19 @@ function PlayerHeadToHead({ rows, metrics, selectedMetrics, selectedPlayers, pal
   return <div className="vrd-h2h">
     <header><strong>Head to head</strong><span>Percentile rank across the uploaded player dataset</span></header>
     <div className="vrd-h2h-legend">{players.map((player, index) => <span key={dataPlayerName(player)}><ClubBadge club={dataPlayerClub(player)} size={22}/><b style={{ color: colors[index] }}>{dataPlayerName(player)}</b></span>)}</div>
-    <div className="vrd-h2h-axis"><span>0</span><i/><span>50</span><i/><span>100 percentile</span></div>
-    <div className="vrd-h2h-rows">{measures.map((metric) => <section key={metric}>
-      <strong title={metric}>{metric}</strong><div className="vrd-h2h-track"><i className="vrd-h2h-midline"/>{players.map((player, index) => {
+    <div className="vrd-h2h-scale"><span>0th percentile</span><i/><span>50th</span><i/><span>100th percentile</span></div>
+    <div className="vrd-h2h-rows">{measures.map((metric) => {
+      const cohort = rows.map((row) => ({ row, value: numberValue(row[metric]) })).filter((item) => item.value !== null);
+      const mean = cohort.reduce((sum, item) => sum + item.value, 0) / Math.max(1, cohort.length);
+      const meanRank = cohort.filter((item) => item.value <= mean).length / Math.max(1, cohort.length) * 100;
+      const averageScore = lowerIsBetter(metric) ? 100 - meanRank : meanRank;
+      return <section key={metric}>
+      <strong title={metric}>{metric}</strong><div className="vrd-h2h-track">{cohort.map(({ row }, tick) => { const score = playerPercentile(rows, metric, row); return score === null ? null : <i className="vrd-h2h-rug-tick" key={`${dataPlayerName(row)}-${tick}`} style={{ left: `${score}%` }} title={`${dataPlayerName(row)} · ${score} percentile`} />; })}<i className="vrd-h2h-average" style={{ left: `${averageScore}%` }} title={`League average · ${metricDisplay(mean)}`} />{players.map((player, index) => {
         const score = playerPercentile(rows, metric, player);
         const value = numberValue(player[metric]);
-        return score === null ? null : <span className="vrd-h2h-point" key={dataPlayerName(player)} style={{ left: `${score}%`, top: `${16 + index * 16}px`, background: colors[index] }} title={`${dataPlayerName(player)}: ${metricDisplay(value)} · ${score} percentile`}><b>{metricDisplay(value)}</b></span>;
+        return score === null ? null : <span className="vrd-h2h-point" key={dataPlayerName(player)} style={{ left: `${score}%`, top: `${17 + index * 23}px`, "--h2h-player-color": colors[index] }} title={`${dataPlayerName(player)}: ${metricDisplay(value)} · ${score} percentile`}><ClubBadge club={dataPlayerClub(player)} size={25}/><b>{metricDisplay(value)}</b></span>;
       })}</div>
-    </section>)}</div>
+    </section>; })}</div>
   </div>;
 }
 
