@@ -24,30 +24,6 @@ const reportValue = (report, ...keys) => {
 const playerName = (report) => String(report?.player || report?.Name || report?.name || "Player").trim();
 const dataPlayerName = (player) => String(player?.["Player Name"] || player?.["Full Player Name"] || player?.["Display Name"] || player?.Player || player?.name || "Player").trim();
 const dataPlayerClub = (player) => String(player?.Team || player?.team || player?.Club || player?.club || player?.Squad || player?.squad || "").trim();
-const playerPhotoCandidates = (player) => {
-  const direct = [player?.["Photo URL"], player?._photoUrl, player?.playerPhoto, player?.photoUrl, player?.photoURL, player?.Photo, player?.photo, player?.Image, player?.image, player?.image_url, player?.photo_url, player?.player_photo, player?.portrait, player?.avatar].filter((value) => typeof value === "string" && value.trim());
-  const rawName = String(player?.["Full Player Name"] || player?.["Player Name"] || player?.["Display Name"] || player?.Player || player?.Name || player?.name || "").trim();
-  const names = [rawName, dataPlayerName(player)].filter(Boolean);
-  const bases = names.flatMap((name) => {
-    const parts = name.split(/\s+/).filter(Boolean);
-    const variants = parts.length > 2 ? [name, `${parts[0]} ${parts.at(-1)}`, ...parts.slice(0, -1).map((_, index) => parts.slice(index, index + 2).join(" "))] : [name];
-    return variants.map((value) => value.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "")).filter(Boolean);
-  });
-  const filenameVariants = [...new Set(bases.flatMap((base) => [base, base.toLowerCase(), base.toUpperCase(), `_${base}`, `_${base.toLowerCase()}`, `__${base}`]))];
-  const storageBase = `${process.env.REACT_APP_SUPABASE_URL || "https://syjsmvvsvvprxibqoizw.supabase.co"}/storage/v1/object/public/player-photos/player-photos/`;
-  return [...new Set([...direct, ...filenameVariants.map((base) => `${storageBase}${base}.png`)])];
-};
-const playerPhotoUrl = (player) => playerPhotoCandidates(player)[0] || "";
-const handlePlayerPhotoError = (event, player) => {
-  const image = event.currentTarget;
-  const candidates = playerPhotoCandidates(player);
-  const nextIndex = Number(image.dataset.photoFallback || 0) + 1;
-  if (candidates[nextIndex]) {
-    image.dataset.photoFallback = String(nextIndex);
-    if (image.namespaceURI === "http://www.w3.org/2000/svg") image.setAttribute("href", candidates[nextIndex]);
-    else image.src = candidates[nextIndex];
-  } else image.style.display = "none";
-};
 const playerClub = (report) => String(report?.player_club || report?.playerClub || report?.report?.player_club || report?.report?.playerClub || report?.team || report?.Team || report?.club || "Club not added").trim();
 const metricDisplay = (value) => value === null ? "—" : Number.isInteger(value) ? String(value) : value.toFixed(1);
 const lowerIsBetter = (metric) => /against|conceded|fouls?|turnovers?|loss(?:es)?|errors?|miscontrol|dispossessed|yellow cards?|red cards?/i.test(String(metric));
@@ -296,7 +272,7 @@ function PlayerDataBars({ rows, metrics: availableMetrics, selectedMetrics, sele
 }
 
 function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette }) {
-  const points = rows.map((row) => ({ row, name: dataPlayerName(row), photo: playerPhotoUrl(row), x: numberValue(row[metricX]), y: numberValue(row[metricY]) })).filter((item) => item.x !== null && item.y !== null);
+  const points = rows.map((row) => ({ row, name: dataPlayerName(row), x: numberValue(row[metricX]), y: numberValue(row[metricY]) })).filter((item) => item.x !== null && item.y !== null);
   if (points.length < 2) return <div className="vrd-empty">Choose two measures with numeric data to make the player scatter chart.</div>;
   const selectedPlayer = rows.find((row) => dataPlayerName(row) === selectedName) || points.find((point) => point.name === selectedName)?.row || points[0].row;
   const minX = Math.min(...points.map((point) => point.x)); const maxX = Math.max(...points.map((point) => point.x));
@@ -305,7 +281,7 @@ function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette }) {
   const py = (value) => 340 - (maxY === minY ? .5 : (value - minY) / (maxY - minY)) * 270;
   return <div className="vrd-pizza-wrap vrd-player-scatter-wrap"><div className="vrd-pizza-heading"><ClubBadge club={dataPlayerClub(selectedPlayer)} size={26}/><strong>{dataPlayerName(selectedPlayer)}</strong></div><svg className="vrd-scatter" viewBox="0 0 800 420" role="img" aria-label={`${metricX} versus ${metricY} player scatter chart`}>
     <line x1="55" y1="340" x2="750" y2="340" stroke={palette.line}/><line x1="55" y1="45" x2="55" y2="340" stroke={palette.line}/>
-    {points.map((point, index) => { const selected = point.name === selectedName; const x = px(point.x); const y = py(point.y); const anchor = x > 650 ? "end" : "start"; const labelX = x > 650 ? x - 12 : x + 12; const labelY = Math.max(54, Math.min(331, y + (index % 3 === 1 ? 19 : index % 3 === 2 ? -17 : 4))); const imageSize = selected ? 22 : 17; return <g key={`${point.name}-${index}`}><circle cx={x} cy={y} r={imageSize / 2 + 2} fill={selected ? palette.accent : palette.line} stroke={palette.page} strokeWidth="2"/>{point.photo && <image href={point.photo} x={x - imageSize / 2} y={y - imageSize / 2} width={imageSize} height={imageSize} preserveAspectRatio="xMidYMid slice" clipPath={`url(#player-face-${index})`} onError={(event) => handlePlayerPhotoError(event, point.row)}/>}<defs><clipPath id={`player-face-${index}`}><circle cx={x} cy={y} r={imageSize / 2}/></clipPath></defs><title>{point.name}: {metricX} {metricDisplay(point.x)}, {metricY} {metricDisplay(point.y)}</title><text x={labelX} y={labelY} textAnchor={anchor} fill={palette.ink} stroke={palette.page} strokeWidth="3" paintOrder="stroke" fontSize={selected ? "11" : "9"} fontWeight={selected ? "700" : "500"}>{point.name}</text></g>; })}
+    {points.map((point, index) => { const selected = point.name === selectedName; const x = px(point.x); const y = py(point.y); const anchor = x > 650 ? "end" : "start"; const labelX = x > 650 ? x - 12 : x + 12; const labelY = Math.max(54, Math.min(331, y + (index % 3 === 1 ? 19 : index % 3 === 2 ? -17 : 4))); const imageSize = selected ? 22 : 17; const badgeSize = imageSize - 4; return <g key={`${point.name}-${index}`}><circle cx={x} cy={y} r={imageSize / 2 + 2} fill={selected ? palette.accent : palette.line} stroke={palette.page} strokeWidth="2"/><foreignObject x={x - imageSize / 2} y={y - imageSize / 2} width={imageSize} height={imageSize}><div xmlns="http://www.w3.org/1999/xhtml" style={{ width: "100%", height: "100%", display: "grid", placeItems: "center" }}><ClubBadge club={dataPlayerClub(point.row)} size={badgeSize}/></div></foreignObject><title>{point.name}: {metricX} {metricDisplay(point.x)}, {metricY} {metricDisplay(point.y)}</title><text x={labelX} y={labelY} textAnchor={anchor} fill={palette.ink} stroke={palette.page} strokeWidth="3" paintOrder="stroke" fontSize={selected ? "11" : "9"} fontWeight={selected ? "700" : "500"}>{point.name}</text></g>; })}
     <text x="400" y="390" textAnchor="middle" fill={palette.muted} fontSize="13">{metricX}</text><text transform="translate(15 195) rotate(-90)" textAnchor="middle" fill={palette.muted} fontSize="13">{metricY}</text>
   </svg></div>;
 }
