@@ -196,14 +196,15 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor,
   });
   const rings = [25, 50, 75, 100].map((score) => innerRadius + (outerRadius - innerRadius) * score / 100);
   const categoryLabels = ["Attacking", "Passing", "Defending"].map((category) => {
-    const members = slices.filter((slice) => slice.category === category);
-    if (!members.length) return null;
-    // Centre the caption around its own metric group rather than at the group's end.
-    const angle = (members[0].angle + members[members.length - 1].angle) / 2;
+    const memberIndexes = slices.map((slice, index) => slice.category === category ? index : -1).filter((index) => index >= 0);
+    if (!memberIndexes.length) return null;
+    // Use the midpoint of the group's full angular span so its label sits between
+    // the surrounding slices, rather than at the first or last metric.
+    const angle = -Math.PI / 2 + step * ((memberIndexes[0] + memberIndexes[memberIndexes.length - 1] + 1) / 2);
     let rotation = angle * 180 / Math.PI + 90;
     while (rotation > 90) rotation -= 180;
     while (rotation < -90) rotation += 180;
-    return { category, x: centerX + Math.cos(angle) * 251, y: centerY + Math.sin(angle) * 251, rotation };
+    return { category, x: centerX + Math.cos(angle) * 254, y: centerY + Math.sin(angle) * 254, rotation };
   }).filter(Boolean);
   return <div className="vrd-pizza-wrap">
     <div className="vrd-pizza-heading"><ClubBadge club={badge} size={25}/><strong>{subject}</strong><span>Percentile profile</span></div>
