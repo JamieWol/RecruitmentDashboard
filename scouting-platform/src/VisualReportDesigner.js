@@ -300,9 +300,8 @@ function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette }) {
 }
 
 function PlayerVennAvatar({ player }) {
-  const photos = playerPhotoCandidates(player);
   const club = dataPlayerClub(player);
-  return <span className="vrd-player-venn-avatar">{club ? <ClubBadge club={club} size={23}/> : <b>{dataPlayerName(player).slice(0, 1).toUpperCase()}</b>}{photos.length > 0 && <img src={photos[0]} alt="" loading="lazy" data-photo-fallback="0" onError={(event) => handlePlayerPhotoError(event, player)} />}</span>;
+  return <span className="vrd-player-venn-avatar">{club ? <ClubBadge club={club} size={23}/> : <b>{dataPlayerName(player).slice(0, 1).toUpperCase()}</b>}</span>;
 }
 
 function PlayerDataVenn({ rows, metrics, selectedMetrics, selectedName, threshold, palette, colors, highlightCenter }) {
