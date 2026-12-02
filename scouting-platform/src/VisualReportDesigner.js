@@ -198,9 +198,34 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor,
   const categoryLabels = ["Attacking", "Passing", "Defending"].map((category) => {
     const memberIndexes = slices.map((slice, index) => slice.category === category ? index : -1).filter((index) => index >= 0);
     if (!memberIndexes.length) return null;
-    // Use the midpoint of the group's full angular span so its label sits between
-    // the surrounding slices, rather than at the first or last metric.
-    const angle = -Math.PI / 2 + step * ((memberIndexes[0] + memberIndexes[memberIndexes.length - 1] + 1) / 2);
+    const groupStart = -Math.PI / 2 + step * memberIndexes[0];
+    const groupEnd = -Math.PI / 2 + step * (memberIndexes[memberIndexes.length - 1] + 1);
+    const groupMid = (groupStart + groupEnd) / 2;
+    const searchRange = (groupEnd - groupStart) * .4;
+    const blockers = slices.flatMap((slice) => [
+      { x: slice.tx, y: slice.ty, halfWidth: 19, halfHeight: 10 },
+      ...(showAverage ? [{ x: slice.atx, y: slice.aty, halfWidth: 22, halfHeight: 10 }] : []),
+    ]);
+    const halfText = category.length * 3.2;
+    let angle = groupMid;
+    let bestCost = Infinity;
+    for (let candidateIndex = 0; candidateIndex <= 32; candidateIndex += 1) {
+      const candidate = groupMid - searchRange + (2 * searchRange * candidateIndex) / 32;
+      const x = centerX + Math.cos(candidate) * 250;
+      const y = centerY + Math.sin(candidate) * 250;
+      const tangentX = -Math.sin(candidate);
+      const tangentY = Math.cos(candidate);
+      const cost = blockers.reduce((total, blocker) => {
+        const dx = blocker.x - x;
+        const dy = blocker.y - y;
+        const alongLabel = Math.abs(dx * tangentX + dy * tangentY);
+        const acrossLabel = Math.abs(dx * Math.cos(candidate) + dy * Math.sin(candidate));
+        const overlapAlong = Math.max(0, halfText + blocker.halfWidth - alongLabel);
+        const overlapAcross = Math.max(0, 7 + blocker.halfHeight - acrossLabel);
+        return total + overlapAlong * overlapAcross;
+      }, Math.abs(candidate - groupMid) * 2);
+      if (cost < bestCost) { bestCost = cost; angle = candidate; }
+    }
     let rotation = angle * 180 / Math.PI + 90;
     while (rotation > 90) rotation -= 180;
     while (rotation < -90) rotation += 180;
