@@ -201,9 +201,10 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor,
     const groupStart = -Math.PI / 2 + step * memberIndexes[0];
     const groupEnd = -Math.PI / 2 + step * (memberIndexes[memberIndexes.length - 1] + 1);
     const groupMid = (groupStart + groupEnd) / 2;
-    // Centre each caption over its full metric group. This keeps all three
-    // labels in the same tangent, between-slices position as Defending.
-    const angle = groupMid;
+    // Place each caption at the nearest separator between the group's slices,
+    // so it sits in a gap instead of over one metric's sector.
+    const nearestGap = Math.round((groupMid + Math.PI / 2) / step);
+    const angle = -Math.PI / 2 + nearestGap * step;
     let rotation = angle * 180 / Math.PI + 90;
     while (rotation > 90) rotation -= 180;
     while (rotation < -90) rotation += 180;
