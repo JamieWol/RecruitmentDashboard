@@ -25,6 +25,7 @@
 .vrd-pizza-heading img{object-fit:contain;border-radius:50%}
 .vrd-pizza-heading>span{color:var(--vrd-muted);font-size:11px}
 .vrd-pizza-svg{display:block;width:100%;height:auto;max-height:510px;margin:8px auto 0;overflow:visible}
+.vrd-pizza-average-label{fill:#fff!important}
 .vrd-pizza-note{display:block;margin-top:-4px;color:var(--vrd-muted);font-size:10px}
 @media(max-width:680px){.vrd-pizza-heading{flex-wrap:wrap}.vrd-pizza-svg{max-height:380px}}
 .vrd-venn-colors{display:grid;gap:8px;margin-top:18px;padding-top:15px;border-top:1px solid #e1e6ed}
