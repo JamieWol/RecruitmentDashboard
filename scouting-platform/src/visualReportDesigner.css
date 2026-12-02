@@ -114,5 +114,6 @@
 .vrd-pizza-key{display:flex;justify-content:center;gap:16px;margin:-1px auto 4px;color:var(--vrd-muted);font-size:10px}
 .vrd-pizza-key>span{display:inline-flex;align-items:center;gap:5px}
 .vrd-pizza-key i{display:inline-block;width:9px;height:9px;border-radius:2px}
+.vrd-pizza-caption{margin:6px auto 0;color:var(--vrd-muted);font-size:10px;line-height:1.4;text-align:center}
 
 .vrd-scatter{max-height:480px;overflow:visible}
