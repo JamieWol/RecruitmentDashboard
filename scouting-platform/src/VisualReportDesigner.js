@@ -167,12 +167,13 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor,
   const categoryLabels = ["Attacking", "Passing", "Defending"].map((category) => {
     const members = slices.filter((slice) => slice.category === category);
     if (!members.length) return null;
-    // Metrics in each category are contiguous; centre its heading on that arc.
-    const angle = (members[0].angle + members[members.length - 1].angle) / 2;
+    // Put each category caption on the boundary between its metric group and
+    // the next one, so it sits in a slice gap instead of over a metric wedge.
+    const angle = members[members.length - 1].angle + step / 2;
     let rotation = angle * 180 / Math.PI + 90;
     while (rotation > 90) rotation -= 180;
     while (rotation < -90) rotation += 180;
-    return { category, x: centerX + Math.cos(angle) * 248, y: centerY + Math.sin(angle) * 248, rotation };
+    return { category, x: centerX + Math.cos(angle) * 251, y: centerY + Math.sin(angle) * 251, rotation };
   }).filter(Boolean);
   return <div className="vrd-pizza-wrap">
     <div className="vrd-pizza-heading"><ClubBadge club={badge} size={25}/><strong>{subject}</strong><span>Percentile profile</span></div>
