@@ -102,13 +102,44 @@ function TeamGraphic({ type, rows, teamKey, metricX, metricY, metricZ, threshold
   }
   const minX = Math.min(...values.map((row) => row.x)); const maxX = Math.max(...values.map((row) => row.x));
   const minY = Math.min(...values.map((row) => row.y)); const maxY = Math.max(...values.map((row) => row.y));
-  const px = (value, min, max) => 58 + (max === min ? 0.5 : (value - min) / (max - min)) * 680;
-  const py = (value) => 352 - (maxY === minY ? 0.5 : (value - minY) / (maxY - minY)) * 292;
-  return <svg className="vrd-scatter" viewBox="0 0 800 420" role="img" aria-label={`${metricX} versus ${metricY}`}>
-    <line x1="58" y1="352" x2="758" y2="352" stroke={palette.line} /><line x1="58" y1="42" x2="58" y2="352" stroke={palette.line} />
-    {[0, 1, 2, 3].map((i) => <g key={i}><line x1="58" x2="758" y1={64 + i * 92} y2={64 + i * 92} stroke={palette.line} opacity=".55"/><text x="48" y={68 + i * 92} textAnchor="end" fill={palette.muted} fontSize="11">{metricDisplay(maxY - (maxY - minY) * i / 3)}</text></g>)}
-    {values.map((row, i) => { const selected = row.name === highlighted; const showLabel = labels === "All" || selected || (labels === "Standouts" && row.y >= maxY * .8); return <g key={`${row.name}-${i}`}><circle cx={px(row.x, minX, maxX)} cy={py(row.y)} r={selected ? 13 : 10} fill={palette.page} stroke={selected ? palette.accent : palette.line} strokeWidth={selected ? 3 : 1.5}/><foreignObject x={px(row.x, minX, maxX) - 8} y={py(row.y) - 8} width="16" height="16"><div xmlns="http://www.w3.org/1999/xhtml" className="vrd-scatter-badge"><ClubBadge club={row.name} size={16} /></div></foreignObject><title>{row.name}: {metricX} {metricDisplay(row.x)}, {metricY} {metricDisplay(row.y)}</title>{showLabel && <text x={px(row.x, minX, maxX) + 12} y={py(row.y) - 10} fill={palette.ink} fontSize="11">{row.name}</text>}</g>; })}
-    <text x="408" y="398" textAnchor="middle" fill={palette.muted} fontSize="13">{metricX}</text><text transform="translate(15 200) rotate(-90)" textAnchor="middle" fill={palette.muted} fontSize="13">{metricY}</text>
+  const px = (value, min, max) => 66 + (max === min ? 0.5 : (value - min) / (max - min)) * 674;
+  const py = (value) => 392 - (maxY === minY ? 0.5 : (value - minY) / (maxY - minY)) * 326;
+  const pointPositions = values.map((row) => ({ x: px(row.x, minX, maxX), y: py(row.y) }));
+  const visibleLabelIndices = values.map((row, index) => ({ row, index, selected: row.name === highlighted, show: labels === "All" || row.name === highlighted || (labels === "Standouts" && row.y >= maxY * .8) })).filter((item) => item.show).sort((a, b) => Number(b.selected) - Number(a.selected));
+  const placedLabels = [];
+  const labelPositions = {};
+  visibleLabelIndices.forEach(({ row, index }) => {
+    const point = pointPositions[index];
+    const width = Math.min(170, Math.max(48, row.name.length * 5.5 + 12));
+    const height = 18;
+    const candidates = [];
+    for (const distance of [0, 16, 30, 46, 64]) {
+      candidates.push(
+        [point.x + 12 + distance, point.y - 23], [point.x + 12 + distance, point.y - 9], [point.x + 12 + distance, point.y + 5],
+        [point.x - width - 12 - distance, point.y - 23], [point.x - width - 12 - distance, point.y - 9], [point.x - width - 12 - distance, point.y + 5],
+        [point.x - width / 2, point.y - 30 - distance], [point.x - width / 2, point.y + 12 + distance],
+      );
+    }
+    let best = null;
+    for (const [rawX, rawY] of candidates) {
+      const x = Math.max(63, Math.min(744 - width, rawX));
+      const y = Math.max(47, Math.min(414 - height, rawY));
+      const box = { x, y, width, height };
+      const labelCollisions = placedLabels.filter((other) => box.x < other.x + other.width + 3 && box.x + box.width + 3 > other.x && box.y < other.y + other.height + 3 && box.y + box.height + 3 > other.y).length;
+      const pointCollisions = pointPositions.filter((other, otherIndex) => otherIndex !== index && other.x >= x - 10 && other.x <= x + width + 10 && other.y >= y - 8 && other.y <= y + height + 8).length;
+      const score = labelCollisions * 10000 + pointCollisions * 100 + Math.hypot(x + width / 2 - point.x, y + height / 2 - point.y);
+      if (!best || score < best.score) best = { ...box, score };
+      if (score < 100) break;
+    }
+    const finalBox = { x: best.x, y: best.y, width, height };
+    labelPositions[index] = finalBox;
+    placedLabels.push(finalBox);
+  });
+  return <svg className="vrd-scatter" viewBox="0 0 800 480" role="img" aria-label={`${metricX} versus ${metricY}`}>
+    <line x1="58" y1="414" x2="758" y2="414" stroke={palette.line} /><line x1="58" y1="42" x2="58" y2="414" stroke={palette.line} />
+    {[0, 1, 2, 3].map((i) => <g key={i}><line x1="58" x2="758" y1={72 + i * 103} y2={72 + i * 103} stroke={palette.line} opacity=".7"/><text x="48" y={76 + i * 103} textAnchor="end" fill={palette.muted} fontSize="11">{metricDisplay(maxY - (maxY - minY) * i / 3)}</text></g>)}
+    {values.map((row, i) => { const selected = row.name === highlighted; const point = pointPositions[i]; const label = labelPositions[i]; return <g key={`${row.name}-${i}`}><circle cx={point.x} cy={point.y} r={selected ? 13 : 10} fill={palette.page} stroke={selected ? palette.accent : palette.line} strokeWidth={selected ? 3 : 1.5}/><foreignObject x={point.x - 8} y={point.y - 8} width="16" height="16"><div xmlns="http://www.w3.org/1999/xhtml" className="vrd-scatter-badge"><ClubBadge club={row.name} size={16} /></div></foreignObject><title>{row.name}: {metricX} {metricDisplay(row.x)}, {metricY} {metricDisplay(row.y)}</title>{label && <g><rect x={label.x} y={label.y} width={label.width} height={label.height} rx="4" fill={palette.page} fillOpacity=".94" stroke={selected ? palette.accent : palette.line} strokeWidth={selected ? 1.5 : 1}/><text x={label.x + 6} y={label.y + 12.5} fill={palette.ink} fontSize="10" fontWeight={selected ? "700" : "500"}>{row.name}</text></g>}</g>; })}
+    <text x="408" y="460" textAnchor="middle" fill={palette.muted} fontSize="13">{metricX}</text><text transform="translate(15 228) rotate(-90)" textAnchor="middle" fill={palette.muted} fontSize="13">{metricY}</text>
   </svg>;
 }
 
@@ -167,9 +198,8 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor,
   const categoryLabels = ["Attacking", "Passing", "Defending"].map((category) => {
     const members = slices.filter((slice) => slice.category === category);
     if (!members.length) return null;
-    // Put each category caption on the boundary between its metric group and
-    // the next one, so it sits in a slice gap instead of over a metric wedge.
-    const angle = members[members.length - 1].angle + step / 2;
+    // Centre the caption around its own metric group rather than at the group's end.
+    const angle = (members[0].angle + members[members.length - 1].angle) / 2;
     let rotation = angle * 180 / Math.PI + 90;
     while (rotation > 90) rotation -= 180;
     while (rotation < -90) rotation += 180;
@@ -373,7 +403,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     try {
       const dataUrl = await toPng(previewRef.current, { pixelRatio: 2, backgroundColor: palette.page });
       const link = document.createElement("a");
-      link.download = `${heading.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "scoutpro-visual"}.png`;
+      const exportName = isPlayerData ? selectedDataPlayer : !isTeam ? playerName(filteredReports.find((report) => String(report.id || report.assignment_id) === String(selectedReportId)) || filteredReports[0] || reports[0] || {}) : heading;
+      link.download = `${exportName.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "scoutpro-visual"}.png`;
       link.href = dataUrl; link.click(); setNotice("PNG downloaded.");
     } catch (error) { setNotice(`Could not create the PNG: ${error.message || "try again"}`); }
   };
