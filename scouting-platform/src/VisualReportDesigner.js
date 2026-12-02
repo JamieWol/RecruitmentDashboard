@@ -43,8 +43,8 @@ const metricDisplay = (value) => value === null ? "—" : Number.isInteger(value
 const metricScoreLabel = (row, metric) => {
   const raw = row?.[metric];
   if (raw === null || raw === undefined || String(raw).trim() === "") return "—";
-  if (typeof raw === "number") return String(raw);
-  return String(raw).trim();
+  const value = numberValue(raw);
+  return value === null ? String(raw).trim() : value.toFixed(2);
 };
 const lowerIsBetter = (metric) => /against|conceded|fouls?|turnovers?|loss(?:es)?|errors?|miscontrol|dispossessed|yellow cards?|red cards?/i.test(String(metric));
 const metricCategory = (metric) => /xg\s*assisted|deep progressions?/i.test(String(metric)) ? "Attacking" : /pass|cross|assist|key ball|chance creat|through ball|long ball|switch|progression|build.?up|possession/i.test(String(metric)) ? "Passing" : /tackl|interception|defen|duel|aerial|block|clearance|recover|pressure|pressing|foul|dispossess/i.test(String(metric)) ? "Defending" : "Attacking";
