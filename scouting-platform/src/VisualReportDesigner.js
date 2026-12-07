@@ -401,6 +401,7 @@ function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette, show
   const xPercent = (value) => Math.max(0, Math.min(100, (value - xMin) / Math.max(.0001, xMax - xMin) * 100));
   const yPercent = (value) => Math.max(0, Math.min(100, 100 - (value - yMin) / Math.max(.0001, yMax - yMin) * 100));
   const averageLeft = xPercent(averageX); const averageTop = yPercent(averageY);
+  const axisDisplay = (value) => Number(value).toFixed(2);
   const strongQuadrant = `${!lowerIsBetter(metricX) ? "right" : "left"}-${!lowerIsBetter(metricY) ? "top" : "bottom"}`;
   const findingLabels = { "right-top": "Strong in both", "right-bottom": `Strong in ${metricX}`, "left-top": `Strong in ${metricY}`, "left-bottom": "Below average" };
   const xTicks = Array.from({ length: 5 }, (_, i) => xMin + (xMax - xMin) * i / 4);
@@ -426,7 +427,7 @@ function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette, show
     );
     let best = null;
     options.forEach((option) => {
-      const box = { ...option, width, height };
+      const box = { ...option, x: Math.max(0, Math.min(700 - width, option.x)), y: Math.max(32, Math.min(390 - height, option.y)), width, height };
       const overlap = labelBoxes.reduce((sum, other) => sum + (box.x < other.x + other.width + 3 && box.x + width + 3 > other.x && box.y < other.y + height + 2 && box.y + height + 2 > other.y ? 1 : 0), 0);
       const nearPoint = points.reduce((sum, other, otherIndex) => {
         if (otherIndex === index) return sum;
@@ -436,7 +437,7 @@ function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette, show
       const score = overlap * 1000 + nearPoint * 120 + Math.hypot(box.x + width / 2 - pointX, box.y + height / 2 - pointY);
       if (!best || score < best.score) best = { ...box, score };
     });
-    const finalBox = { ...best, x: Math.max(0, Math.min(700 - width, best.x)), y: Math.max(0, Math.min(390 - height, best.y)) };
+    const finalBox = { ...best, x: Math.max(0, Math.min(700 - width, best.x)), y: Math.max(32, Math.min(390 - height, best.y)) };
     labelBoxes.push(finalBox);
     pointLabels[index] = finalBox;
   });
@@ -444,12 +445,12 @@ function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette, show
     <header className="vrd-scatter-report-header"><span>SCATTER · PLAYER COMPARISON</span><b>ScoutPro</b></header>
     <h2>{scatterHeadline}</h2>
     <div className="vrd-scatter-metric-caption">{metricY}</div>
-    <div className="vrd-scatter-plot-shell"><div className="vrd-scatter-y-ticks">{[...yTicks].reverse().map((tick, index) => <span key={index}>{metricDisplay(tick)}</span>)}</div><div className="vrd-scatter-plot" style={{ "--avg-x": `${averageLeft}%`, "--avg-y": `${averageTop}%` }}>
+    <div className="vrd-scatter-plot-shell"><div className="vrd-scatter-y-ticks">{[...yTicks].reverse().map((tick, index) => <span key={index}>{axisDisplay(tick)}</span>)}</div><div className="vrd-scatter-plot" style={{ "--avg-x": `${averageLeft}%`, "--avg-y": `${averageTop}%` }}>
       <div className="vrd-scatter-quadrants" style={{ gridTemplateColumns: `${averageLeft}% ${100 - averageLeft}%`, gridTemplateRows: `${averageTop}% ${100 - averageTop}%` }}>{showFindingBoxes && <><span className={`vrd-scatter-zone top-left${strongQuadrant === "left-top" ? " is-strong" : ""}`}>{findingLabels["left-top"]}</span><span className={`vrd-scatter-zone top-right${strongQuadrant === "right-top" ? " is-strong" : ""}`}>{findingLabels["right-top"]}</span><span className={`vrd-scatter-zone bottom-left${strongQuadrant === "left-bottom" ? " is-strong" : ""}`}>{findingLabels["left-bottom"]}</span><span className={`vrd-scatter-zone bottom-right${strongQuadrant === "right-bottom" ? " is-strong" : ""}`}>{findingLabels["right-bottom"]}</span></>}</div>
-      <span className="vrd-scatter-average-x"/><span className="vrd-scatter-average-y"/><span className="vrd-scatter-avg-label x">AVG {metricDisplay(averageX)}</span><span className="vrd-scatter-avg-label y">AVG {metricDisplay(averageY)}</span>
+      <span className="vrd-scatter-average-x"/><span className="vrd-scatter-average-y"/><span className="vrd-scatter-avg-label x">AVG {axisDisplay(averageX)}</span><span className="vrd-scatter-avg-label y">AVG {axisDisplay(averageY)}</span>
       {points.map((point, index) => { const selected = point.name === selectedName; const name = point.name; const horizontal = xPercent(point.x); const vertical = yPercent(point.y); const showLabel = labels === "All" || selected || (labels === "Standouts" && (horizontal > 82 || horizontal < 18 || vertical < 18 || vertical > 82)); const label = pointLabels[index]; return <React.Fragment key={`${name}-${index}`}><span className={`vrd-scatter-point${selected ? " is-selected" : ""}`} style={{ left: `${horizontal}%`, top: `${vertical}%` }} title={`${name}: ${metricX} ${metricScoreLabel(point.row, metricX)} · ${metricY} ${metricScoreLabel(point.row, metricY)}`}><PlayerClubBadge player={point.row} size={23}/></span>{showLabel && <small className="vrd-scatter-point-label" style={{ left: `${label.x / 7}%`, top: `${label.y / 3.9}%`, width: `${label.width / 7}%` }}>{name}</small>}</React.Fragment>; })}
     </div></div>
-    <div className="vrd-scatter-x-ticks">{xTicks.map((tick, index) => <span key={index}>{metricDisplay(tick)}</span>)}</div><div className="vrd-scatter-x-title">{metricX}</div>
+    <div className="vrd-scatter-x-ticks">{xTicks.map((tick, index) => <span key={index}>{axisDisplay(tick)}</span>)}</div><div className="vrd-scatter-x-title">{metricX}</div>
     <p className="vrd-scatter-report-footer">{footer || `All ${points.length} players shown. Dotted lines mark the league average.`}</p>
   </section>;
 }
@@ -681,8 +682,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       </aside>
       <section className="vrd-stage">
         <div className="vrd-stage-heading"><span>LIVE PREVIEW</span><small>{isTeam ? `${filteredRows.length} teams in view` : isPlayerData ? `${rows.length} uploaded players` : `${filteredReports.length} reports in view`}</small></div>
-        <article className={`vrd-page-preview vrd-layout-${PAGE_LAYOUTS[layout]} vrd-background-${backgroundStyle.toLowerCase().replace(/\s+/g, "-")}${visual === "scatter" && isPlayerData ? " vrd-scatter-page" : ""}${isPlayerData && !["head-to-head", "scorecard", "player-ranking"].includes(visual) ? " vrd-has-player-photo" : ""}`} ref={previewRef} style={{ "--vrd-page": palette.page, "--vrd-ink": palette.ink, "--vrd-muted": palette.muted, "--vrd-accent": palette.accent, "--vrd-soft": palette.soft, "--vrd-line": palette.line }}>
-          {isPlayerData && !["head-to-head", "scorecard", "player-ranking"].includes(visual) && <div className="vrd-player-photo-slot" aria-label={`${selectedDataPlayer} photo`}>
+        <article className={`vrd-page-preview vrd-layout-${PAGE_LAYOUTS[layout]} vrd-background-${backgroundStyle.toLowerCase().replace(/\s+/g, "-")}${visual === "scatter" && isPlayerData ? " vrd-scatter-page" : ""}${isPlayerData && !["head-to-head", "scorecard", "player-ranking", "scatter"].includes(visual) ? " vrd-has-player-photo" : ""}`} ref={previewRef} style={{ "--vrd-page": palette.page, "--vrd-ink": palette.ink, "--vrd-muted": palette.muted, "--vrd-accent": palette.accent, "--vrd-soft": palette.soft, "--vrd-line": palette.line }}>
+          {isPlayerData && !["head-to-head", "scorecard", "player-ranking", "scatter"].includes(visual) && <div className="vrd-player-photo-slot" aria-label={`${selectedDataPlayer} photo`}>
             {!photoUnavailable && selectedPlayerPhoto && <img src={selectedPlayerPhoto} alt={`${selectedDataPlayer}`} crossOrigin="anonymous" onError={() => setPhotoUnavailable(true)} />}
             {photoUnavailable && <span className="vrd-player-photo-placeholder" aria-hidden="true">{selectedDataPlayer.slice(0, 1).toUpperCase()}</span>}
             <label className="vrd-player-photo-upload" title={photoUnavailable ? "Add player photo" : "Replace player photo"} aria-label={photoUnavailable ? "Add player photo" : "Replace player photo"}>
