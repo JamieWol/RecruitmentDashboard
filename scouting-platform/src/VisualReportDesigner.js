@@ -43,14 +43,22 @@ const dataPlayerName = (player) => String(player?.["Player Name"] || player?.["F
 const dataPlayerClub = (player) => {
   if (!player) return "";
   const excluded = /league|competition|opponent|opposition|previous|former|next|country|nationality/i;
-  const preferred = ["Team", "team", "Club", "club", "Squad", "squad", "Team Name", "team_name", "teamName", "Club Name", "club_name", "clubName", "Current Team", "current_team", "currentTeam"];
+  const preferred = ["Team", "team", "Club", "club", "Squad", "squad", "Team Name", "team_name", "teamName", "Player Team", "player_team", "Player Club", "player_club", "Club Name", "club_name", "clubName", "Current Team", "current_team", "currentTeam", "Current Club", "current_club", "currentClub", "Current Team Name", "Current Club Name"];
   const firstValue = (keys) => keys.map((key) => player[key]).find((value) => value !== undefined && value !== null && String(value).trim() && String(value).trim() !== "—");
   const known = firstValue(preferred);
   if (known) return String(known).trim();
-  const dynamicKey = Object.keys(player).find((key) => !excluded.test(key) && /team|club|squad/i.test(key) && String(player[key] ?? "").trim() && String(player[key]).trim() !== "—");
+  const dynamicKey = Object.keys(player).find((key) => !excluded.test(key) && !/badge|logo|image|crest|url|_id\b/i.test(key) && /team|club|squad/i.test(key) && String(player[key] ?? "").trim() && String(player[key]).trim() !== "—");
   return dynamicKey ? String(player[dynamicKey]).trim() : "";
 };
-const dataPlayerPhoto = (player) => ["Photo", "photo", "_photoUrl", "photoUrl", "photo_url", "playerPhoto", "player_photo", "profile_photo", "profilePhoto", "headshot", "headshot_url", "Image", "image", "Photo URL", "Photo Url", "Image URL", "image_url"]
+const dataPlayerBadgeUrl = (player) => {
+  const badgeKeys = ["Team Badge", "teamBadge", "team_badge", "Team Badge URL", "team_badge_url", "team_badge_path", "Club Badge", "clubBadge", "club_badge", "club_badge_path", "Badge URL", "badge_url", "team_logo", "Team Logo", "team_logo_url", "club_logo", "Club Logo", "club_logo_url", "Logo URL", "logo_url", "crest", "crest_url", "Crest URL"];
+  const raw = badgeKeys.map((key) => player?.[key]).find((value) => typeof value === "string" && value.trim());
+  if (!raw) return "";
+  if (/^https?:\/\//i.test(raw.trim())) return raw.trim();
+  if (/^(?:logos|badges)\//i.test(raw.trim())) return supabase.storage.from("Club Badges").getPublicUrl(raw.trim()).data?.publicUrl || "";
+  return "";
+};
+const dataPlayerPhoto = (player) => ["Photo", "photo", "_photoUrl", "photoUrl", "photo_url", "playerPhoto", "player_photo", "player_photo_url", "playerPhotoUrl", "profile_photo", "profilePhoto", "profile_picture", "headshot", "headshot_url", "Image", "image", "imageUrl", "image_url", "Photo URL", "Photo Url", "Image URL"]
   .map((key) => player?.[key]).find((value) => typeof value === "string" && value.trim()) || "";
 const playerPhotoPath = (name) => String(name || "").trim().split(/\s+/).filter(Boolean).map((part) => part.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase()).join("_");
 const playerClub = (report) => String(report?.player_club || report?.playerClub || report?.report?.player_club || report?.report?.playerClub || report?.team || report?.Team || report?.club || "Club not added").trim();
@@ -183,7 +191,7 @@ function TeamVenn({ rows, teamKey, metrics, threshold, highlightedMiddleTeam, co
   </div>;
 }
 
-function PizzaChart({ subject, badge, badgePlayer, scores, palette, pizzaColor, averageColor, showAverage, caption }) {
+function PizzaChart({ subject, badge, badgePlayer, uploadedPlayerPhotos, scores, palette, pizzaColor, averageColor, showAverage, caption }) {
   if (scores.length < 2) return <div className="vrd-empty">Choose at least two numeric measures for the pizza chart.</div>;
   const centerX = 450; const centerY = 360; const innerRadius = 78; const outerRadius = 238;
   const arcPath = (start, end, inner, outer) => {
@@ -239,8 +247,8 @@ function PizzaChart({ subject, badge, badgePlayer, scores, palette, pizzaColor, 
       {slices.map((slice) => <g key={`score-${slice.metric}`}><rect x={slice.tx - 17} y={slice.ty - 9} width="34" height="18" rx="5" fill={palette.page} stroke={pizzaColor} strokeWidth="1.5"/><text x={slice.tx} y={slice.ty + 3.5} textAnchor="middle" fill={palette.ink} fontSize="9" fontWeight="700">{slice.score}%</text></g>)}
       {slices.map((slice) => <text key={`label-${slice.metric}`} x={slice.lx} y={slice.ly} textAnchor={slice.anchor} dominantBaseline="middle" fill={palette.ink} fillOpacity=".78" fontSize="9.5">{slice.metric.length > 22 ? `${slice.metric.slice(0, 21)}…` : slice.metric}</text>)}
       {categoryLabels.map((label) => <text key={`category-${label.category}`} x={label.x} y={label.y} transform={`rotate(${label.rotation} ${label.x} ${label.y})`} textAnchor="middle" dominantBaseline="middle" fill={palette.muted} fillOpacity=".72" fontSize="10" fontWeight="700" letterSpacing=".75">{label.category.toUpperCase()}</text>)}
-    </svg><div className="vrd-pizza-center">{badgePlayer ? <PlayerClubBadge player={badgePlayer} size={72}/> : <ClubBadge club={badge} size={72}/>}</div></div>
-    <div className="vrd-pizza-heading">{badgePlayer ? <PlayerClubBadge player={badgePlayer} size={25}/> : <ClubBadge club={badge} size={25}/>}<strong>{subject}</strong><span>Percentile profile</span></div>
+    </svg><div className="vrd-pizza-center">{badgePlayer ? <PlayerVisualAvatar player={badgePlayer} size={72} uploadedPlayerPhotos={uploadedPlayerPhotos}/> : <ClubBadge club={badge} size={72}/>}</div></div>
+    <div className="vrd-pizza-heading">{badgePlayer ? <PlayerVisualAvatar player={badgePlayer} size={27} uploadedPlayerPhotos={uploadedPlayerPhotos}/> : <ClubBadge club={badge} size={25}/>}<strong>{subject}</strong><span>Percentile profile</span></div>
     {showAverage && <div className="vrd-pizza-key"><span><i style={{ background: pizzaColor }} />{subject}</span><span><i style={{ background: averageColor }} />League average</span></div>}
     {caption.trim() && <div className="vrd-pizza-caption">{caption}</div>}
   </div>;
@@ -261,7 +269,7 @@ function TeamPizza({ rows, teamKey, metrics, selectedTeam, selectedMetrics, pizz
   return <PizzaChart subject={team[teamKey]} badge={team[teamKey]} scores={scores} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} caption={caption} palette={palette} />;
 }
 
-function PlayerDataPizza({ rows, metrics: availableMetrics, selectedMetrics, selectedName, pizzaColor, averageColor, showAverage, caption, palette }) {
+function PlayerDataPizza({ rows, metrics: availableMetrics, selectedMetrics, selectedName, uploadedPlayerPhotos, pizzaColor, averageColor, showAverage, caption, palette }) {
   const player = rows.find((row) => dataPlayerName(row) === selectedName) || rows[0];
   const metrics = (availableMetrics || []).filter((key) => selectedMetrics.includes(key) && rows.some((row) => numberValue(row[key]) !== null) && !/^(id|age|dob|birth|year|number|shirt|minutes played)$/i.test(key) && !/name|team|club|position|nationality|competition|league|country|photo|url/i.test(key));
   if (!player) return <div className="vrd-empty">Upload player data to create a pizza chart.</div>;
@@ -273,10 +281,10 @@ function PlayerDataPizza({ rows, metrics: availableMetrics, selectedMetrics, sel
     const meanPercentile = values.filter((item) => item <= mean).length / Math.max(1, values.length) * 100;
     return { metric, score: Math.round(lowerIsBetter(metric) ? 100 - percentile : percentile), averageScore: Math.round(lowerIsBetter(metric) ? 100 - meanPercentile : meanPercentile) };
   });
-  return <PizzaChart subject={dataPlayerName(player)} badge={dataPlayerClub(player)} badgePlayer={player} scores={scores} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} caption={caption} palette={palette} />;
+  return <PizzaChart subject={dataPlayerName(player)} badge={dataPlayerClub(player)} badgePlayer={player} uploadedPlayerPhotos={uploadedPlayerPhotos} scores={scores} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} caption={caption} palette={palette} />;
 }
 
-function PlayerDataRadar({ rows, metrics: availableMetrics, selectedMetrics, selectedName, palette, showAverage, averageColor }) {
+function PlayerDataRadar({ rows, metrics: availableMetrics, selectedMetrics, selectedName, uploadedPlayerPhotos, palette, showAverage, averageColor }) {
   const player = rows.find((row) => dataPlayerName(row) === selectedName) || rows[0];
   const metrics = (availableMetrics || []).filter((key) => selectedMetrics.includes(key) && rows.some((row) => numberValue(row[key]) !== null) && !/name|team|club|position|nationality|competition|league|country|photo|url/i.test(key));
   if (!player || metrics.length < 3) return <div className="vrd-empty">Choose at least three numeric measures for the radar chart.</div>;
@@ -291,7 +299,7 @@ function PlayerDataRadar({ rows, metrics: availableMetrics, selectedMetrics, sel
     const averageScore = Math.round(lowerIsBetter(metric) ? 100 - meanPct : meanPct);
     return { metric, score, averageScore, angle, x: 300 + Math.cos(angle) * 135 * score / 100, y: 220 + Math.sin(angle) * 135 * score / 100, averageX: 300 + Math.cos(angle) * 135 * averageScore / 100, averageY: 220 + Math.sin(angle) * 135 * averageScore / 100, lx: 300 + Math.cos(angle) * 188, ly: 220 + Math.sin(angle) * 188 };
   });
-  return <div className="vrd-pizza-wrap"><div className="vrd-pizza-heading"><PlayerClubBadge player={player} size={26}/><strong>{dataPlayerName(player)}</strong><span>Percentile radar</span></div><svg className="vrd-radar-svg" viewBox="0 0 600 440" role="img" aria-label={`${dataPlayerName(player)} radar chart`}>
+  return <div className="vrd-pizza-wrap"><div className="vrd-pizza-heading"><PlayerVisualAvatar player={player} size={30} uploadedPlayerPhotos={uploadedPlayerPhotos}/><strong>{dataPlayerName(player)}</strong><span>Percentile radar</span></div><svg className="vrd-radar-svg" viewBox="0 0 600 440" role="img" aria-label={`${dataPlayerName(player)} radar chart`}>
     {[25,50,75,100].map((level) => <polygon key={level} points={metrics.map((_, index) => { const angle = -Math.PI / 2 + index * Math.PI * 2 / metrics.length; return `${300 + Math.cos(angle) * 135 * level / 100},${220 + Math.sin(angle) * 135 * level / 100}`; }).join(" ")} fill="none" stroke={palette.line}/>)}
     {points.map((point, index) => { const angle = -Math.PI / 2 + index * Math.PI * 2 / metrics.length; return <line key={point.metric} x1="300" y1="220" x2={300 + Math.cos(angle) * 135} y2={220 + Math.sin(angle) * 135} stroke={palette.line}/>; })}
     {showAverage && <polygon points={points.map((point) => `${point.averageX},${point.averageY}`).join(" ")} fill={averageColor} fillOpacity=".14" stroke={averageColor} strokeWidth="2.5" strokeDasharray="6 4"/>}
@@ -301,7 +309,7 @@ function PlayerDataRadar({ rows, metrics: availableMetrics, selectedMetrics, sel
   </svg>{showAverage && <div className="vrd-pizza-key"><span><i style={{ background: palette.accent }} />{dataPlayerName(player)}</span><span><i style={{ background: averageColor }} />League average</span></div>}</div>;
 }
 
-function PlayerDataBars({ rows, metrics: availableMetrics, selectedMetrics, selectedName, palette, redThreshold, amberThreshold }) {
+function PlayerDataBars({ rows, metrics: availableMetrics, selectedMetrics, selectedName, uploadedPlayerPhotos, palette, redThreshold, amberThreshold }) {
   const player = rows.find((row) => dataPlayerName(row) === selectedName) || rows[0];
   const metrics = (availableMetrics || []).filter((key) => selectedMetrics.includes(key) && rows.some((row) => numberValue(row[key]) !== null));
   if (!player || !metrics.length) return <div className="vrd-empty">Choose numeric measures to show the metric bars.</div>;
@@ -314,10 +322,10 @@ function PlayerDataBars({ rows, metrics: availableMetrics, selectedMetrics, sele
     const rank = value === null ? null : 1 + cohort.filter((item) => lowerIsBetter(metric) ? item < value : item > value).length;
     return { metric, score, color, rank, cohortSize: cohort.length };
   });
-  return <div className="vrd-player-bars"><div className="vrd-pizza-heading"><PlayerClubBadge player={player} size={26}/><strong>{dataPlayerName(player)}</strong><span>Percentile ranks</span></div><div className="vrd-player-bars-content"><div className="vrd-player-bars-chart"><strong>Percentile</strong>{values.map(({ metric, score, color }) => <div className="vrd-player-bar-row" key={metric}><span title={metric}>{metric}</span><div><i style={{ width: `${score}%`, background: color }}/></div><b>{score}</b></div>)}</div><div className="vrd-player-rank-list"><strong>League rank</strong>{values.map(({ metric, rank, cohortSize }) => <div className="vrd-player-rank-row" key={metric}><b>{rank === null ? "—" : `#${rank} of ${cohortSize}`}</b></div>)}</div></div></div>;
+  return <div className="vrd-player-bars"><div className="vrd-pizza-heading"><PlayerVisualAvatar player={player} size={30} uploadedPlayerPhotos={uploadedPlayerPhotos}/><strong>{dataPlayerName(player)}</strong><span>Percentile ranks</span></div><div className="vrd-player-bars-content"><div className="vrd-player-bars-chart"><strong>Percentile</strong>{values.map(({ metric, score, color }) => <div className="vrd-player-bar-row" key={metric}><span title={metric}>{metric}</span><div><i style={{ width: `${score}%`, background: color }}/></div><b>{score}</b></div>)}</div><div className="vrd-player-rank-list"><strong>League rank</strong>{values.map(({ metric, rank, cohortSize }) => <div className="vrd-player-rank-row" key={metric}><b>{rank === null ? "—" : `#${rank} of ${cohortSize}`}</b></div>)}</div></div></div>;
 }
 
-function PlayerRankingBars({ rows, metric, selectedName, palette }) {
+function PlayerRankingBars({ rows, metric, selectedName, uploadedPlayerPhotos, palette }) {
   const values = rows.map((row) => ({ row, name: dataPlayerName(row), value: numberValue(row[metric]) })).filter((item) => item.value !== null)
     .sort((a, b) => lowerIsBetter(metric) ? a.value - b.value : b.value - a.value);
   if (!values.length) return <div className="vrd-empty">Choose a numeric measure to rank the uploaded players.</div>;
@@ -327,7 +335,7 @@ function PlayerRankingBars({ rows, metric, selectedName, palette }) {
   const topQuartile = Math.max(1, Math.ceil(values.length * .25));
   return <div className="vrd-player-ranking"><header><div><span>PLAYER RANKING</span><h2>{metric}</h2></div><small>{values.length} players · average {metricDisplay(average)}</small></header>
     <div className="vrd-player-ranking-axis"><span>0</span><i style={{ left: `${average / chartMax * 100}%` }}><b>Average {metricDisplay(average)}</b></i><span>{metricDisplay(maxValue)}</span></div>
-    <div className="vrd-player-ranking-rows">{values.map((item, index) => <div className={`vrd-player-ranking-row${index < topQuartile ? " is-top-quarter" : ""}${item.name === selectedName ? " is-selected" : ""}`} key={`${item.name}-${index}`}><b className="vrd-player-ranking-rank">{index + 1}</b><span className="vrd-player-ranking-name"><PlayerClubBadge player={item.row} size={20}/>{item.name}</span><div className="vrd-player-ranking-track"><i style={{ width: `${Math.max(2, item.value / chartMax * 100)}%`, background: index < topQuartile ? palette.accent : palette.line }}/><em style={{ left: `${average / chartMax * 100}%` }}/></div><b className="vrd-player-ranking-value">{metricScoreLabel(item.row, metric)}</b></div>)}</div>
+    <div className="vrd-player-ranking-rows">{values.map((item, index) => <div className={`vrd-player-ranking-row${index < topQuartile ? " is-top-quarter" : ""}${item.name === selectedName ? " is-selected" : ""}`} key={`${item.name}-${index}`}><b className="vrd-player-ranking-rank">{index + 1}</b><span className="vrd-player-ranking-name"><PlayerVisualAvatar player={item.row} size={24} uploadedPlayerPhotos={uploadedPlayerPhotos}/>{item.name}</span><div className="vrd-player-ranking-track"><i style={{ width: `${Math.max(2, item.value / chartMax * 100)}%`, background: index < topQuartile ? palette.accent : palette.line }}/><em style={{ left: `${average / chartMax * 100}%` }}/></div><b className="vrd-player-ranking-value">{metricScoreLabel(item.row, metric)}</b></div>)}</div>
     <p className="vrd-player-ranking-note">The line marks the league average. The highlighted rows show the top quarter.</p>
   </div>;
 }
@@ -340,7 +348,7 @@ const playerPercentile = (rows, metric, row) => {
   return Math.round(lowerIsBetter(metric) ? 100 - percentile : percentile);
 };
 
-function PlayerHeadToHead({ rows, metrics, selectedMetrics, selectedPlayers, palette }) {
+function PlayerHeadToHead({ rows, metrics, selectedMetrics, selectedPlayers, uploadedPlayerPhotos, palette }) {
   const players = selectedPlayers.map((name) => rows.find((row) => dataPlayerName(row) === name)).filter(Boolean);
   const measures = metrics.filter((metric) => selectedMetrics.includes(metric) && rows.some((row) => numberValue(row[metric]) !== null));
   if (players.length < 2) return <div className="vrd-empty">Choose at least two players to compare head to head.</div>;
@@ -348,7 +356,7 @@ function PlayerHeadToHead({ rows, metrics, selectedMetrics, selectedPlayers, pal
   const colors = [palette.accent, "#f5b942", "#4ab5e8"];
   return <div className="vrd-h2h">
     <header><strong>Head to head</strong><span>Percentile rank across the uploaded player dataset</span></header>
-    <div className="vrd-h2h-legend">{players.map((player, index) => <span key={dataPlayerName(player)}><PlayerClubBadge player={player} size={22}/><b style={{ color: colors[index] }}>{dataPlayerName(player)}</b></span>)}</div>
+    <div className="vrd-h2h-legend">{players.map((player, index) => <span key={dataPlayerName(player)}><PlayerVisualAvatar player={player} size={26} uploadedPlayerPhotos={uploadedPlayerPhotos}/><b style={{ color: colors[index] }}>{dataPlayerName(player)}</b></span>)}</div>
     <div className="vrd-h2h-scale"><span>0th percentile</span><i/><span>50th</span><i/><span>100th percentile</span></div>
     <div className="vrd-h2h-rows">{measures.map((metric) => {
       const cohort = rows.map((row) => ({ row, value: numberValue(row[metric]) })).filter((item) => item.value !== null);
@@ -359,13 +367,13 @@ function PlayerHeadToHead({ rows, metrics, selectedMetrics, selectedPlayers, pal
       <strong title={metric}>{metric}</strong><div className="vrd-h2h-track">{cohort.map(({ row }, tick) => { const score = playerPercentile(rows, metric, row); return score === null ? null : <i className="vrd-h2h-rug-tick" key={`${dataPlayerName(row)}-${tick}`} style={{ left: `${score}%` }} title={`${dataPlayerName(row)} · ${score} percentile`} />; })}<i className="vrd-h2h-average" style={{ left: `${averageScore}%` }} title={`League average · ${metricDisplay(mean)}`} />{players.map((player, index) => {
         const score = playerPercentile(rows, metric, player);
         const scoreLabel = metricScoreLabel(player, metric);
-        return score === null ? null : <span className="vrd-h2h-point" key={dataPlayerName(player)} style={{ left: `${score}%`, top: `${17 + index * 23}px`, "--h2h-player-color": colors[index] }} title={`${dataPlayerName(player)}: ${scoreLabel} actual score · ${score} percentile`}><PlayerClubBadge player={player} size={25}/><b>{scoreLabel}</b></span>;
+        return score === null ? null : <span className="vrd-h2h-point" key={dataPlayerName(player)} style={{ left: `${score}%`, top: `${17 + index * 23}px`, "--h2h-player-color": colors[index] }} title={`${dataPlayerName(player)}: ${scoreLabel} actual score · ${score} percentile`}><PlayerVisualAvatar player={player} size={28} uploadedPlayerPhotos={uploadedPlayerPhotos}/><b>{scoreLabel}</b></span>;
       })}</div>
     </section>; })}</div>
   </div>;
 }
 
-function PlayerScorecard({ rows, metrics, selectedMetrics, palette, redThreshold, amberThreshold }) {
+function PlayerScorecard({ rows, metrics, selectedMetrics, uploadedPlayerPhotos, palette, redThreshold, amberThreshold }) {
   const measures = metrics.filter((metric) => selectedMetrics.includes(metric) && rows.some((row) => numberValue(row[metric]) !== null));
   if (!rows.length || !measures.length) return <div className="vrd-empty">Choose numeric measures and upload player rows for the scorecard.</div>;
   const sorted = [...rows].sort((a, b) => {
@@ -373,7 +381,7 @@ function PlayerScorecard({ rows, metrics, selectedMetrics, palette, redThreshold
     const bScore = measures.reduce((sum, metric) => sum + (playerPercentile(rows, metric, b) ?? 0), 0);
     return bScore - aScore;
   });
-  return <div className="vrd-scorecard-wrap"><div className="vrd-scorecard-title"><strong>Player scorecard</strong><span>{sorted.length} players · {measures.length} measures</span></div><div className="vrd-scorecard-scroll"><table className="vrd-scorecard"><thead><tr><th>Player</th>{measures.map((metric) => <th key={metric} title={metric}>{metric}</th>)}</tr></thead><tbody>{sorted.map((player, index) => <tr key={`${dataPlayerName(player)}-${index}`}><th><span><PlayerClubBadge player={player} size={20}/>{dataPlayerName(player)}</span></th>{measures.map((metric) => {
+  return <div className="vrd-scorecard-wrap"><div className="vrd-scorecard-title"><strong>Player scorecard</strong><span>{sorted.length} players · {measures.length} measures</span></div><div className="vrd-scorecard-scroll"><table className="vrd-scorecard"><thead><tr><th>Player</th>{measures.map((metric) => <th key={metric} title={metric}>{metric}</th>)}</tr></thead><tbody>{sorted.map((player, index) => <tr key={`${dataPlayerName(player)}-${index}`}><th><span><PlayerVisualAvatar player={player} size={25} uploadedPlayerPhotos={uploadedPlayerPhotos}/>{dataPlayerName(player)}</span></th>{measures.map((metric) => {
     const value = numberValue(player[metric]);
     const score = playerPercentile(rows, metric, player);
     return <td key={metric} style={{ background: score === null ? palette.soft : trafficLightColor(score, redThreshold, amberThreshold) }} title={`${dataPlayerName(player)} · ${metric}: ${metricDisplay(value)} · ${score ?? "—"} percentile`}>{metricDisplay(value)}</td>;
@@ -382,14 +390,27 @@ function PlayerScorecard({ rows, metrics, selectedMetrics, palette, redThreshold
 
 function PlayerClubBadge({ player, size = 23 }) {
   const club = dataPlayerClub(player);
+  const badgeUrl = dataPlayerBadgeUrl(player);
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [club]);
-  const initials = dataPlayerName(player).split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-  if (!club || !clubBadgePathFor(club) || failed) return <b className="vrd-player-badge-fallback" style={{ width: size, height: size }}>{initials}</b>;
-  return <ClubBadge club={club} size={size} onBadgeError={() => setFailed(true)} />;
+  useEffect(() => setFailed(false), [club, badgeUrl]);
+  const initials = (club || dataPlayerName(player)).split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  if ((!clubBadgePathFor(club) && !badgeUrl) || failed) return <b className="vrd-player-badge-fallback" title={club || dataPlayerName(player)} style={{ width: size, height: size }}>{initials || "?"}</b>;
+  return <ClubBadge club={club || dataPlayerName(player)} externalUrl={badgeUrl} size={size} onBadgeError={() => setFailed(true)} />;
 }
 
-function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette, showFindingBoxes, chartTitle, footer }) {
+function PlayerVisualAvatar({ player, size = 28, uploadedPlayerPhotos = {} }) {
+  const name = dataPlayerName(player);
+  const photo = uploadedPlayerPhotos[name] || dataPlayerPhoto(player) || `https://syjsmvvsvvprxibqoizw.supabase.co/storage/v1/object/public/player-photos/player-photos/${playerPhotoPath(name)}.png`;
+  const [photoFailed, setPhotoFailed] = useState(false);
+  useEffect(() => setPhotoFailed(false), [photo]);
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  return <span className="vrd-player-visual-avatar" style={{ width: size, height: size }} title={name}>
+    {!photoFailed ? <img className="vrd-player-visual-photo" src={photo} alt={name} crossOrigin="anonymous" onError={() => setPhotoFailed(true)}/> : <b className="vrd-player-visual-initials">{initials || "?"}</b>}
+    <span className="vrd-player-visual-badge"><PlayerClubBadge player={player} size={Math.max(10, Math.round(size * .48))}/></span>
+  </span>;
+}
+
+function PlayerDataScatter({ rows, metricX, metricY, selectedName, uploadedPlayerPhotos, palette, showFindingBoxes, chartTitle, footer }) {
   const points = rows.map((row) => ({ row, name: dataPlayerName(row), x: numberValue(row[metricX]), y: numberValue(row[metricY]) })).filter((item) => item.x !== null && item.y !== null);
   if (points.length < 2) return <div className="vrd-empty">Choose two measures with numeric data to make the player scatter chart.</div>;
   const averageX = points.reduce((sum, point) => sum + point.x, 0) / points.length;
@@ -446,24 +467,23 @@ function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette, show
     pointLabels[index] = finalBox;
   });
   return <section className="vrd-scatter-report" aria-label={`${metricX} versus ${metricY} player scatter chart`}>
-    <header className="vrd-scatter-report-header"><span>SCATTER · PLAYER COMPARISON</span><b>ScoutPro</b></header>
-    <h2>{scatterHeadline}</h2>
+    <div className="vrd-scatter-title-block"><header className="vrd-scatter-report-header"><span>SCATTER · PLAYER COMPARISON</span><b>ScoutPro</b></header><h2>{scatterHeadline}</h2></div>
     <div className="vrd-scatter-metric-caption">{metricY}</div>
     <div className="vrd-scatter-plot-shell"><div className="vrd-scatter-y-ticks">{[...yTicks].reverse().map((tick, index) => <span key={index}>{axisDisplay(tick)}</span>)}</div><div className="vrd-scatter-plot" style={{ "--avg-x": `${averageLeft}%`, "--avg-y": `${averageTop}%` }}>
       <div className="vrd-scatter-quadrants" style={{ gridTemplateColumns: `${averageLeft}% ${100 - averageLeft}%`, gridTemplateRows: `${averageTop}% ${100 - averageTop}%` }}>{showFindingBoxes && <><span className={`vrd-scatter-zone top-left${strongQuadrant === "left-top" ? " is-strong" : ""}`}>{findingLabels["left-top"]}</span><span className={`vrd-scatter-zone top-right${strongQuadrant === "right-top" ? " is-strong" : ""}`}>{findingLabels["right-top"]}</span><span className={`vrd-scatter-zone bottom-left${strongQuadrant === "left-bottom" ? " is-strong" : ""}`}>{findingLabels["left-bottom"]}</span><span className={`vrd-scatter-zone bottom-right${strongQuadrant === "right-bottom" ? " is-strong" : ""}`}>{findingLabels["right-bottom"]}</span></>}</div>
       <span className="vrd-scatter-average-x"/><span className="vrd-scatter-average-y"/><span className="vrd-scatter-avg-label x">AVG {axisDisplay(averageX)}</span><span className="vrd-scatter-avg-label y">AVG {axisDisplay(averageY)}</span>
-      {points.map((point, index) => { const selected = point.name === selectedName; const name = point.name; const horizontal = xPercent(point.x); const vertical = yPercent(point.y); const label = pointLabels[index]; return <React.Fragment key={`${name}-${index}`}><span className={`vrd-scatter-point${selected ? " is-selected" : ""}`} style={{ left: `${horizontal}%`, top: `${vertical}%` }} title={`${name}: ${metricX} ${metricScoreLabel(point.row, metricX)} · ${metricY} ${metricScoreLabel(point.row, metricY)}`}><PlayerClubBadge player={point.row} size={20}/></span><small className="vrd-scatter-point-label" title={name} style={{ left: `${label.x / 7}%`, top: `${label.y / 3.9}%`, width: `${label.width / 7}%` }}>{name}</small></React.Fragment>; })}
+      {points.map((point, index) => { const selected = point.name === selectedName; const name = point.name; const horizontal = xPercent(point.x); const vertical = yPercent(point.y); const label = pointLabels[index]; return <React.Fragment key={`${name}-${index}`}><span className={`vrd-scatter-point${selected ? " is-selected" : ""}`} style={{ left: `${horizontal}%`, top: `${vertical}%` }} title={`${name}: ${metricX} ${metricScoreLabel(point.row, metricX)} · ${metricY} ${metricScoreLabel(point.row, metricY)}`}><PlayerVisualAvatar player={point.row} size={selected ? 30 : 25} uploadedPlayerPhotos={uploadedPlayerPhotos}/></span><small className="vrd-scatter-point-label" title={name} style={{ left: `${label.x / 7}%`, top: `${label.y / 3.9}%`, width: `${label.width / 7}%` }}>{name}</small></React.Fragment>; })}
     </div></div>
     <div className="vrd-scatter-x-ticks">{xTicks.map((tick, index) => <span key={index}>{axisDisplay(tick)}</span>)}</div><div className="vrd-scatter-x-title">{metricX}</div>
     <p className="vrd-scatter-report-footer">{footer || `All ${points.length} players shown. Dotted lines mark the league average.`}</p>
   </section>;
 }
 
-function PlayerVennAvatar({ player, selected }) {
-  return <span className="vrd-player-venn-avatar"><PlayerClubBadge player={player} size={23}/></span>;
+function PlayerVennAvatar({ player, selected, uploadedPlayerPhotos }) {
+  return <span className="vrd-player-venn-avatar"><PlayerVisualAvatar player={player} size={26} uploadedPlayerPhotos={uploadedPlayerPhotos}/></span>;
 }
 
-function PlayerDataVenn({ rows, metrics, selectedMetrics, selectedName, threshold, palette, colors, highlightCenter, outlineSelected }) {
+function PlayerDataVenn({ rows, metrics, selectedMetrics, selectedName, uploadedPlayerPhotos, threshold, palette, colors, highlightCenter, outlineSelected }) {
   const selectedPlayer = rows.find((row) => dataPlayerName(row) === selectedName) || rows[0] || {};
   const selected = [...new Set(selectedMetrics)].slice(0, 3);
   if (selected.length < 3) return <div className="vrd-empty">Choose three numeric measures to make the player Venn diagram.</div>;
@@ -477,8 +497,8 @@ function PlayerDataVenn({ rows, metrics, selectedMetrics, selectedName, threshol
   });
   const regions = [["a",27,42],["b",73,42],["c",50,87],["ab",50,23],["ac",39,65],["bc",61,65],["abc",50,49]];
   const summary = groups.abc.length === 1 ? `Only ${dataPlayerName(groups.abc[0])} meets all three criteria.` : groups.abc.length ? `${groups.abc.length} players meet all three criteria.` : "No players meet all three criteria.";
-  return <div className="vrd-player-venn-page"><header className="vrd-player-venn-header"><span>PLAYER OVERLAP · {threshold.toUpperCase()}</span><h2>{summary}</h2><p>Each circle shows the {threshold.toLowerCase()} for one measure. The overlaps show players meeting two measures or all three.</p></header><div className="vrd-venn-wrap vrd-player-venn"><div className="vrd-pizza-heading"><PlayerClubBadge player={selectedPlayer} size={26}/><strong>{dataPlayerName(selectedPlayer)}</strong></div><svg className="vrd-venn-svg" viewBox="0 0 800 440" role="img" aria-label="Players meeting one, two or all three metric criteria"><defs><path id="vrd-player-arc-a" d="M 138 190 A 162 162 0 0 1 300 28"/><path id="vrd-player-arc-b" d="M 500 28 A 162 162 0 0 1 662 190"/><path id="vrd-player-arc-c" d="M 238 290 A 162 162 0 0 0 562 290"/></defs><circle cx="300" cy="190" r="150" fill={colors.a || "#68aa5d"} fillOpacity=".12" stroke={colors.a || "#68aa5d"} strokeOpacity=".8" strokeWidth="2"/><circle cx="500" cy="190" r="150" fill={colors.b || "#df82aa"} fillOpacity=".12" stroke={colors.b || "#df82aa"} strokeOpacity=".8" strokeWidth="2"/><circle cx="400" cy="290" r="150" fill={colors.c || "#6ab5a1"} fillOpacity=".12" stroke={colors.c || "#6ab5a1"} strokeOpacity=".8" strokeWidth="2"/>{highlightCenter && groups.abc.length > 0 && <path d="M 443.54 146.46 A 150 150 0 0 1 400 301.80 A 150 150 0 0 1 356.46 146.46 A 150 150 0 0 1 443.54 146.46 Z" fill={colors.center || "#e93697"} fillOpacity=".92" stroke={palette.page} strokeWidth="1.5"/>}<VennArcCaption pathId="vrd-player-arc-a" metric={selected[0]} threshold={threshold}/><VennArcCaption pathId="vrd-player-arc-b" metric={selected[1]} threshold={threshold}/><VennArcCaption pathId="vrd-player-arc-c" metric={selected[2]} threshold={threshold}/></svg>
-    {regions.map(([key,left,top]) => <div className={`vrd-venn-region vrd-venn-region-${key}`} style={{left:`${left}%`,top:`${top}%`}} key={key}><div>{groups[key].map((row,index) => { const isSelected = dataPlayerName(row) === selectedName; return <span className={`vrd-player-venn-item${isSelected ? " is-selected" : ""}${isSelected && outlineSelected ? " has-outline" : ""}`} title={dataPlayerName(row)} key={`${dataPlayerName(row)}-${index}`}><PlayerVennAvatar player={row} selected={isSelected}/><small>{dataPlayerName(row).split(/\s+/).slice(-1)[0]}</small></span>; })}</div></div>)}
+  return <div className="vrd-player-venn-page"><header className="vrd-player-venn-header"><span>PLAYER OVERLAP · {threshold.toUpperCase()}</span><h2>{summary}</h2><p>Each circle shows the {threshold.toLowerCase()} for one measure. The overlaps show players meeting two measures or all three.</p></header><div className="vrd-venn-wrap vrd-player-venn"><div className="vrd-pizza-heading"><PlayerVisualAvatar player={selectedPlayer} size={30} uploadedPlayerPhotos={uploadedPlayerPhotos}/><strong>{dataPlayerName(selectedPlayer)}</strong></div><svg className="vrd-venn-svg" viewBox="0 0 800 440" role="img" aria-label="Players meeting one, two or all three metric criteria"><defs><path id="vrd-player-arc-a" d="M 138 190 A 162 162 0 0 1 300 28"/><path id="vrd-player-arc-b" d="M 500 28 A 162 162 0 0 1 662 190"/><path id="vrd-player-arc-c" d="M 238 290 A 162 162 0 0 0 562 290"/></defs><circle cx="300" cy="190" r="150" fill={colors.a || "#68aa5d"} fillOpacity=".12" stroke={colors.a || "#68aa5d"} strokeOpacity=".8" strokeWidth="2"/><circle cx="500" cy="190" r="150" fill={colors.b || "#df82aa"} fillOpacity=".12" stroke={colors.b || "#df82aa"} strokeOpacity=".8" strokeWidth="2"/><circle cx="400" cy="290" r="150" fill={colors.c || "#6ab5a1"} fillOpacity=".12" stroke={colors.c || "#6ab5a1"} strokeOpacity=".8" strokeWidth="2"/>{highlightCenter && groups.abc.length > 0 && <path d="M 443.54 146.46 A 150 150 0 0 1 400 301.80 A 150 150 0 0 1 356.46 146.46 A 150 150 0 0 1 443.54 146.46 Z" fill={colors.center || "#e93697"} fillOpacity=".92" stroke={palette.page} strokeWidth="1.5"/>}<VennArcCaption pathId="vrd-player-arc-a" metric={selected[0]} threshold={threshold}/><VennArcCaption pathId="vrd-player-arc-b" metric={selected[1]} threshold={threshold}/><VennArcCaption pathId="vrd-player-arc-c" metric={selected[2]} threshold={threshold}/></svg>
+    {regions.map(([key,left,top]) => <div className={`vrd-venn-region vrd-venn-region-${key}`} style={{left:`${left}%`,top:`${top}%`}} key={key}><div>{groups[key].map((row,index) => { const isSelected = dataPlayerName(row) === selectedName; return <span className={`vrd-player-venn-item${isSelected ? " is-selected" : ""}${isSelected && outlineSelected ? " has-outline" : ""}`} title={dataPlayerName(row)} key={`${dataPlayerName(row)}-${index}`}><PlayerVennAvatar player={row} selected={isSelected} uploadedPlayerPhotos={uploadedPlayerPhotos}/><small>{dataPlayerName(row).split(/\s+/).slice(-1)[0]}</small></span>; })}</div></div>)}
     <p className="vrd-venn-note">Players qualify when they meet the {threshold.toLowerCase()} threshold for a measure. The centre represents players meeting all three.</p>
   </div></div>;
 }
@@ -702,8 +722,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       </aside>
       <section className="vrd-stage">
         <div className="vrd-stage-heading"><span>LIVE PREVIEW</span><small>{isTeam ? `${filteredRows.length} teams in view` : isPlayerData ? `${rows.length} uploaded players` : `${filteredReports.length} reports in view`}</small></div>
-        <article className={`vrd-page-preview vrd-layout-${PAGE_LAYOUTS[layout]} vrd-background-${backgroundStyle.toLowerCase().replace(/\s+/g, "-")}${visual === "scatter" && isPlayerData ? " vrd-scatter-page" : ""}${isPlayerData && !["head-to-head", "scorecard", "player-ranking", "scatter"].includes(visual) ? " vrd-has-player-photo" : ""}`} ref={previewRef} style={{ "--vrd-page": palette.page, "--vrd-ink": palette.ink, "--vrd-muted": palette.muted, "--vrd-accent": palette.accent, "--vrd-soft": palette.soft, "--vrd-line": palette.line }}>
-          {isPlayerData && !["head-to-head", "scorecard", "player-ranking", "scatter"].includes(visual) && <div className="vrd-player-photo-slot" aria-label={`${selectedDataPlayer} photo`}>
+        <article className={`vrd-page-preview vrd-layout-${PAGE_LAYOUTS[layout]} vrd-background-${backgroundStyle.toLowerCase().replace(/\s+/g, "-")}${visual === "scatter" && isPlayerData ? " vrd-scatter-page" : ""}${isPlayerData ? " vrd-has-player-photo" : ""}`} ref={previewRef} style={{ "--vrd-page": palette.page, "--vrd-ink": palette.ink, "--vrd-muted": palette.muted, "--vrd-accent": palette.accent, "--vrd-soft": palette.soft, "--vrd-line": palette.line }}>
+          {isPlayerData && <div className="vrd-player-photo-slot" aria-label={`${selectedDataPlayer} photo`}>
             {!photoUnavailable && selectedPlayerPhoto && <img src={selectedPlayerPhoto} alt={`${selectedDataPlayer}`} crossOrigin="anonymous" onError={() => setPhotoUnavailable(true)} />}
             {photoUnavailable && <span className="vrd-player-photo-placeholder" aria-hidden="true">{selectedDataPlayer.slice(0, 1).toUpperCase()}</span>}
             <label className="vrd-player-photo-upload" title={photoUnavailable ? "Add player photo" : "Replace player photo"} aria-label={photoUnavailable ? "Add player photo" : "Replace player photo"}>
@@ -712,7 +732,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             {photoUploadMessage && <span className="vrd-player-photo-status">{photoUploadMessage}</span>}
           </div>}
           <div className="vrd-page-kicker">{isTeam ? "TEAM ANALYSIS" : isPlayerData ? "PLAYER SCOUT REPORT" : "SCOUT REPORTS"}</div><h1>{(isPlayerData ? visual === "head-to-head" ? "Player Head to Head" : visual === "scorecard" ? "Player Scorecard" : visual === "player-ranking" ? "Player Ranking" : selectedDataPlayer : heading) || (isTeam ? "Team Analysis" : "Scout Report")}</h1>{subheading && <p className="vrd-subheading">{subheading}</p>}
-          {isTeam ? <TeamGraphic type={visual} rows={filteredRows} teamKey={teamKey} metricX={metricX} metricY={metricY} metricZ={metricZ} threshold={threshold} highlighted={highlightedTeam} highlightedMiddleTeam={highlightedMiddleTeam} vennColors={vennColors} highlightVennCenter={highlightVennCenter} pizzaMetrics={pizzaMetrics} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} pizzaCaption={pizzaCaption} palette={palette} labels={labels} metrics={metrics} /> : isPlayerData ? visual === "pizza" ? <PlayerDataPizza rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} caption={pizzaCaption} palette={palette} /> : visual === "radar" ? <PlayerDataRadar rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} palette={palette} showAverage={showAverage} averageColor={averageColor === "#253b70" ? palette.muted : averageColor} /> : visual === "metric-bars" ? <PlayerDataBars rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} palette={palette} redThreshold={redThreshold} amberThreshold={amberThreshold} /> : visual === "head-to-head" ? <PlayerHeadToHead rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedPlayers={headToHeadPlayers} palette={palette} /> : visual === "scorecard" ? <PlayerScorecard rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} palette={palette} redThreshold={redThreshold} amberThreshold={amberThreshold} /> : visual === "venn" ? <PlayerDataVenn rows={rows} metrics={metrics} selectedMetrics={[metricX, metricY, metricZ]} selectedName={selectedDataPlayer} threshold={threshold} palette={palette} colors={vennColors} highlightCenter={highlightVennCenter} outlineSelected={outlineSelectedPlayer} /> : visual === "player-ranking" ? <PlayerRankingBars rows={rows} metric={metricX} selectedName={selectedDataPlayer} palette={palette} /> : <PlayerDataScatter rows={rows} metricX={metricX} metricY={metricY} selectedName={selectedDataPlayer} palette={palette} showFindingBoxes={showFindingBoxes} chartTitle={scatterTitle} footer={footer} /> : <ScoutGraphic type={visual} reports={filteredReports} selectedId={selectedReportId} secondId={secondReportId} palette={palette} />}
+          {isTeam ? <TeamGraphic type={visual} rows={filteredRows} teamKey={teamKey} metricX={metricX} metricY={metricY} metricZ={metricZ} threshold={threshold} highlighted={highlightedTeam} highlightedMiddleTeam={highlightedMiddleTeam} vennColors={vennColors} highlightVennCenter={highlightVennCenter} pizzaMetrics={pizzaMetrics} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} pizzaCaption={pizzaCaption} palette={palette} labels={labels} metrics={metrics} /> : isPlayerData ? visual === "pizza" ? <PlayerDataPizza rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} caption={pizzaCaption} palette={palette} /> : visual === "radar" ? <PlayerDataRadar rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} showAverage={showAverage} averageColor={averageColor === "#253b70" ? palette.muted : averageColor} /> : visual === "metric-bars" ? <PlayerDataBars rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} redThreshold={redThreshold} amberThreshold={amberThreshold} /> : visual === "head-to-head" ? <PlayerHeadToHead rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedPlayers={headToHeadPlayers} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} /> : visual === "scorecard" ? <PlayerScorecard rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} redThreshold={redThreshold} amberThreshold={amberThreshold} /> : visual === "venn" ? <PlayerDataVenn rows={rows} metrics={metrics} selectedMetrics={[metricX, metricY, metricZ]} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} threshold={threshold} palette={palette} colors={vennColors} highlightCenter={highlightVennCenter} outlineSelected={outlineSelectedPlayer} /> : visual === "player-ranking" ? <PlayerRankingBars rows={rows} metric={metricX} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} /> : <PlayerDataScatter rows={rows} metricX={metricX} metricY={metricY} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} showFindingBoxes={showFindingBoxes} chartTitle={scatterTitle} footer={footer} /> : <ScoutGraphic type={visual} reports={filteredReports} selectedId={selectedReportId} secondId={secondReportId} palette={palette} />}
           <footer>{footer}<span>Created with ScoutPro</span></footer>
         </article>
       </section>
