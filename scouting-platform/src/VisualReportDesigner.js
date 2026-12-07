@@ -26,6 +26,12 @@ const blendColor = (from, to, amount) => {
   const t = Math.max(0, Math.min(1, amount));
   return `#${[1, 3, 5].map((offset) => Math.round(channel(from, offset) + (channel(to, offset) - channel(from, offset)) * t).toString(16).padStart(2, "0")).join("")}`;
 };
+const readableTextFor = (hex) => {
+  const channels = [1, 3, 5].map((offset) => parseInt(hex.slice(offset, offset + 2), 16) / 255);
+  const [r, g, b] = channels.map((channel) => channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4);
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (1.05 / (luminance + 0.05)) >= ((luminance + 0.05) / 0.05) ? "#ffffff" : "#172033";
+};
 const trafficLightColor = (score, redAt, amberAt) => score <= redAt
   ? "#ef5350"
   : score < amberAt
@@ -717,7 +723,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       </aside>
       <section className="vrd-stage">
         <div className="vrd-stage-heading"><span>LIVE PREVIEW</span><small>{isTeam ? `${filteredRows.length} teams in view` : isPlayerData ? `${rows.length} uploaded players` : `${filteredReports.length} reports in view`}</small></div>
-        <article className={`vrd-page-preview vrd-layout-${PAGE_LAYOUTS[layout]} vrd-background-${backgroundStyle.toLowerCase().replace(/\s+/g, "-")}${visual === "scatter" && isPlayerData ? " vrd-scatter-page" : ""}${isPlayerData ? " vrd-has-player-photo" : ""}`} ref={previewRef} style={{ "--vrd-page": palette.page, "--vrd-ink": palette.ink, "--vrd-muted": palette.muted, "--vrd-accent": palette.accent, "--vrd-soft": palette.soft, "--vrd-line": palette.line }}>
+        <article className={`vrd-page-preview vrd-layout-${PAGE_LAYOUTS[layout]} vrd-background-${backgroundStyle.toLowerCase().replace(/\s+/g, "-")}${visual === "scatter" && isPlayerData ? " vrd-scatter-page" : ""}${isPlayerData ? " vrd-has-player-photo" : ""}`} ref={previewRef} style={{ "--vrd-page": palette.page, "--vrd-ink": palette.ink, "--vrd-muted": palette.muted, "--vrd-accent": palette.accent, "--vrd-banner-ink": readableTextFor(palette.accent), "--vrd-soft": palette.soft, "--vrd-line": palette.line }}>
           {isPlayerData && <div className="vrd-player-photo-slot" aria-label={`${selectedDataPlayer} photo`}>
             {!photoUnavailable && selectedPlayerPhoto && <img src={selectedPlayerPhoto} alt={`${selectedDataPlayer}`} crossOrigin="anonymous" onError={() => setPhotoUnavailable(true)} />}
             {photoUnavailable && <span className="vrd-player-photo-placeholder" aria-hidden="true">{selectedDataPlayer.slice(0, 1).toUpperCase()}</span>}
