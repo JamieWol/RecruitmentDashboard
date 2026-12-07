@@ -547,7 +547,12 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [outlineSelectedPlayer, setOutlineSelectedPlayer] = useState(Boolean(saved.outlineSelectedPlayer));
   const [heading, setHeading] = useState(saved.heading || defaultTitle);
   const [subheading, setSubheading] = useState(saved.subheading || "");
-  const [scatterTitle, setScatterTitle] = useState(saved.scatterTitle || "Player Scatter");
+  const [scatterTitle, setScatterTitle] = useState(() => {
+    const savedX = saved.metricX || metrics[0] || "";
+    const savedY = saved.metricY || metrics[1] || savedX;
+    const savedTitle = String(saved.scatterTitle || "").trim();
+    return savedTitle && savedTitle !== "Player Scatter" ? savedTitle : savedY && savedX ? `${savedY} vs ${savedX}` : "Player Scatter";
+  });
   const [footer, setFooter] = useState(() => {
     const savedFooter = saved.footer || "ScoutPro · Internal analysis";
     const playerChanged = defaultPlayer && saved.selectedDataPlayer && defaultPlayer !== saved.selectedDataPlayer;
@@ -717,8 +722,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           </> : isPlayerData ? <>
             <label><span>Player</span><select value={selectedDataPlayer} onChange={(event) => handleDataPlayerChange(event.target.value)}>{rows.map((row, index) => <option key={`${dataPlayerName(row)}-${index}`}>{dataPlayerName(row)}</option>)}</select></label>
             {visual === "scatter" ? <>
-              <label><span>Horizontal measure</span><select value={metricX} onChange={(event) => setMetricX(event.target.value)}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
-              <label><span>Vertical measure</span><select value={metricY} onChange={(event) => setMetricY(event.target.value)}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
+              <label><span>Horizontal measure</span><select value={metricX} onChange={(event) => { const nextMetric = event.target.value; setMetricX(nextMetric); setScatterTitle(`${metricY} vs ${nextMetric}`); }}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
+              <label><span>Vertical measure</span><select value={metricY} onChange={(event) => { const nextMetric = event.target.value; setMetricY(nextMetric); setScatterTitle(`${nextMetric} vs ${metricX}`); }}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
               <label><span>Chart title</span><input value={scatterTitle} onChange={(event) => setScatterTitle(event.target.value)} placeholder="Player Scatter" /></label>
               <label className="vrd-sidebar-check"><input type="checkbox" checked={showFindingBoxes} onChange={(event) => setShowFindingBoxes(event.target.checked)} /><span>Show average finding boxes</span></label>
               <p className="vrd-help">Every plotted player is named beside their badge.</p>
