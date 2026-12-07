@@ -23,6 +23,7 @@
 @media(max-width:680px){.vrd-venn-wrap{min-height:290px}.vrd-venn-region>div{width:112px;max-width:28vw}.vrd-venn-region>div>span{width:19px;height:19px}.vrd-venn-region>div>span img{width:16px;height:16px}.vrd-venn-region>b{min-width:19px;height:19px;font-size:10px}}
 .vrd-pizza-wrap{width:100%;max-width:760px;margin:14px auto 24px;text-align:center}
 .vrd-pizza-heading{display:flex;align-items:center;justify-content:center;gap:9px;color:var(--vrd-ink);font-size:14px}
+.vrd-player-badge-fallback{display:inline-flex;flex:0 0 auto;align-items:center;justify-content:center;box-sizing:border-box;border:1px solid var(--vrd-line);border-radius:50%;background:var(--vrd-soft);color:var(--vrd-ink);font-size:clamp(8px, .58em, 12px);font-weight:700;line-height:1}
 .vrd-pizza-heading img{object-fit:contain;border-radius:50%}
 .vrd-pizza-heading>span{color:var(--vrd-muted);font-size:11px}
 .vrd-pizza-svg{display:block;width:100%;height:auto;max-height:510px;margin:8px auto 0;overflow:visible}

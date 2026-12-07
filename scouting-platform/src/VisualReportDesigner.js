@@ -183,7 +183,7 @@ function TeamVenn({ rows, teamKey, metrics, threshold, highlightedMiddleTeam, co
   </div>;
 }
 
-function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor, showAverage, caption }) {
+function PizzaChart({ subject, badge, badgePlayer, scores, palette, pizzaColor, averageColor, showAverage, caption }) {
   if (scores.length < 2) return <div className="vrd-empty">Choose at least two numeric measures for the pizza chart.</div>;
   const centerX = 450; const centerY = 360; const innerRadius = 78; const outerRadius = 238;
   const arcPath = (start, end, inner, outer) => {
@@ -239,8 +239,8 @@ function PizzaChart({ subject, badge, scores, palette, pizzaColor, averageColor,
       {slices.map((slice) => <g key={`score-${slice.metric}`}><rect x={slice.tx - 17} y={slice.ty - 9} width="34" height="18" rx="5" fill={palette.page} stroke={pizzaColor} strokeWidth="1.5"/><text x={slice.tx} y={slice.ty + 3.5} textAnchor="middle" fill={palette.ink} fontSize="9" fontWeight="700">{slice.score}%</text></g>)}
       {slices.map((slice) => <text key={`label-${slice.metric}`} x={slice.lx} y={slice.ly} textAnchor={slice.anchor} dominantBaseline="middle" fill={palette.ink} fillOpacity=".78" fontSize="9.5">{slice.metric.length > 22 ? `${slice.metric.slice(0, 21)}…` : slice.metric}</text>)}
       {categoryLabels.map((label) => <text key={`category-${label.category}`} x={label.x} y={label.y} transform={`rotate(${label.rotation} ${label.x} ${label.y})`} textAnchor="middle" dominantBaseline="middle" fill={palette.muted} fillOpacity=".72" fontSize="10" fontWeight="700" letterSpacing=".75">{label.category.toUpperCase()}</text>)}
-    </svg><div className="vrd-pizza-center"><ClubBadge club={badge} size={72}/></div></div>
-    <div className="vrd-pizza-heading"><ClubBadge club={badge} size={25}/><strong>{subject}</strong><span>Percentile profile</span></div>
+    </svg><div className="vrd-pizza-center">{badgePlayer ? <PlayerClubBadge player={badgePlayer} size={72}/> : <ClubBadge club={badge} size={72}/>}</div></div>
+    <div className="vrd-pizza-heading">{badgePlayer ? <PlayerClubBadge player={badgePlayer} size={25}/> : <ClubBadge club={badge} size={25}/>}<strong>{subject}</strong><span>Percentile profile</span></div>
     {showAverage && <div className="vrd-pizza-key"><span><i style={{ background: pizzaColor }} />{subject}</span><span><i style={{ background: averageColor }} />League average</span></div>}
     {caption.trim() && <div className="vrd-pizza-caption">{caption}</div>}
   </div>;
@@ -273,7 +273,7 @@ function PlayerDataPizza({ rows, metrics: availableMetrics, selectedMetrics, sel
     const meanPercentile = values.filter((item) => item <= mean).length / Math.max(1, values.length) * 100;
     return { metric, score: Math.round(lowerIsBetter(metric) ? 100 - percentile : percentile), averageScore: Math.round(lowerIsBetter(metric) ? 100 - meanPercentile : meanPercentile) };
   });
-  return <PizzaChart subject={dataPlayerName(player)} badge={player.Team || player.Club || player.club || player.Squad} scores={scores} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} caption={caption} palette={palette} />;
+  return <PizzaChart subject={dataPlayerName(player)} badge={dataPlayerClub(player)} badgePlayer={player} scores={scores} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} caption={caption} palette={palette} />;
 }
 
 function PlayerDataRadar({ rows, metrics: availableMetrics, selectedMetrics, selectedName, palette, showAverage, averageColor }) {
@@ -291,7 +291,7 @@ function PlayerDataRadar({ rows, metrics: availableMetrics, selectedMetrics, sel
     const averageScore = Math.round(lowerIsBetter(metric) ? 100 - meanPct : meanPct);
     return { metric, score, averageScore, angle, x: 300 + Math.cos(angle) * 135 * score / 100, y: 220 + Math.sin(angle) * 135 * score / 100, averageX: 300 + Math.cos(angle) * 135 * averageScore / 100, averageY: 220 + Math.sin(angle) * 135 * averageScore / 100, lx: 300 + Math.cos(angle) * 188, ly: 220 + Math.sin(angle) * 188 };
   });
-  return <div className="vrd-pizza-wrap"><div className="vrd-pizza-heading"><ClubBadge club={player.Team || player.Club || player.club || player.Squad} size={26}/><strong>{dataPlayerName(player)}</strong><span>Percentile radar</span></div><svg className="vrd-radar-svg" viewBox="0 0 600 440" role="img" aria-label={`${dataPlayerName(player)} radar chart`}>
+  return <div className="vrd-pizza-wrap"><div className="vrd-pizza-heading"><PlayerClubBadge player={player} size={26}/><strong>{dataPlayerName(player)}</strong><span>Percentile radar</span></div><svg className="vrd-radar-svg" viewBox="0 0 600 440" role="img" aria-label={`${dataPlayerName(player)} radar chart`}>
     {[25,50,75,100].map((level) => <polygon key={level} points={metrics.map((_, index) => { const angle = -Math.PI / 2 + index * Math.PI * 2 / metrics.length; return `${300 + Math.cos(angle) * 135 * level / 100},${220 + Math.sin(angle) * 135 * level / 100}`; }).join(" ")} fill="none" stroke={palette.line}/>)}
     {points.map((point, index) => { const angle = -Math.PI / 2 + index * Math.PI * 2 / metrics.length; return <line key={point.metric} x1="300" y1="220" x2={300 + Math.cos(angle) * 135} y2={220 + Math.sin(angle) * 135} stroke={palette.line}/>; })}
     {showAverage && <polygon points={points.map((point) => `${point.averageX},${point.averageY}`).join(" ")} fill={averageColor} fillOpacity=".14" stroke={averageColor} strokeWidth="2.5" strokeDasharray="6 4"/>}
@@ -314,7 +314,7 @@ function PlayerDataBars({ rows, metrics: availableMetrics, selectedMetrics, sele
     const rank = value === null ? null : 1 + cohort.filter((item) => lowerIsBetter(metric) ? item < value : item > value).length;
     return { metric, score, color, rank, cohortSize: cohort.length };
   });
-  return <div className="vrd-player-bars"><div className="vrd-pizza-heading"><ClubBadge club={player.Team || player.Club || player.club || player.Squad} size={26}/><strong>{dataPlayerName(player)}</strong><span>Percentile ranks</span></div><div className="vrd-player-bars-content"><div className="vrd-player-bars-chart"><strong>Percentile</strong>{values.map(({ metric, score, color }) => <div className="vrd-player-bar-row" key={metric}><span title={metric}>{metric}</span><div><i style={{ width: `${score}%`, background: color }}/></div><b>{score}</b></div>)}</div><div className="vrd-player-rank-list"><strong>League rank</strong>{values.map(({ metric, rank, cohortSize }) => <div className="vrd-player-rank-row" key={metric}><b>{rank === null ? "—" : `#${rank} of ${cohortSize}`}</b></div>)}</div></div></div>;
+  return <div className="vrd-player-bars"><div className="vrd-pizza-heading"><PlayerClubBadge player={player} size={26}/><strong>{dataPlayerName(player)}</strong><span>Percentile ranks</span></div><div className="vrd-player-bars-content"><div className="vrd-player-bars-chart"><strong>Percentile</strong>{values.map(({ metric, score, color }) => <div className="vrd-player-bar-row" key={metric}><span title={metric}>{metric}</span><div><i style={{ width: `${score}%`, background: color }}/></div><b>{score}</b></div>)}</div><div className="vrd-player-rank-list"><strong>League rank</strong>{values.map(({ metric, rank, cohortSize }) => <div className="vrd-player-rank-row" key={metric}><b>{rank === null ? "—" : `#${rank} of ${cohortSize}`}</b></div>)}</div></div></div>;
 }
 
 function PlayerRankingBars({ rows, metric, selectedName, palette }) {
@@ -348,7 +348,7 @@ function PlayerHeadToHead({ rows, metrics, selectedMetrics, selectedPlayers, pal
   const colors = [palette.accent, "#f5b942", "#4ab5e8"];
   return <div className="vrd-h2h">
     <header><strong>Head to head</strong><span>Percentile rank across the uploaded player dataset</span></header>
-    <div className="vrd-h2h-legend">{players.map((player, index) => <span key={dataPlayerName(player)}><ClubBadge club={dataPlayerClub(player)} size={22}/><b style={{ color: colors[index] }}>{dataPlayerName(player)}</b></span>)}</div>
+    <div className="vrd-h2h-legend">{players.map((player, index) => <span key={dataPlayerName(player)}><PlayerClubBadge player={player} size={22}/><b style={{ color: colors[index] }}>{dataPlayerName(player)}</b></span>)}</div>
     <div className="vrd-h2h-scale"><span>0th percentile</span><i/><span>50th</span><i/><span>100th percentile</span></div>
     <div className="vrd-h2h-rows">{measures.map((metric) => {
       const cohort = rows.map((row) => ({ row, value: numberValue(row[metric]) })).filter((item) => item.value !== null);
@@ -359,7 +359,7 @@ function PlayerHeadToHead({ rows, metrics, selectedMetrics, selectedPlayers, pal
       <strong title={metric}>{metric}</strong><div className="vrd-h2h-track">{cohort.map(({ row }, tick) => { const score = playerPercentile(rows, metric, row); return score === null ? null : <i className="vrd-h2h-rug-tick" key={`${dataPlayerName(row)}-${tick}`} style={{ left: `${score}%` }} title={`${dataPlayerName(row)} · ${score} percentile`} />; })}<i className="vrd-h2h-average" style={{ left: `${averageScore}%` }} title={`League average · ${metricDisplay(mean)}`} />{players.map((player, index) => {
         const score = playerPercentile(rows, metric, player);
         const scoreLabel = metricScoreLabel(player, metric);
-        return score === null ? null : <span className="vrd-h2h-point" key={dataPlayerName(player)} style={{ left: `${score}%`, top: `${17 + index * 23}px`, "--h2h-player-color": colors[index] }} title={`${dataPlayerName(player)}: ${scoreLabel} actual score · ${score} percentile`}><ClubBadge club={dataPlayerClub(player)} size={25}/><b>{scoreLabel}</b></span>;
+        return score === null ? null : <span className="vrd-h2h-point" key={dataPlayerName(player)} style={{ left: `${score}%`, top: `${17 + index * 23}px`, "--h2h-player-color": colors[index] }} title={`${dataPlayerName(player)}: ${scoreLabel} actual score · ${score} percentile`}><PlayerClubBadge player={player} size={25}/><b>{scoreLabel}</b></span>;
       })}</div>
     </section>; })}</div>
   </div>;
@@ -373,7 +373,7 @@ function PlayerScorecard({ rows, metrics, selectedMetrics, palette, redThreshold
     const bScore = measures.reduce((sum, metric) => sum + (playerPercentile(rows, metric, b) ?? 0), 0);
     return bScore - aScore;
   });
-  return <div className="vrd-scorecard-wrap"><div className="vrd-scorecard-title"><strong>Player scorecard</strong><span>{sorted.length} players · {measures.length} measures</span></div><div className="vrd-scorecard-scroll"><table className="vrd-scorecard"><thead><tr><th>Player</th>{measures.map((metric) => <th key={metric} title={metric}>{metric}</th>)}</tr></thead><tbody>{sorted.map((player, index) => <tr key={`${dataPlayerName(player)}-${index}`}><th><span><ClubBadge club={dataPlayerClub(player)} size={20}/>{dataPlayerName(player)}</span></th>{measures.map((metric) => {
+  return <div className="vrd-scorecard-wrap"><div className="vrd-scorecard-title"><strong>Player scorecard</strong><span>{sorted.length} players · {measures.length} measures</span></div><div className="vrd-scorecard-scroll"><table className="vrd-scorecard"><thead><tr><th>Player</th>{measures.map((metric) => <th key={metric} title={metric}>{metric}</th>)}</tr></thead><tbody>{sorted.map((player, index) => <tr key={`${dataPlayerName(player)}-${index}`}><th><span><PlayerClubBadge player={player} size={20}/>{dataPlayerName(player)}</span></th>{measures.map((metric) => {
     const value = numberValue(player[metric]);
     const score = playerPercentile(rows, metric, player);
     return <td key={metric} style={{ background: score === null ? palette.soft : trafficLightColor(score, redThreshold, amberThreshold) }} title={`${dataPlayerName(player)} · ${metric}: ${metricDisplay(value)} · ${score ?? "—"} percentile`}>{metricDisplay(value)}</td>;
@@ -473,7 +473,7 @@ function PlayerDataVenn({ rows, metrics, selectedMetrics, selectedName, threshol
   });
   const regions = [["a",27,42],["b",73,42],["c",50,87],["ab",50,23],["ac",39,65],["bc",61,65],["abc",50,49]];
   const summary = groups.abc.length === 1 ? `Only ${dataPlayerName(groups.abc[0])} meets all three criteria.` : groups.abc.length ? `${groups.abc.length} players meet all three criteria.` : "No players meet all three criteria.";
-  return <div className="vrd-player-venn-page"><header className="vrd-player-venn-header"><span>PLAYER OVERLAP · {threshold.toUpperCase()}</span><h2>{summary}</h2><p>Each circle shows the {threshold.toLowerCase()} for one measure. The overlaps show players meeting two measures or all three.</p></header><div className="vrd-venn-wrap vrd-player-venn"><div className="vrd-pizza-heading"><ClubBadge club={dataPlayerClub(selectedPlayer)} size={26}/><strong>{dataPlayerName(selectedPlayer)}</strong></div><svg className="vrd-venn-svg" viewBox="0 0 800 440" role="img" aria-label="Players meeting one, two or all three metric criteria"><defs><path id="vrd-player-arc-a" d="M 138 190 A 162 162 0 0 1 300 28"/><path id="vrd-player-arc-b" d="M 500 28 A 162 162 0 0 1 662 190"/><path id="vrd-player-arc-c" d="M 238 290 A 162 162 0 0 0 562 290"/></defs><circle cx="300" cy="190" r="150" fill={colors.a || "#68aa5d"} fillOpacity=".12" stroke={colors.a || "#68aa5d"} strokeOpacity=".8" strokeWidth="2"/><circle cx="500" cy="190" r="150" fill={colors.b || "#df82aa"} fillOpacity=".12" stroke={colors.b || "#df82aa"} strokeOpacity=".8" strokeWidth="2"/><circle cx="400" cy="290" r="150" fill={colors.c || "#6ab5a1"} fillOpacity=".12" stroke={colors.c || "#6ab5a1"} strokeOpacity=".8" strokeWidth="2"/>{highlightCenter && groups.abc.length > 0 && <path d="M 443.54 146.46 A 150 150 0 0 1 400 301.80 A 150 150 0 0 1 356.46 146.46 A 150 150 0 0 1 443.54 146.46 Z" fill={colors.center || "#e93697"} fillOpacity=".92" stroke={palette.page} strokeWidth="1.5"/>}<VennArcCaption pathId="vrd-player-arc-a" metric={selected[0]} threshold={threshold}/><VennArcCaption pathId="vrd-player-arc-b" metric={selected[1]} threshold={threshold}/><VennArcCaption pathId="vrd-player-arc-c" metric={selected[2]} threshold={threshold}/></svg>
+  return <div className="vrd-player-venn-page"><header className="vrd-player-venn-header"><span>PLAYER OVERLAP · {threshold.toUpperCase()}</span><h2>{summary}</h2><p>Each circle shows the {threshold.toLowerCase()} for one measure. The overlaps show players meeting two measures or all three.</p></header><div className="vrd-venn-wrap vrd-player-venn"><div className="vrd-pizza-heading"><PlayerClubBadge player={selectedPlayer} size={26}/><strong>{dataPlayerName(selectedPlayer)}</strong></div><svg className="vrd-venn-svg" viewBox="0 0 800 440" role="img" aria-label="Players meeting one, two or all three metric criteria"><defs><path id="vrd-player-arc-a" d="M 138 190 A 162 162 0 0 1 300 28"/><path id="vrd-player-arc-b" d="M 500 28 A 162 162 0 0 1 662 190"/><path id="vrd-player-arc-c" d="M 238 290 A 162 162 0 0 0 562 290"/></defs><circle cx="300" cy="190" r="150" fill={colors.a || "#68aa5d"} fillOpacity=".12" stroke={colors.a || "#68aa5d"} strokeOpacity=".8" strokeWidth="2"/><circle cx="500" cy="190" r="150" fill={colors.b || "#df82aa"} fillOpacity=".12" stroke={colors.b || "#df82aa"} strokeOpacity=".8" strokeWidth="2"/><circle cx="400" cy="290" r="150" fill={colors.c || "#6ab5a1"} fillOpacity=".12" stroke={colors.c || "#6ab5a1"} strokeOpacity=".8" strokeWidth="2"/>{highlightCenter && groups.abc.length > 0 && <path d="M 443.54 146.46 A 150 150 0 0 1 400 301.80 A 150 150 0 0 1 356.46 146.46 A 150 150 0 0 1 443.54 146.46 Z" fill={colors.center || "#e93697"} fillOpacity=".92" stroke={palette.page} strokeWidth="1.5"/>}<VennArcCaption pathId="vrd-player-arc-a" metric={selected[0]} threshold={threshold}/><VennArcCaption pathId="vrd-player-arc-b" metric={selected[1]} threshold={threshold}/><VennArcCaption pathId="vrd-player-arc-c" metric={selected[2]} threshold={threshold}/></svg>
     {regions.map(([key,left,top]) => <div className={`vrd-venn-region vrd-venn-region-${key}`} style={{left:`${left}%`,top:`${top}%`}} key={key}><div>{groups[key].map((row,index) => { const isSelected = dataPlayerName(row) === selectedName; return <span className={`vrd-player-venn-item${isSelected ? " is-selected" : ""}${isSelected && outlineSelected ? " has-outline" : ""}`} title={dataPlayerName(row)} key={`${dataPlayerName(row)}-${index}`}><PlayerVennAvatar player={row} selected={isSelected}/><small>{dataPlayerName(row).split(/\s+/).slice(-1)[0]}</small></span>; })}</div></div>)}
     <p className="vrd-venn-note">Players qualify when they meet the {threshold.toLowerCase()} threshold for a measure. The centre represents players meeting all three.</p>
   </div></div>;
@@ -580,6 +580,20 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   }, [reports, search]);
   const isTeam = mode === "team";
   const isPlayerData = mode === "player-data";
+  useEffect(() => {
+    if (!isPlayerData || visual !== "venn" || pizzaMetricOptions.length < 3) return;
+    const selected = [];
+    [metricX, metricY, metricZ].forEach((metric) => {
+      if (pizzaMetricOptions.includes(metric) && !selected.includes(metric)) selected.push(metric);
+    });
+    for (const metric of pizzaMetricOptions) {
+      if (selected.length === 3) break;
+      if (!selected.includes(metric)) selected.push(metric);
+    }
+    if (selected[0] !== metricX) setMetricX(selected[0] || "");
+    if (selected[1] !== metricY) setMetricY(selected[1] || "");
+    if (selected[2] !== metricZ) setMetricZ(selected[2] || "");
+  }, [isPlayerData, visual, pizzaMetricOptions, metricX, metricY, metricZ]);
   const selectedPlayerRow = rows.find((row) => dataPlayerName(row) === selectedDataPlayer) || {};
   const selectedPlayerPhoto = uploadedPlayerPhotos[selectedDataPlayer] || dataPlayerPhoto(selectedPlayerRow) || `https://syjsmvvsvvprxibqoizw.supabase.co/storage/v1/object/public/player-photos/player-photos/${playerPhotoPath(selectedDataPlayer)}.png`;
   useEffect(() => { setPhotoUnavailable(false); setPhotoUploadMessage(""); }, [selectedDataPlayer]);
