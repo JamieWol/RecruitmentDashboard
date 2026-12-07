@@ -261,7 +261,7 @@
 .vrd-scatter-point img{box-sizing:border-box;width:23px!important;height:23px!important;padding:2px;border-radius:50%;background:#fff;object-fit:contain}
 .vrd-scatter-point.is-selected{z-index:5;width:34px;height:34px;border:2.5px solid var(--vrd-accent);box-shadow:0 0 0 2px var(--vrd-page),0 1px 5px #0003}
 .vrd-scatter-point.is-selected img{width:28px!important;height:28px!important}
-.vrd-scatter-point-label{position:absolute;z-index:4;display:block;overflow:hidden;padding:1px 3px;border-radius:2px;background:color-mix(in srgb,var(--vrd-page) 88%,transparent);color:var(--vrd-ink);font-size:9px;line-height:12px;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+.vrd-scatter-point-label{position:absolute;z-index:4;display:block;overflow:visible;padding:2px 4px;border-radius:3px;background:color-mix(in srgb,var(--vrd-page) 96%,transparent);color:var(--vrd-ink);font-size:9px;line-height:14px;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px #0002}
 .vrd-scatter-x-ticks{display:flex;justify-content:space-between;margin:0 0 0 41px;color:var(--vrd-muted);font-size:9px}
 .vrd-scatter-x-title{color:var(--vrd-ink);font-size:10px;font-weight:700;text-align:right}
 .vrd-scatter-report-footer{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--vrd-line);color:var(--vrd-muted);font-size:9px;line-height:1.4}
