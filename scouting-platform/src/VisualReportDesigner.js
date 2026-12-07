@@ -398,15 +398,10 @@ function PlayerClubBadge({ player, size = 23 }) {
   return <ClubBadge club={club || dataPlayerName(player)} externalUrl={badgeUrl} size={size} onBadgeError={() => setFailed(true)} />;
 }
 
-function PlayerVisualAvatar({ player, size = 28, uploadedPlayerPhotos = {} }) {
+function PlayerVisualAvatar({ player, size = 28 }) {
   const name = dataPlayerName(player);
-  const photo = uploadedPlayerPhotos[name] || dataPlayerPhoto(player) || `https://syjsmvvsvvprxibqoizw.supabase.co/storage/v1/object/public/player-photos/player-photos/${playerPhotoPath(name)}.png`;
-  const [photoFailed, setPhotoFailed] = useState(false);
-  useEffect(() => setPhotoFailed(false), [photo]);
-  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-  return <span className="vrd-player-visual-avatar" style={{ width: size, height: size }} title={name}>
-    {!photoFailed ? <img className="vrd-player-visual-photo" src={photo} alt={name} crossOrigin="anonymous" onError={() => setPhotoFailed(true)}/> : <b className="vrd-player-visual-initials">{initials || "?"}</b>}
-    <span className="vrd-player-visual-badge"><PlayerClubBadge player={player} size={Math.max(10, Math.round(size * .48))}/></span>
+  return <span className="vrd-player-visual-avatar" style={{ width: size, height: size }} title={`${name} · ${dataPlayerClub(player) || "Team badge"}`}>
+    <PlayerClubBadge player={player} size={Math.max(12, size - 5)}/>
   </span>;
 }
 
