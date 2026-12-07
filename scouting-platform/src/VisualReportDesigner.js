@@ -353,9 +353,8 @@ function PlayerRankingBars({ rows, metric, selectedName, uploadedPlayerPhotos, p
   const chartMax = maxValue || 1;
   const topQuartile = Math.max(1, Math.ceil(values.length * .25));
   return <div className="vrd-player-ranking"><header><div><span>PLAYER RANKING</span><h2>{metric}</h2></div><small>{values.length} players · average {metricDisplay(average)}</small></header>
-    <div className="vrd-player-ranking-axis"><span>0</span><i style={{ left: `${average / chartMax * 100}%` }}><b>Average {metricDisplay(average)}</b></i><span>{metricDisplay(maxValue)}</span></div>
     <div className="vrd-player-ranking-rows">{values.map((item, index) => <div className={`vrd-player-ranking-row${index < topQuartile ? " is-top-quarter" : ""}${item.name === selectedName ? " is-selected" : ""}`} key={`${item.name}-${index}`}><b className="vrd-player-ranking-rank">{index + 1}</b><span className="vrd-player-ranking-name"><PlayerVisualAvatar player={item.row} size={24} uploadedPlayerPhotos={uploadedPlayerPhotos}/>{item.name}</span><div className="vrd-player-ranking-track"><i style={{ width: `${Math.max(2, item.value / chartMax * 100)}%`, background: index < topQuartile ? palette.accent : palette.line }}/><em style={{ left: `${average / chartMax * 100}%` }}/></div><b className="vrd-player-ranking-value">{metricScoreLabel(item.row, metric)}</b></div>)}</div>
-    <p className="vrd-player-ranking-note">The line marks the league average. The highlighted rows show the top quarter.</p>
+    <p className="vrd-player-ranking-note">The marker on each bar shows the league average. The highlighted rows show the top quarter.</p>
   </div>;
 }
 
