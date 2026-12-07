@@ -27,3 +27,9 @@ describe("Nordsjælland badge names", () => {
     expect(clubBadgePathFor(name)).toBe("logos/denmark/nordsjaelland.png");
   });
 });
+
+describe("Västerås SK badge names", () => {
+  test.each(["Västerås SK", "Vasteras SK", "Västerås", "Vasteras", "Västerås Sportklubb", "Vasteras SK FK"]) ("maps %s to the Västerås badge", (name) => {
+    expect(clubBadgePathFor(name)).toBe("logos/sweden/vasteras-sk.png");
+  });
+});
