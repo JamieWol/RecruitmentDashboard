@@ -149,6 +149,10 @@
 .vrd-scorecard tbody th>span{display:inline-flex;align-items:center;gap:6px;max-width:180px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
 .vrd-scorecard tbody td{min-width:48px;color:#13202d;font-weight:800}
 .vrd-scorecard tbody tr:last-child>*{border-bottom:0}
+.vrd-exporting .vrd-scorecard-scroll{width:100%;max-width:none;max-height:none!important;overflow:visible!important}
+.vrd-exporting .vrd-scorecard{width:max-content!important;min-width:100%}
+.vrd-exporting .vrd-scorecard th,.vrd-exporting .vrd-scorecard td{position:static!important}
+.vrd-exporting .vrd-scorecard thead th{position:static!important}
 @media(max-width:680px){.vrd-h2h>header{align-items:flex-start;flex-direction:column}.vrd-h2h-rows>section{grid-template-columns:minmax(85px,125px) minmax(140px,1fr);gap:7px}.vrd-h2h-scale{margin-left:92px;gap:4px;font-size:8px}.vrd-h2h-legend{gap:8px}.vrd-scorecard{font-size:9px}}
 @media(max-width:680px){.vrd-venn-wrap{min-height:0;aspect-ratio:800/500;margin-bottom:32px}.vrd-venn-region>div{width:145px;max-width:27vw;gap:3px 0}.vrd-venn-team-item,.vrd-player-venn-item{flex-basis:34px!important;width:34px!important}.vrd-venn-team-item img,.vrd-player-venn-avatar{width:19px;height:19px}.vrd-player-venn-item img,.vrd-player-venn-item>b{width:19px;height:19px}.vrd-venn-team-item small,.vrd-player-venn-item small{max-width:35px;font-size:7px}}
 .vrd-player-venn-face img{width:100%!important;height:100%!important;object-fit:cover!important}

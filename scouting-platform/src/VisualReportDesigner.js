@@ -657,15 +657,30 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const title = isTeam ? "Team Analysis Visual Designer" : isPlayerData ? "Scout Report Visual Designer" : "Scout Reports Visual Designer";
   const captureImage = async () => {
     if (!previewRef.current) return;
+    const preview = previewRef.current;
+    const originalStyle = preview.getAttribute("style");
     try {
-      previewRef.current.classList.add("vrd-exporting");
-      const dataUrl = await toPng(previewRef.current, { pixelRatio: 2, backgroundColor: palette.page });
+      preview.classList.add("vrd-exporting");
+      const scorecard = preview.querySelector(".vrd-scorecard");
+      if (scorecard) {
+        const padding = getComputedStyle(preview);
+        const horizontalPadding = parseFloat(padding.paddingLeft || 0) + parseFloat(padding.paddingRight || 0);
+        preview.style.width = `${Math.max(preview.clientWidth, scorecard.scrollWidth + horizontalPadding)}px`;
+        preview.style.height = "auto";
+        preview.style.minHeight = "0";
+        preview.style.overflow = "visible";
+      }
+      const dataUrl = await toPng(preview, { pixelRatio: 2, backgroundColor: palette.page, width: preview.scrollWidth, height: preview.scrollHeight });
       const link = document.createElement("a");
       const exportName = isPlayerData ? selectedDataPlayer : !isTeam ? playerName(filteredReports.find((report) => String(report.id || report.assignment_id) === String(selectedReportId)) || filteredReports[0] || reports[0] || {}) : heading;
       link.download = `${exportName.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "scoutpro-visual"}.png`;
       link.href = dataUrl; link.click(); setNotice("PNG downloaded.");
     } catch (error) { setNotice(`Could not create the PNG: ${error.message || "try again"}`); }
-    finally { previewRef.current?.classList.remove("vrd-exporting"); }
+    finally {
+      preview.classList.remove("vrd-exporting");
+      if (originalStyle === null) preview.removeAttribute("style");
+      else preview.setAttribute("style", originalStyle);
+    }
   };
   const printPreview = () => window.print();
   return <div className="vrd-overlay" role="dialog" aria-modal="true" aria-label={title}>
