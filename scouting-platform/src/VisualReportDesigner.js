@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { ClubBadge } from "./ClubBadge";
+import { clubBadgePathFor } from "./clubBadgePaths";
 import { supabase } from "./supabaseClient";
 import "./visualReportDesigner.css";
 
@@ -34,7 +35,16 @@ const reportValue = (report, ...keys) => {
 };
 const playerName = (report) => String(report?.player || report?.Name || report?.name || "Player").trim();
 const dataPlayerName = (player) => String(player?.["Player Name"] || player?.["Full Player Name"] || player?.["Display Name"] || player?.Player || player?.name || "Player").trim();
-const dataPlayerClub = (player) => String(player?.Team || player?.team || player?.Club || player?.club || player?.Squad || player?.squad || "").trim();
+const dataPlayerClub = (player) => {
+  if (!player) return "";
+  const excluded = /league|competition|opponent|opposition|previous|former|next|country|nationality/i;
+  const preferred = ["Team", "team", "Club", "club", "Squad", "squad", "Team Name", "team_name", "teamName", "Club Name", "club_name", "clubName", "Current Team", "current_team", "currentTeam"];
+  const firstValue = (keys) => keys.map((key) => player[key]).find((value) => value !== undefined && value !== null && String(value).trim() && String(value).trim() !== "—");
+  const known = firstValue(preferred);
+  if (known) return String(known).trim();
+  const dynamicKey = Object.keys(player).find((key) => !excluded.test(key) && /team|club|squad/i.test(key) && String(player[key] ?? "").trim() && String(player[key]).trim() !== "—");
+  return dynamicKey ? String(player[dynamicKey]).trim() : "";
+};
 const dataPlayerPhoto = (player) => ["Photo", "photo", "_photoUrl", "photoUrl", "photo_url", "playerPhoto", "player_photo", "profile_photo", "profilePhoto", "headshot", "headshot_url", "Image", "image", "Photo URL", "Photo Url", "Image URL", "image_url"]
   .map((key) => player?.[key]).find((value) => typeof value === "string" && value.trim()) || "";
 const playerPhotoPath = (name) => String(name || "").trim().split(/\s+/).filter(Boolean).map((part) => part.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase()).join("_");
@@ -349,6 +359,15 @@ function PlayerScorecard({ rows, metrics, selectedMetrics, palette, redThreshold
   })}</tr>)}</tbody></table></div></div>;
 }
 
+function PlayerClubBadge({ player, size = 23 }) {
+  const club = dataPlayerClub(player);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [club]);
+  const initials = dataPlayerName(player).split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  if (!club || !clubBadgePathFor(club) || failed) return <b className="vrd-player-badge-fallback" style={{ width: size, height: size }}>{initials}</b>;
+  return <ClubBadge club={club} size={size} onBadgeError={() => setFailed(true)} />;
+}
+
 function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette }) {
   const points = rows.map((row) => ({ row, name: dataPlayerName(row), x: numberValue(row[metricX]), y: numberValue(row[metricY]) })).filter((item) => item.x !== null && item.y !== null);
   if (points.length < 2) return <div className="vrd-empty">Choose two measures with numeric data to make the player scatter chart.</div>;
@@ -358,14 +377,13 @@ function PlayerDataScatter({ rows, metricX, metricY, selectedName, palette }) {
   const py = (value) => 340 - (maxY === minY ? .5 : (value - minY) / (maxY - minY)) * 270;
   return <div className="vrd-pizza-wrap vrd-player-scatter-wrap"><svg className="vrd-scatter" viewBox="0 0 800 420" role="img" aria-label={`${metricX} versus ${metricY} player scatter chart`}>
     <line x1="55" y1="340" x2="750" y2="340" stroke={palette.line}/><line x1="55" y1="45" x2="55" y2="340" stroke={palette.line}/>
-    {points.map((point, index) => { const selected = point.name === selectedName; const x = px(point.x); const y = py(point.y); const anchor = x > 650 ? "end" : "start"; const labelX = x > 650 ? x - 12 : x + 12; const labelY = Math.max(54, Math.min(331, y + (index % 3 === 1 ? 19 : index % 3 === 2 ? -17 : 4))); const imageSize = selected ? 22 : 17; const badgeSize = imageSize - 4; return <g key={`${point.name}-${index}`}><circle cx={x} cy={y} r={imageSize / 2 + 2} fill={selected ? palette.accent : palette.line} stroke={palette.page} strokeWidth="2"/><foreignObject x={x - imageSize / 2} y={y - imageSize / 2} width={imageSize} height={imageSize}><div xmlns="http://www.w3.org/1999/xhtml" className="vrd-player-scatter-badge"><ClubBadge club={dataPlayerClub(point.row)} size={badgeSize}/></div></foreignObject><title>{point.name}: {metricX} {metricDisplay(point.x)}, {metricY} {metricDisplay(point.y)}</title><text x={labelX} y={labelY} textAnchor={anchor} fill={palette.ink} stroke={palette.page} strokeWidth="3" paintOrder="stroke" fontSize={selected ? "11" : "9"} fontWeight={selected ? "700" : "500"}>{point.name}</text></g>; })}
+    {points.map((point, index) => { const selected = point.name === selectedName; const x = px(point.x); const y = py(point.y); const anchor = x > 650 ? "end" : "start"; const labelX = x > 650 ? x - 12 : x + 12; const labelY = Math.max(54, Math.min(331, y + (index % 3 === 1 ? 19 : index % 3 === 2 ? -17 : 4))); const imageSize = selected ? 22 : 17; const badgeSize = imageSize - 4; return <g key={`${point.name}-${index}`}><circle cx={x} cy={y} r={imageSize / 2 + 2} fill={selected ? palette.accent : palette.line} stroke={palette.page} strokeWidth="2"/><foreignObject x={x - imageSize / 2} y={y - imageSize / 2} width={imageSize} height={imageSize}><div xmlns="http://www.w3.org/1999/xhtml" className="vrd-player-scatter-badge"><PlayerClubBadge player={point.row} size={badgeSize}/></div></foreignObject><title>{point.name}: {metricX} {metricDisplay(point.x)}, {metricY} {metricDisplay(point.y)}</title><text x={labelX} y={labelY} textAnchor={anchor} fill={palette.ink} stroke={palette.page} strokeWidth="3" paintOrder="stroke" fontSize={selected ? "11" : "9"} fontWeight={selected ? "700" : "500"}>{point.name}</text></g>; })}
     <text x="400" y="390" textAnchor="middle" fill={palette.muted} fontSize="13">{metricX}</text><text transform="translate(15 195) rotate(-90)" textAnchor="middle" fill={palette.muted} fontSize="13">{metricY}</text>
   </svg></div>;
 }
 
 function PlayerVennAvatar({ player, selected }) {
-  const club = dataPlayerClub(player);
-  return <span className="vrd-player-venn-avatar">{club ? <ClubBadge club={club} size={23}/> : <b>{dataPlayerName(player).slice(0, 1).toUpperCase()}</b>}</span>;
+  return <span className="vrd-player-venn-avatar"><PlayerClubBadge player={player} size={23}/></span>;
 }
 
 function PlayerDataVenn({ rows, metrics, selectedMetrics, selectedName, threshold, palette, colors, highlightCenter, outlineSelected }) {

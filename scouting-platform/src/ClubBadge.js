@@ -2,7 +2,7 @@ import React from "react";
 import { supabase } from "./supabaseClient";
 import { clubBadgePathFor } from "./clubBadgePaths";
 
-export const ClubBadge = ({ club, externalUrl, size = 22 }) => {
+export const ClubBadge = ({ club, externalUrl, size = 22, onBadgeError }) => {
   const path = clubBadgePathFor(club);
   const storageUrl = path
     ? supabase.storage.from("Club Badges").getPublicUrl(path).data?.publicUrl
@@ -16,7 +16,10 @@ export const ClubBadge = ({ club, externalUrl, size = 22 }) => {
       aria-hidden="true"
       onError={(event) => {
         if (externalUrl && event.currentTarget.src !== externalUrl) event.currentTarget.src = externalUrl;
-        else event.currentTarget.style.display = "none";
+        else {
+          event.currentTarget.style.display = "none";
+          onBadgeError?.();
+        }
       }}
       style={{ width: size, height: size, objectFit: "contain", flex: "0 0 auto", verticalAlign: "middle" }}
     />
