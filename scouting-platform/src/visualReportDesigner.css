@@ -185,7 +185,7 @@
 .vrd-traffic-controls input[type=range]{width:100%;min-height:20px;padding:0;accent-color:#e7a832}
 .vrd-traffic-gradient{height:12px;border:1px solid #d2dae5;border-radius:999px}
 .vrd-traffic-controls>small{color:#64748b;font-size:10px}
-.vrd-player-bars{position:relative;left:50%;width:calc(100% + 64px);max-width:none;margin:22px 0;transform:translateX(-50%)}
+.vrd-player-bars{position:static;left:auto;width:100%;max-width:1500px;margin:22px auto;transform:none}
 .vrd-player-bars-content{grid-template-columns:minmax(0,1.85fr) minmax(190px,.78fr);gap:26px;width:100%}
 @media(max-width:680px){.vrd-player-bars{left:auto;width:100%;margin:22px auto;transform:none}}
 .vrd-venn-arc-label{font-size:10px;stroke-width:1.25px;letter-spacing:.2px}
