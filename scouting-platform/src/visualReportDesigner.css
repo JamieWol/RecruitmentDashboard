@@ -350,8 +350,11 @@
 .vrd-dossier-layout-actions{display:flex;justify-content:flex-end;margin:0 0 8px}
 .vrd-dossier-layout-actions button{padding:7px 11px;font-size:12px}
 .vrd-dossier-chart{min-width:0!important;will-change:left,top,width,height}
+.vrd-dossier-chart-heading .vrd-dossier-width-toggle{flex:none;padding:7px 8px;border:1px solid var(--vrd-line);background:var(--vrd-soft);color:var(--vrd-ink);font:600 11px Arial,sans-serif}
 .vrd-dossier-chart-body{overflow:hidden!important}
 .vrd-dossier-content-frame{transform-origin:top left!important;will-change:transform,left,top}
 .vrd-exporting .vrd-dossier-note-heading button,.vrd-exporting .vrd-dossier-note-card li>button,.vrd-exporting .vrd-dossier-layout-actions{display:none!important}
 .vrd-exporting .vrd-dossier-note-card li>input,.vrd-exporting .vrd-dossier-summary textarea{border-color:transparent!important;outline:0!important}
+.vrd-exporting .vrd-dossier-chart-heading .vrd-dossier-drag-handle,.vrd-exporting .vrd-dossier-chart-heading .vrd-dossier-width-toggle,.vrd-exporting .vrd-dossier-chart-heading .vrd-dossier-size-control,.vrd-exporting .vrd-dossier-chart-heading>button,.vrd-exporting .vrd-dossier-resize-handle{display:none!important}
+.vrd-exporting .vrd-dossier-chart-heading input{border-color:transparent!important;outline:0!important}
 @media(max-width:760px){.vrd-dossier-editorial{grid-template-columns:minmax(0,1fr)}.vrd-dossier-editorial>.vrd-dossier-summary{grid-column:auto}.vrd-dossier-layout-actions{justify-content:stretch}.vrd-dossier-layout-actions button{width:100%}}
