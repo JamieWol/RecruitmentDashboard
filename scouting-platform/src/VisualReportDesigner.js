@@ -900,7 +900,6 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     if (!previewRef.current) return;
     const preview = previewRef.current;
     const originalStyle = preview.getAttribute("style");
-    const boostedDossierFrames = [];
     try {
       setNotice("Preparing PDF…");
       preview.classList.add("vrd-exporting");
@@ -934,21 +933,6 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           preview.style.width = `${Math.ceil(Math.max(preview.scrollHeight, preview.clientHeight) * 16 / 9)}px`;
           await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         }
-      }
-      if (showDossier) {
-        // Give charts in smaller frames a modest PDF-only zoom so their labels
-        // stay readable. The saved frame dimensions and positions are untouched.
-        preview.querySelectorAll(".vrd-dossier-chart").forEach((card) => {
-          const viewport = card.querySelector(".vrd-dossier-chart-body");
-          const frame = card.querySelector(".vrd-dossier-content-frame");
-          const currentScale = Number(frame?.style.transform.match(/scale\(([-\d.]+)/)?.[1]);
-          if (!viewport || !frame || !currentScale || card.getBoundingClientRect().width >= preview.clientWidth * .7) return;
-          boostedDossierFrames.push({ frame, transform: frame.style.transform, left: frame.style.left, top: frame.style.top });
-          const scale = currentScale * 1.14;
-          frame.style.transform = `scale(${scale})`;
-          frame.style.left = `${(viewport.clientWidth - frame.scrollWidth * scale) / 2}px`;
-          frame.style.top = `${(viewport.clientHeight - frame.scrollHeight * scale) / 2}px`;
-        });
       }
       const landscape = layout === "Wide";
       // Dossiers export like a presentation slide (16:9), while other reports
@@ -1009,11 +993,6 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       if (originalStyle === null) preview.removeAttribute("style");
       else preview.setAttribute("style", originalStyle);
       if (dossierCanvasRef.current) dossierCanvasRef.current.style.height = "";
-      boostedDossierFrames.forEach(({ frame, transform, left, top }) => {
-        frame.style.transform = transform;
-        frame.style.left = left;
-        frame.style.top = top;
-      });
     }
   };
   return <div className="vrd-overlay" role="dialog" aria-modal="true" aria-label={title}>

@@ -358,4 +358,5 @@
 .vrd-exporting .vrd-dossier-chart-heading .vrd-dossier-drag-handle,.vrd-exporting .vrd-dossier-chart-heading .vrd-dossier-width-toggle,.vrd-exporting .vrd-dossier-chart-heading .vrd-dossier-size-control,.vrd-exporting .vrd-dossier-chart-heading>button,.vrd-exporting .vrd-dossier-resize-handle{display:none!important}
 .vrd-exporting .vrd-dossier-chart-heading input{border-color:transparent!important;outline:0!important}
 .vrd-page-preview.vrd-dossier-preview .vrd-dossier-banner-main{padding-left:calc(var(--vrd-content-gutter,48px) * .5)}
+.vrd-exporting.vrd-dossier-preview .vrd-dossier-content-frame{width:100%!important}
 @media(max-width:760px){.vrd-dossier-editorial{grid-template-columns:minmax(0,1fr)}.vrd-dossier-editorial>.vrd-dossier-summary{grid-column:auto}.vrd-dossier-layout-actions{justify-content:stretch}.vrd-dossier-layout-actions button{width:100%}}
