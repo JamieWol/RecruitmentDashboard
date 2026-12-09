@@ -934,9 +934,27 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         const layoutActions = preview.querySelector(".vrd-dossier-layout-actions");
         const canvas = dossierCanvasRef.current;
         const cards = Array.from(preview.querySelectorAll(".vrd-dossier-chart"));
-        [dossierRoot, banner, editorial, layoutActions, canvas, ...cards].filter(Boolean).forEach((element) => dossierStyleSnapshots.push([element, element.getAttribute("style")]));
+        const chartBodies = cards.map((card) => card.querySelector(".vrd-dossier-chart-body"));
+        const chartContents = cards.map((card) => card.querySelector(".vrd-dossier-content-frame"));
+        [dossierRoot, banner, editorial, layoutActions, canvas, ...cards, ...chartBodies, ...chartContents].filter(Boolean).forEach((element) => dossierStyleSnapshots.push([element, element.getAttribute("style")]));
         preview.classList.add("vrd-dossier-slide-export");
         dossierSlideClassAdded = true;
+
+        // Render each chart at its own design width before changing the page
+        // layout. The finished PDF places these images with contain sizing.
+        const chartImages = await Promise.all(chartContents.map(async (content) => {
+          if (!content) return null;
+          const naturalWidth = 900;
+          const naturalHeight = Math.max(360, content.scrollHeight || 600);
+          const dataUrl = await toPng(content, {
+            pixelRatio: 2,
+            width: naturalWidth,
+            height: naturalHeight,
+            cacheBust: true,
+            style: { position: "relative", left: "0px", top: "0px", width: `${naturalWidth}px`, height: `${naturalHeight}px`, transform: "none", transformOrigin: "top left", overflow: "visible" },
+          });
+          return { dataUrl, width: naturalWidth, height: naturalHeight };
+        }));
 
         const restoreDossierNodes = () => {
           dossierStyleSnapshots.forEach(([element, style]) => {
@@ -1050,8 +1068,25 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           content.style.top = `${Math.max(0, (body.clientHeight - contentHeight * scale) / 2)}px`;
         });
         await new Promise((resolve) => requestAnimationFrame(resolve));
+        const previewRect = preview.getBoundingClientRect();
+        const chartRects = chartBodies.map((body) => {
+          if (!body) return null;
+          const rect = body.getBoundingClientRect();
+          return { x: rect.left - previewRect.left, y: rect.top - previewRect.top, width: rect.width, height: rect.height };
+        });
+        chartBodies.forEach((body) => { if (body) body.style.visibility = "hidden"; });
         const png = await toPng(preview, { pixelRatio: 2, backgroundColor: palette.page, width: 1600, height: 900, cacheBust: true });
         pdf.addImage(png, "PNG", 0, 0, pageWidth, pageHeight, undefined, "FAST");
+        chartImages.forEach((chart, index) => {
+          const rect = chartRects[index];
+          if (!chart || !rect?.width || !rect?.height) return;
+          const containScale = Math.min(rect.width / chart.width, rect.height / chart.height);
+          const drawWidth = chart.width * containScale;
+          const drawHeight = chart.height * containScale;
+          const x = rect.x + (rect.width - drawWidth) / 2;
+          const y = rect.y + (rect.height - drawHeight) / 2;
+          pdf.addImage(chart.dataUrl, "PNG", x * pageWidth / 1600, y * pageHeight / 900, drawWidth * pageWidth / 1600, drawHeight * pageHeight / 900, undefined, "FAST");
+        });
         const dossierExportName = dossierName || selectedDataPlayer || "player-dossier";
         pdf.save(`${dossierExportName.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "player-dossier"}.pdf`);
         setNotice("Dossier PDF downloaded as one widescreen page with charts fitted proportionally.");
