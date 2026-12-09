@@ -902,6 +902,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     const originalStyle = preview.getAttribute("style");
     const dossierStyleSnapshots = [];
     let dossierSlideClassAdded = false;
+    let dossierChartExportHost = null;
     try {
       setNotice("Preparing PDF…");
       preview.classList.add("vrd-exporting");
@@ -917,10 +918,10 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       preview.style.overflow = "visible";
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const landscape = layout === "Wide";
-      // Dossiers export like a presentation slide (16:9), while other reports
+      // Dossiers export as one landscape document page, while other reports
       // continue to use the selected A4 page layout.
       const pdf = showDossier
-        ? new jsPDF({ orientation: "landscape", unit: "mm", format: [297, 167.0625] })
+        ? new jsPDF("landscape", "mm", "a4")
         : new jsPDF(landscape ? "landscape" : "portrait", "mm", "a4");
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
@@ -940,21 +941,30 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         preview.classList.add("vrd-dossier-slide-export");
         dossierSlideClassAdded = true;
 
-        // Render each chart at its own design width before changing the page
-        // layout. The finished PDF places these images with contain sizing.
-        const chartImages = await Promise.all(chartContents.map(async (content) => {
-          if (!content) return null;
-          const naturalWidth = 900;
-          const naturalHeight = Math.max(360, content.scrollHeight || 600);
-          const dataUrl = await toPng(content, {
-            pixelRatio: 2,
-            width: naturalWidth,
-            height: naturalHeight,
-            cacheBust: true,
-            style: { position: "relative", left: "0px", top: "0px", width: `${naturalWidth}px`, height: `${naturalHeight}px`, transform: "none", transformOrigin: "top left", overflow: "visible" },
-          });
-          return { dataUrl, width: naturalWidth, height: naturalHeight };
+        // Render charts from isolated copies at their design width. This avoids
+        // html-to-image dropping the editor's transformed, absolutely positioned
+        // chart layer during a full-page capture.
+        dossierChartExportHost = document.createElement("div");
+        dossierChartExportHost.className = "vrd-page-preview vrd-layout-wide vrd-dossier-preview vrd-export-chart-source";
+        Object.assign(dossierChartExportHost.style, { position: "fixed", left: "-10000px", top: "0", width: "900px", height: "auto", minHeight: "0", maxWidth: "none", padding: "0", overflow: "visible", zIndex: "-1" });
+        ["--vrd-page", "--vrd-ink", "--vrd-muted", "--vrd-accent", "--vrd-banner-ink", "--vrd-soft", "--vrd-line"].forEach((name) => dossierChartExportHost.style.setProperty(name, getComputedStyle(preview).getPropertyValue(name)));
+        document.body.appendChild(dossierChartExportHost);
+        const chartImages = await Promise.all(chartBodies.map(async (sourceBody) => {
+          if (!sourceBody) return null;
+          const clone = sourceBody.cloneNode(true);
+          const content = clone.querySelector(".vrd-dossier-content-frame");
+          Object.assign(clone.style, { position: "relative", inset: "auto", display: "block", width: "900px", height: "auto", minHeight: "0", maxHeight: "none", overflow: "visible", visibility: "visible", transform: "none", margin: "0" });
+          if (content) Object.assign(content.style, { position: "relative", inset: "auto", display: "block", left: "0", top: "0", width: "900px", height: "auto", minHeight: "0", maxHeight: "none", overflow: "visible", visibility: "visible", transform: "none", transformOrigin: "top left" });
+          dossierChartExportHost.appendChild(clone);
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          const naturalHeight = Math.max(360, clone.scrollHeight || content?.scrollHeight || 600);
+          clone.style.height = `${naturalHeight}px`;
+          const dataUrl = await toPng(clone, { pixelRatio: 2, width: 900, height: naturalHeight, cacheBust: true, backgroundColor: palette.page, style: { position: "relative", left: "0px", top: "0px", width: "900px", height: `${naturalHeight}px`, overflow: "visible", transform: "none" } });
+          clone.remove();
+          return { dataUrl, width: 900, height: naturalHeight };
         }));
+        dossierChartExportHost.remove();
+        dossierChartExportHost = null;
 
         const restoreDossierNodes = () => {
           dossierStyleSnapshots.forEach(([element, style]) => {
@@ -968,9 +978,9 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           restoreDossierNodes();
           // Render in a fixed 16:9 workspace. Charts remain proportional
           // thumbnails and the page is composed from the actual dossier items.
-          const slideWidth = 1600;
-          const slideHeight = 900;
-          const pagePad = 34;
+          const slideWidth = 1400;
+          const slideHeight = 990;
+          const pagePad = 28;
           const bannerHeight = 238;
           const editorialHeight = 128;
           const chartTop = bannerHeight + editorialHeight + 30;
@@ -1027,7 +1037,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             card.style.left = "auto";
             card.style.top = "auto";
             card.style.width = "auto";
-            card.style.height = "auto";
+            card.style.height = `${chartHeight / rows}px`;
             card.style.minWidth = "0";
             card.style.minHeight = "0";
             card.style.padding = "10px";
@@ -1075,7 +1085,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           return { x: rect.left - previewRect.left, y: rect.top - previewRect.top, width: rect.width, height: rect.height };
         });
         chartBodies.forEach((body) => { if (body) body.style.visibility = "hidden"; });
-        const png = await toPng(preview, { pixelRatio: 2, backgroundColor: palette.page, width: 1600, height: 900, cacheBust: true });
+        const png = await toPng(preview, { pixelRatio: 2, backgroundColor: palette.page, width: 1400, height: 990, cacheBust: true });
         pdf.addImage(png, "PNG", 0, 0, pageWidth, pageHeight, undefined, "FAST");
         chartImages.forEach((chart, index) => {
           const rect = chartRects[index];
@@ -1085,11 +1095,11 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           const drawHeight = chart.height * containScale;
           const x = rect.x + (rect.width - drawWidth) / 2;
           const y = rect.y + (rect.height - drawHeight) / 2;
-          pdf.addImage(chart.dataUrl, "PNG", x * pageWidth / 1600, y * pageHeight / 900, drawWidth * pageWidth / 1600, drawHeight * pageHeight / 900, undefined, "FAST");
+          pdf.addImage(chart.dataUrl, "PNG", x * pageWidth / 1400, y * pageHeight / 990, drawWidth * pageWidth / 1400, drawHeight * pageHeight / 990, undefined, "FAST");
         });
         const dossierExportName = dossierName || selectedDataPlayer || "player-dossier";
         pdf.save(`${dossierExportName.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "player-dossier"}.pdf`);
-        setNotice("Dossier PDF downloaded as one widescreen page with charts fitted proportionally.");
+        setNotice("Dossier PDF downloaded as one landscape page with charts fitted proportionally.");
         return;
       }
       const width = Math.max(preview.scrollWidth, preview.clientWidth);
@@ -1121,6 +1131,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       setNotice(`Could not create the PDF: ${error?.message || "Please try again."}`);
     } finally {
       preview.classList.remove("vrd-exporting");
+      dossierChartExportHost?.remove();
+      dossierChartExportHost = null;
       if (dossierSlideClassAdded) preview.classList.remove("vrd-dossier-slide-export");
       dossierStyleSnapshots.forEach(([element, style]) => {
         if (style === null) element.removeAttribute("style");
