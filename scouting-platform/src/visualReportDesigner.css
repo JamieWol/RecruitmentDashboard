@@ -358,5 +358,55 @@
 .vrd-exporting .vrd-dossier-chart-heading .vrd-dossier-drag-handle,.vrd-exporting .vrd-dossier-chart-heading .vrd-dossier-width-toggle,.vrd-exporting .vrd-dossier-chart-heading .vrd-dossier-size-control,.vrd-exporting .vrd-dossier-chart-heading>button,.vrd-exporting .vrd-dossier-resize-handle{display:none!important}
 .vrd-exporting .vrd-dossier-chart-heading input{border-color:transparent!important;outline:0!important}
 .vrd-page-preview.vrd-dossier-preview .vrd-dossier-banner-main{padding-left:calc(var(--vrd-content-gutter,48px) * .5)}
-.vrd-exporting.vrd-dossier-preview .vrd-dossier-content-frame{width:100%!important}
+.vrd-dossier-slide-export .vrd-dossier-banner{display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;height:238px!important;min-height:0!important}
+.vrd-dossier-slide-export .vrd-dossier-banner-main{height:176px!important;min-height:0!important;align-items:center!important;padding:12px 36px!important;gap:16px!important}
+.vrd-dossier-slide-export .vrd-dossier-photo{width:76px!important;height:76px!important}
+.vrd-dossier-slide-export .vrd-dossier-banner h1{font-size:34px!important;margin:3px 0!important}
+.vrd-dossier-slide-export .vrd-dossier-details{gap:5px 12px!important;margin-top:5px!important}
+.vrd-dossier-slide-export .vrd-dossier-details>span{font-size:10px!important}
+.vrd-dossier-slide-export .vrd-dossier-details b{font-size:8px!important}
+.vrd-dossier-slide-export .vrd-dossier-pitch-map{width:104px!important;margin-left:6px!important}
+.vrd-dossier-slide-export .vrd-dossier-pitch-map svg{max-height:100px!important}
+.vrd-dossier-slide-export .vrd-dossier-scout-rating{margin-top:6px!important;padding-top:5px!important}
+.vrd-dossier-slide-export .vrd-dossier-rating-row{gap:8px!important;min-height:24px!important}
+.vrd-dossier-slide-export .vrd-dossier-stars button{font-size:17px!important}
+.vrd-dossier-slide-export .vrd-dossier-rating-row input{min-height:20px!important;font-size:10px!important}
+.vrd-dossier-slide-export .vrd-dossier-stats{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px!important;padding:0 36px 8px!important}
+.vrd-dossier-slide-export .vrd-dossier-stats>label{padding-top:5px!important}
+.vrd-dossier-slide-export .vrd-dossier-stats>label span{font-size:10px!important}
+.vrd-dossier-slide-export .vrd-dossier-stats>label input{font-size:19px!important}
+.vrd-dossier-slide-export .vrd-dossier-editorial{height:128px!important;grid-template-columns:1fr 1fr 1.25fr!important;gap:10px!important;overflow:hidden!important}
+.vrd-dossier-slide-export .vrd-dossier-editorial>.vrd-dossier-summary{grid-column:auto!important}
+.vrd-dossier-slide-export .vrd-dossier-note-card{padding:8px!important}
+.vrd-dossier-slide-export .vrd-dossier-note-heading{margin-bottom:3px!important}
+.vrd-dossier-slide-export .vrd-dossier-note-heading h2,.vrd-dossier-slide-export .vrd-dossier-summary label{font-size:13px!important}
+.vrd-dossier-slide-export .vrd-dossier-note-heading button{display:none!important}
+.vrd-dossier-slide-export .vrd-dossier-note-card ul{gap:1px!important}
+.vrd-dossier-slide-export .vrd-dossier-note-card li>input{font-size:10px!important;padding:2px 0!important}
+.vrd-dossier-slide-export .vrd-dossier-summary textarea{min-height:88px!important;height:88px!important;padding:7px!important;font-size:10px!important}
+.vrd-dossier-slide-export .vrd-dossier-charts{display:grid!important;align-content:stretch!important;justify-items:stretch!important}
+.vrd-dossier-slide-export .vrd-dossier-chart{display:grid!important;min-width:0!important;min-height:0!important;padding:9px!important;border-radius:6px!important;touch-action:auto!important}
+.vrd-dossier-slide-export .vrd-dossier-chart-heading{height:39px!important;margin:0 0 5px!important;gap:4px!important}
+.vrd-dossier-slide-export .vrd-dossier-chart-heading input{font-size:15px!important}
+.vrd-dossier-slide-export .vrd-dossier-chart-body{width:100%!important;height:100%!important;min-height:0!important;overflow:hidden!important}
+.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-content-frame{width:900px!important;min-height:0!important}
+.vrd-dossier-slide-export .vrd-dossier-banner-main{padding:28px 48px;gap:24px}
+.vrd-dossier-slide-export .vrd-dossier-photo{width:142px;height:142px}
+.vrd-dossier-slide-export .vrd-dossier-banner h1{font-size:48px}
+.vrd-dossier-slide-export .vrd-dossier-team-line{font-size:18px}
+.vrd-dossier-slide-export .vrd-dossier-details{gap:10px 20px}
+.vrd-dossier-slide-export .vrd-dossier-details>span{font-size:14px}
+.vrd-dossier-slide-export .vrd-dossier-details b{font-size:11px}
+.vrd-dossier-slide-export .vrd-dossier-pitch-map{width:200px}
+.vrd-dossier-slide-export .vrd-dossier-pitch-map svg{max-height:190px}
+.vrd-dossier-slide-export .vrd-dossier-stats{gap:18px;padding-bottom:20px}
+.vrd-dossier-slide-export .vrd-dossier-stats>label span{font-size:14px}
+.vrd-dossier-slide-export .vrd-dossier-stats>label input{font-size:25px}
+.vrd-dossier-slide-export .vrd-dossier-note-card h2{font-size:25px}
+.vrd-dossier-slide-export .vrd-dossier-note-card li>input{font-size:17px}
+.vrd-dossier-slide-export .vrd-dossier-summary textarea{min-height:160px;font-size:17px}
+.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-chart-heading{height:56px;margin-bottom:14px}
+.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-chart-heading input{font:700 28px Arial,sans-serif!important}
+.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-chart-body{height:calc(100% - 70px)}
+.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-content-frame{width:100%!important}
 @media(max-width:760px){.vrd-dossier-editorial{grid-template-columns:minmax(0,1fr)}.vrd-dossier-editorial>.vrd-dossier-summary{grid-column:auto}.vrd-dossier-layout-actions{justify-content:stretch}.vrd-dossier-layout-actions button{width:100%}}

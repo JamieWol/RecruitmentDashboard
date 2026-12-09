@@ -900,6 +900,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     if (!previewRef.current) return;
     const preview = previewRef.current;
     const originalStyle = preview.getAttribute("style");
+    const dossierStyleSnapshots = [];
+    let dossierSlideClassAdded = false;
     try {
       setNotice("Preparing PDF…");
       preview.classList.add("vrd-exporting");
@@ -913,27 +915,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       preview.style.height = "auto";
       preview.style.minHeight = "0";
       preview.style.overflow = "visible";
-      // Allow positioned dossier cards and charts to contribute their full extent to export.
-      if (showDossier && dossierCanvasRef.current) {
-        const canvas = dossierCanvasRef.current;
-        const maxBottom = Math.max(720, ...dossierItems.map((item) => (item.y || 0) + (item.height || 460) + 28));
-        canvas.style.height = `${maxBottom}px`;
-      }
-      if (showDossier) {
-        // The live editor may be using a portrait-width preview. Expand its
-        // export canvas to a 16:9 slide before capturing, keeping chart frame
-        // positions proportional so the PDF is wide instead of a tall page
-        // squeezed into a slide.
-        preview.style.maxWidth = "none";
-        preview.style.width = `${Math.ceil(Math.max(preview.scrollHeight, preview.clientHeight) * 16 / 9)}px`;
-      }
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      if (showDossier) {
-        for (let pass = 0; pass < 2; pass += 1) {
-          preview.style.width = `${Math.ceil(Math.max(preview.scrollHeight, preview.clientHeight) * 16 / 9)}px`;
-          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-        }
-      }
       const landscape = layout === "Wide";
       // Dossiers export like a presentation slide (16:9), while other reports
       // continue to use the selected A4 page layout.
@@ -946,19 +928,127 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       const printableWidth = pageWidth - margin * 2;
       const printableHeight = pageHeight - margin * 2;
       if (showDossier) {
-        const width = Math.max(preview.scrollWidth, preview.clientWidth);
-        const height = Math.max(preview.scrollHeight, preview.clientHeight);
-        const png = await toPng(preview, { pixelRatio: 2, backgroundColor: palette.page, width, height, cacheBust: true });
-        const image = new Image();
-        image.src = png;
-        await image.decode();
-        const scale = Math.min(printableWidth / image.width, printableHeight / image.height);
-        const renderedWidth = image.width * scale;
-        const renderedHeight = image.height * scale;
-        pdf.addImage(png, "PNG", margin + (printableWidth - renderedWidth) / 2, margin + (printableHeight - renderedHeight) / 2, renderedWidth, renderedHeight, undefined, "FAST");
+        const dossierRoot = preview.querySelector(".vrd-player-dossier");
+        const banner = preview.querySelector(".vrd-dossier-banner");
+        const editorial = preview.querySelector(".vrd-dossier-editorial");
+        const layoutActions = preview.querySelector(".vrd-dossier-layout-actions");
+        const canvas = dossierCanvasRef.current;
+        const cards = Array.from(preview.querySelectorAll(".vrd-dossier-chart"));
+        [dossierRoot, banner, editorial, layoutActions, canvas, ...cards].filter(Boolean).forEach((element) => dossierStyleSnapshots.push([element, element.getAttribute("style")]));
+        preview.classList.add("vrd-dossier-slide-export");
+        dossierSlideClassAdded = true;
+
+        const restoreDossierNodes = () => {
+          dossierStyleSnapshots.forEach(([element, style]) => {
+            if (style === null) element.removeAttribute("style");
+            else element.setAttribute("style", style);
+          });
+          if (originalStyle === null) preview.removeAttribute("style");
+          else preview.setAttribute("style", originalStyle);
+        };
+        const prepareSlide = () => {
+          restoreDossierNodes();
+          // Render in a fixed 16:9 workspace. Charts remain proportional
+          // thumbnails and the page is composed from the actual dossier items.
+          const slideWidth = 1600;
+          const slideHeight = 900;
+          const pagePad = 34;
+          const bannerHeight = 238;
+          const editorialHeight = 128;
+          const chartTop = bannerHeight + editorialHeight + 30;
+          const chartHeight = slideHeight - chartTop - pagePad;
+          const canvasWidth = slideWidth - pagePad * 2;
+          preview.style.width = `${slideWidth}px`;
+          preview.style.maxWidth = "none";
+          preview.style.height = `${slideHeight}px`;
+          preview.style.minHeight = `${slideHeight}px`;
+          preview.style.padding = "0";
+          preview.style.overflow = "hidden";
+          preview.style.boxShadow = "none";
+          preview.style.boxSizing = "border-box";
+          if (dossierRoot) {
+            dossierRoot.style.display = "grid";
+            dossierRoot.style.width = "100%";
+            dossierRoot.style.height = "100%";
+            dossierRoot.style.gridTemplateColumns = "minmax(0, 1fr)";
+            dossierRoot.style.gridTemplateRows = `${bannerHeight}px ${editorialHeight}px minmax(0, 1fr)`;
+            dossierRoot.style.gap = "12px";
+            dossierRoot.style.overflow = "hidden";
+          }
+          if (banner) {
+            banner.style.margin = "0";
+            banner.style.height = `${bannerHeight}px`;
+            banner.style.minHeight = "0";
+            banner.style.overflow = "hidden";
+          }
+          if (editorial) {
+            editorial.style.height = `${editorialHeight}px`;
+            editorial.style.minHeight = "0";
+            editorial.style.overflow = "hidden";
+          }
+          if (layoutActions) layoutActions.style.display = "none";
+          if (canvas) {
+            const columns = Math.max(1, Math.min(3, cards.length));
+            const rows = Math.max(1, Math.ceil(cards.length / columns));
+            canvas.style.display = "grid";
+            canvas.style.position = "relative";
+            canvas.style.width = `${canvasWidth}px`;
+            canvas.style.height = `${chartHeight}px`;
+            canvas.style.minHeight = `${chartHeight}px`;
+            canvas.style.margin = `0 ${pagePad}px`;
+            canvas.style.overflow = "hidden";
+            canvas.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+            canvas.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+            canvas.style.gap = "12px";
+          }
+          cards.forEach((card, index) => {
+            const columns = Math.max(1, Math.min(3, cards.length));
+            const rows = Math.max(1, Math.ceil(cards.length / columns));
+            card.style.display = "block";
+            card.style.position = "relative";
+            card.style.left = "auto";
+            card.style.top = "auto";
+            card.style.width = "auto";
+            card.style.height = "auto";
+            card.style.minWidth = "0";
+            card.style.minHeight = "0";
+            card.style.padding = "10px";
+            card.style.overflow = "hidden";
+            card.style.gridColumn = "auto";
+            card.style.gridRow = "auto";
+            card.style.gridTemplateRows = "44px minmax(0, 1fr)";
+            card.style.gridRowEnd = rows > 1 && index === cards.length - 1 && cards.length === 3 ? "span 1" : "auto";
+            const body = card.querySelector(".vrd-dossier-chart-body");
+            const content = card.querySelector(".vrd-dossier-content-frame");
+            if (body && content) {
+              body.style.height = "100%";
+              body.style.maxHeight = "none";
+              content.style.width = "900px";
+              content.style.transformOrigin = "top left";
+            }
+          });
+        };
+        prepareSlide();
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        // Recalculate each inner chart's fit after the export grid has settled.
+        // A uniform scale keeps circles, axes, labels, and pitch proportions intact.
+        cards.forEach((card) => {
+          const body = card.querySelector(".vrd-dossier-chart-body");
+          const content = card.querySelector(".vrd-dossier-content-frame");
+          if (!body || !content) return;
+          const contentWidth = Math.max(1, content.scrollWidth || 900);
+          const contentHeight = Math.max(1, content.scrollHeight || 400);
+          const scale = Math.min(body.clientWidth / contentWidth, body.clientHeight / contentHeight);
+          content.style.transform = `scale(${scale})`;
+          content.style.left = `${Math.max(0, (body.clientWidth - contentWidth * scale) / 2)}px`;
+          content.style.top = `${Math.max(0, (body.clientHeight - contentHeight * scale) / 2)}px`;
+        });
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        const png = await toPng(preview, { pixelRatio: 2, backgroundColor: palette.page, width: 1600, height: 900, cacheBust: true });
+        pdf.addImage(png, "PNG", 0, 0, pageWidth, pageHeight, undefined, "FAST");
         const dossierExportName = dossierName || selectedDataPlayer || "player-dossier";
         pdf.save(`${dossierExportName.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "player-dossier"}.pdf`);
-        setNotice("Dossier PDF downloaded as a single page, preserving your layout.");
+        setNotice("Dossier PDF downloaded as one widescreen page with charts fitted proportionally.");
         return;
       }
       const width = Math.max(preview.scrollWidth, preview.clientWidth);
@@ -990,6 +1080,11 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       setNotice(`Could not create the PDF: ${error?.message || "Please try again."}`);
     } finally {
       preview.classList.remove("vrd-exporting");
+      if (dossierSlideClassAdded) preview.classList.remove("vrd-dossier-slide-export");
+      dossierStyleSnapshots.forEach(([element, style]) => {
+        if (style === null) element.removeAttribute("style");
+        else element.setAttribute("style", style);
+      });
       if (originalStyle === null) preview.removeAttribute("style");
       else preview.setAttribute("style", originalStyle);
       if (dossierCanvasRef.current) dossierCanvasRef.current.style.height = "";
