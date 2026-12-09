@@ -191,6 +191,22 @@
 .vrd-exporting .vrd-dossier-chart-heading{cursor:default!important}
 .vrd-exporting .vrd-dossier-chart-heading input{border:0!important;outline:0!important}
 .vrd-exporting .vrd-dossier-chart-body{overflow:hidden!important}
+.vrd-dossier-chart{resize:none!important}
+.vrd-dossier-pitch-map{width:184px!important;margin-left:8px!important}
+.vrd-dossier-pitch-map svg{max-height:176px!important}
+.vrd-dossier-stats{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px!important}
+.vrd-dossier-stats>label{display:grid;min-width:0;gap:3px;padding-top:9px;border-top:1px solid #ffffff65}
+.vrd-dossier-stats>label input{box-sizing:border-box;width:100%;min-width:0;padding:2px 0;border:0;outline:0;background:transparent;color:inherit;font:inherit}
+.vrd-dossier-stats>label input:first-child{font-size:10px;font-weight:700;opacity:.8}
+.vrd-dossier-stats>label input:last-child{font-size:20px;font-weight:700;line-height:1.1}
+.vrd-dossier-resize-handle{z-index:12!important;display:block!important;touch-action:none!important;pointer-events:auto!important}
+.vrd-dossier-resize-handle.se{right:1px!important;bottom:1px!important;width:20px!important;height:20px!important}
+.vrd-dossier-chart-heading h2{flex:1 1 auto;min-width:0;overflow:hidden}
+.vrd-dossier-chart-heading h2 input{min-width:0;white-space:nowrap;text-overflow:clip}
+.vrd-dossier-chart-body .vrd-scatter-report{min-height:0!important;grid-template-rows:auto auto minmax(170px,1fr) auto auto auto!important}
+.vrd-dossier-chart-body .vrd-scatter-plot-shell,.vrd-dossier-chart-body .vrd-scatter-plot{min-height:170px!important}
+.vrd-dossier-chart-body .vrd-scatter-plot-shell{margin-top:8px!important}
+@media(max-width:760px){.vrd-dossier-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}.vrd-dossier-pitch-map{width:112px!important;margin:0 0 0 auto!important}.vrd-dossier-pitch-map svg{max-height:110px!important}}
 .vrd-player-scatter-wrap{margin-top:0}
 /* Give transparent club marks a clean backing on every preview theme. */
 .vrd-page-preview .vrd-rank-name img,.vrd-page-preview .vrd-pizza-heading>img,.vrd-page-preview .vrd-club-line img,.vrd-page-preview .vrd-venn-region>div>span img{box-sizing:border-box;padding:3px;border:1px solid #dce3ed;border-radius:50%;background:#fff;object-fit:contain}.vrd-page-preview .vrd-player-visual-avatar>.vrd-player-visual-photo{padding:0;border:0;object-fit:cover}
