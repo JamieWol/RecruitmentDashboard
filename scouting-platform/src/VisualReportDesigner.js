@@ -935,7 +935,21 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         const layoutActions = preview.querySelector(".vrd-dossier-layout-actions");
         const canvas = dossierCanvasRef.current;
         const cards = Array.from(preview.querySelectorAll(".vrd-dossier-chart"));
-        const sourceCanvasWidth = Math.max(1, canvas?.clientWidth || 900);
+        // Read the layout from the live editor before changing any export
+        // styles. The card rectangles are the source of truth: item.x is
+        // stored as a percentage and can drift from the rendered layout after
+        // a resize or a viewport change.
+        const sourceCanvasRect = canvas?.getBoundingClientRect();
+        const sourceCardRects = cards.map((card) => {
+          const rect = card.getBoundingClientRect();
+          return sourceCanvasRect ? {
+            left: rect.left - sourceCanvasRect.left,
+            top: rect.top - sourceCanvasRect.top,
+            width: rect.width,
+            height: rect.height,
+          } : null;
+        });
+        const sourceCanvasWidth = Math.max(1, sourceCanvasRect?.width || canvas?.clientWidth || 900);
         const sourceCanvasHeight = Math.max(720, dossierCanvasHeight, canvas?.scrollHeight || 0);
         const chartBodies = cards.map((card) => card.querySelector(".vrd-dossier-chart-body"));
         const chartContents = cards.map((card) => card.querySelector(".vrd-dossier-content-frame"));
@@ -1029,11 +1043,12 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             canvas.style.overflow = "hidden";
           }
           cards.forEach((card, index) => {
+            const rect = sourceCardRects[index];
             const item = dossierItems[index] || {};
-            const left = (Number(item.x) || 0) * sourceCanvasWidth / 100;
-            const top = Number(item.y) || 0;
-            const width = (Number(item.width) || 100) * sourceCanvasWidth / 100;
-            const height = Number(item.height) || 460;
+            const left = rect?.left ?? (Number(item.x) || 0) * sourceCanvasWidth / 100;
+            const top = rect?.top ?? (Number(item.y) || 0);
+            const width = rect?.width ?? (Number(item.width) || 100) * sourceCanvasWidth / 100;
+            const height = rect?.height ?? (Number(item.height) || 460);
             card.style.display = "grid";
             card.style.position = "absolute";
             card.style.left = `${left * chartScale}px`;
