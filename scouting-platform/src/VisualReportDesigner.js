@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { toPng } from "html-to-image";
+import jsPDF from "jspdf";
 import { ClubBadge } from "./ClubBadge";
 import { clubBadgePathFor } from "./clubBadgePaths";
 import { supabase } from "./supabaseClient";
@@ -802,7 +803,71 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       else preview.setAttribute("style", originalStyle);
     }
   };
-  const printPreview = () => window.print();
+  const printPreview = async () => {
+    if (!previewRef.current) return;
+    const preview = previewRef.current;
+    const originalStyle = preview.getAttribute("style");
+    try {
+      setNotice("Preparing PDF…");
+      preview.classList.add("vrd-exporting");
+      await Promise.all(Array.from(preview.querySelectorAll("img")).map((image) => image.decode?.().catch(() => {}) || Promise.resolve()));
+      const scorecard = preview.querySelector(".vrd-scorecard");
+      if (scorecard) {
+        const computed = getComputedStyle(preview);
+        const horizontalPadding = parseFloat(computed.paddingLeft || 0) + parseFloat(computed.paddingRight || 0);
+        preview.style.width = `${Math.max(preview.clientWidth, scorecard.scrollWidth + horizontalPadding)}px`;
+      }
+      preview.style.height = "auto";
+      preview.style.minHeight = "0";
+      preview.style.overflow = "visible";
+      // Allow positioned dossier cards and charts to contribute their full extent to export.
+      if (showDossier && dossierCanvasRef.current) {
+        const canvas = dossierCanvasRef.current;
+        const maxBottom = Math.max(720, ...dossierItems.map((item) => (item.y || 0) + (item.height || 460) + 28));
+        canvas.style.height = `${maxBottom}px`;
+      }
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const width = Math.max(preview.scrollWidth, preview.clientWidth);
+      const height = Math.max(preview.scrollHeight, preview.clientHeight);
+      const png = await toPng(preview, { pixelRatio: 2, backgroundColor: palette.page, width, height, cacheBust: true });
+      const image = new Image();
+      image.src = png;
+      await image.decode();
+      const landscape = layout === "Wide";
+      const pdf = new jsPDF(landscape ? "landscape" : "portrait", "mm", "a4");
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 7;
+      const printableWidth = pageWidth - margin * 2;
+      const printableHeight = pageHeight - margin * 2;
+      const sourceSliceHeight = Math.max(1, Math.floor(printableHeight * image.width / printableWidth));
+      let sourceY = 0;
+      let pageIndex = 0;
+      while (sourceY < image.height) {
+        const sliceHeight = Math.min(sourceSliceHeight, image.height - sourceY);
+        const slice = document.createElement("canvas");
+        slice.width = image.width;
+        slice.height = sliceHeight;
+        slice.getContext("2d").drawImage(image, 0, sourceY, image.width, sliceHeight, 0, 0, image.width, sliceHeight);
+        const renderedHeight = sliceHeight * printableWidth / image.width;
+        if (pageIndex > 0) pdf.addPage(landscape ? "a4" : "a4", landscape ? "landscape" : "portrait");
+        const top = margin + Math.max(0, (printableHeight - renderedHeight) / 2);
+        pdf.addImage(slice.toDataURL("image/png"), "PNG", margin, top, printableWidth, renderedHeight, undefined, "FAST");
+        sourceY += sliceHeight;
+        pageIndex += 1;
+      }
+      const exportName = showDossier ? dossierName : isPlayerData ? selectedDataPlayer : !isTeam ? playerName(filteredReports.find((report) => String(report.id || report.assignment_id) === String(selectedReportId)) || filteredReports[0] || reports[0] || {}) : heading;
+      pdf.save(`${exportName.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "scoutpro-report"}.pdf`);
+      setNotice("PDF downloaded.");
+    } catch (error) {
+      setNotice(`Could not create the PDF: ${error?.message || "Please try again."}`);
+    } finally {
+      preview.classList.remove("vrd-exporting");
+      if (originalStyle === null) preview.removeAttribute("style");
+      else preview.setAttribute("style", originalStyle);
+      if (dossierCanvasRef.current) dossierCanvasRef.current.style.height = "";
+    }
+  };
   return <div className="vrd-overlay" role="dialog" aria-modal="true" aria-label={title}>
     <header className="vrd-topbar"><button type="button" className="vrd-back" onClick={onClose}>← Back</button><div><strong>{title}</strong><small>{isTeam ? `${rows.length} teams · ${metrics.length} measures` : isPlayerData ? `${rows.length} players · uploaded player metrics` : `${reports.length} published reports`}</small></div><div className="vrd-top-actions">{isPlayerData && <button type="button" onClick={() => setShowDossier((value) => !value)}>{showDossier ? "Back to chart builder" : `Dossier (${dossierItems.length})`}</button>}<button type="button" onClick={printPreview}>Print / Save PDF</button><button type="button" className="vrd-export" onClick={captureImage}>Download PNG</button></div></header>
     <div className="vrd-workspace">

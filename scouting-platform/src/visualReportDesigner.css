@@ -186,6 +186,11 @@
 .vrd-player-photo-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .vrd-player-photo-status{position:absolute;top:66px;right:0;width:max-content;max-width:180px;color:var(--vrd-muted);font-size:9px;text-align:right}
 .vrd-exporting .vrd-player-photo-upload,.vrd-exporting .vrd-player-photo-status{display:none!important}
+.vrd-exporting .vrd-dossier-resize-handle,.vrd-exporting .vrd-dossier-drag-handle,.vrd-exporting .vrd-dossier-size-control,.vrd-exporting .vrd-dossier-chart-heading>button{display:none!important}
+.vrd-exporting .vrd-dossier-chart{cursor:default!important;box-shadow:none!important;break-inside:avoid}
+.vrd-exporting .vrd-dossier-chart-heading{cursor:default!important}
+.vrd-exporting .vrd-dossier-chart-heading input{border:0!important;outline:0!important}
+.vrd-exporting .vrd-dossier-chart-body{overflow:hidden!important}
 .vrd-player-scatter-wrap{margin-top:0}
 /* Give transparent club marks a clean backing on every preview theme. */
 .vrd-page-preview .vrd-rank-name img,.vrd-page-preview .vrd-pizza-heading>img,.vrd-page-preview .vrd-club-line img,.vrd-page-preview .vrd-venn-region>div>span img{box-sizing:border-box;padding:3px;border:1px solid #dce3ed;border-radius:50%;background:#fff;object-fit:contain}.vrd-page-preview .vrd-player-visual-avatar>.vrd-player-visual-photo{padding:0;border:0;object-fit:cover}
