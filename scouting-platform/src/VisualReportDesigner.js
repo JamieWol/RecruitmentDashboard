@@ -881,19 +881,29 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           pdf.addImage(data, "PNG", x + (maxWidth - width) / 2, y, width, height, undefined, "FAST");
           return height;
         };
+        const chartCards = Array.from(preview.querySelectorAll(".vrd-dossier-chart"));
         const banner = preview.querySelector(".vrd-dossier-banner");
         const summary = preview.querySelector(".vrd-dossier-summary");
         let y = margin;
-        if (banner) y += addContained(await captureElement(banner), margin, y, printableWidth, printableHeight * .55) + 5;
-        if (summary) addContained(await captureElement(summary), margin, y, printableWidth, Math.max(24, pageHeight - margin - y));
-        const chartCards = Array.from(preview.querySelectorAll(".vrd-dossier-chart"));
-        for (const card of chartCards) {
-          pdf.addPage(landscape ? "a4" : "a4", landscape ? "landscape" : "portrait");
-          addContained(await captureElement(card), margin, margin, printableWidth, printableHeight);
+        if (banner) y += addContained(await captureElement(banner), margin, y, printableWidth, printableHeight * .3) + 3;
+        if (summary) y += addContained(await captureElement(summary), margin, y, printableWidth, printableHeight * .09) + 4;
+        if (chartCards.length) {
+          const columns = chartCards.length === 1 ? 1 : chartCards.length <= 4 ? 2 : chartCards.length <= 6 ? 3 : 4;
+          const rows = Math.ceil(chartCards.length / columns);
+          const gap = 3;
+          const cellWidth = (printableWidth - gap * (columns - 1)) / columns;
+          const cellHeight = (pageHeight - margin - y - gap * (rows - 1)) / rows;
+          for (let index = 0; index < chartCards.length; index += 1) {
+            const column = index % columns;
+            const row = Math.floor(index / columns);
+            const cellX = margin + column * (cellWidth + gap);
+            const cellY = y + row * (cellHeight + gap);
+            addContained(await captureElement(chartCards[index]), cellX, cellY, cellWidth, cellHeight);
+          }
         }
         const dossierExportName = dossierName || selectedDataPlayer || "player-dossier";
         pdf.save(`${dossierExportName.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "player-dossier"}.pdf`);
-        setNotice("PDF downloaded with each dossier chart kept together.");
+        setNotice("Dossier PDF downloaded as a single page.");
         return;
       }
       const width = Math.max(preview.scrollWidth, preview.clientWidth);
