@@ -920,7 +920,21 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         const maxBottom = Math.max(720, ...dossierItems.map((item) => (item.y || 0) + (item.height || 460) + 28));
         canvas.style.height = `${maxBottom}px`;
       }
+      if (showDossier) {
+        // The live editor may be using a portrait-width preview. Expand its
+        // export canvas to a 16:9 slide before capturing, keeping chart frame
+        // positions proportional so the PDF is wide instead of a tall page
+        // squeezed into a slide.
+        preview.style.maxWidth = "none";
+        preview.style.width = `${Math.ceil(Math.max(preview.scrollHeight, preview.clientHeight) * 16 / 9)}px`;
+      }
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (showDossier) {
+        for (let pass = 0; pass < 2; pass += 1) {
+          preview.style.width = `${Math.ceil(Math.max(preview.scrollHeight, preview.clientHeight) * 16 / 9)}px`;
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        }
+      }
       if (showDossier) {
         // Give charts in smaller frames a modest PDF-only zoom so their labels
         // stay readable. The saved frame dimensions and positions are untouched.
