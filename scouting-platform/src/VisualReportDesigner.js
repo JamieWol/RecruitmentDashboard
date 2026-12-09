@@ -584,14 +584,18 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [selectedReportId, setSelectedReportId] = useState(saved.selectedReportId || String(reports[0]?.id || reports[0]?.assignment_id || ""));
   const [secondReportId, setSecondReportId] = useState(saved.secondReportId || String(reports[1]?.id || reports[1]?.assignment_id || ""));
   const [notice, setNotice] = useState("");
+  const [dossierItems, setDossierItems] = useState(saved.dossierItems || []);
+  const [dossierPlayer, setDossierPlayer] = useState(saved.dossierPlayer || "");
+  const [dossierSummary, setDossierSummary] = useState(saved.dossierSummary || "");
+  const [showDossier, setShowDossier] = useState(Boolean(saved.showDossier));
   const handleDataPlayerChange = (nextPlayer) => {
     const previousFooter = String(footer || "").trim();
     setSelectedDataPlayer(nextPlayer);
     if (previousFooter && /analysis$/i.test(previousFooter) && !/scoutpro/i.test(previousFooter)) setFooter(`${nextPlayer} Analysis`);
   };
   useEffect(() => {
-    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, headToHeadPlayers, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId })); } catch {}
-  }, [persistKey, activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, headToHeadPlayers, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId]);
+    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, headToHeadPlayers, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, dossierSummary, showDossier })); } catch {}
+  }, [persistKey, activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, headToHeadPlayers, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, dossierSummary, showDossier]);
   const palette = { ...PALETTES[theme], accent };
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -637,6 +641,30 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   }, [isPlayerData, visual, pizzaMetricOptions, metricX, metricY, metricZ]);
   const selectedPlayerRow = rows.find((row) => dataPlayerName(row) === selectedDataPlayer) || {};
   const selectedPlayerPhoto = uploadedPlayerPhotos[selectedDataPlayer] || dataPlayerPhoto(selectedPlayerRow) || `https://syjsmvvsvvprxibqoizw.supabase.co/storage/v1/object/public/player-photos/player-photos/${playerPhotoPath(selectedDataPlayer)}.png`;
+  const dossierRow = rows.find((row) => dataPlayerName(row) === dossierPlayer) || selectedPlayerRow;
+  const currentChartTitle = visual === "scatter" ? scatterTitle : visual === "venn" ? `${metricY} vs ${metricX} vs ${metricZ}` : visual === "player-ranking" ? metricX : ({ pizza: "Player Pizza Chart", radar: "Player Radar Chart", "metric-bars": "Player Metric Bars", "head-to-head": "Player Head to Head", scorecard: "Player Scorecard" }[visual] || "Player Chart");
+  const addCurrentChartToDossier = () => {
+    if (dossierPlayer && dossierPlayer !== selectedDataPlayer && dossierItems.length) {
+      setNotice(`This dossier is for ${dossierPlayer}. Start a new dossier to add charts for another player.`);
+      return;
+    }
+    const item = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, visual, player: selectedDataPlayer, title: currentChartTitle, metricX, metricY, metricZ, pizzaMetrics: [...pizzaMetrics], headToHeadPlayers: [...headToHeadPlayers], threshold, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, vennColors: { ...vennColors }, highlightVennCenter, outlineSelectedPlayer, footer };
+    setDossierItems((current) => [...current, item]);
+    setDossierPlayer(selectedDataPlayer);
+    setNotice(`${currentChartTitle} added to the dossier.`);
+  };
+  const startNewDossier = () => { setDossierItems([]); setDossierPlayer(selectedDataPlayer); setDossierSummary(""); setShowDossier(true); setNotice(`Started a dossier for ${selectedDataPlayer}.`); };
+  const renderPlayerChart = (config) => {
+    const props = { rows, metrics, selectedName: config.player, uploadedPlayerPhotos, palette };
+    if (config.visual === "pizza") return <PlayerDataPizza {...props} selectedMetrics={config.pizzaMetrics} pizzaColor={config.pizzaColor} averageColor={config.averageColor} showAverage={config.showAverage} caption={config.pizzaCaption} />;
+    if (config.visual === "radar") return <PlayerDataRadar {...props} selectedMetrics={config.pizzaMetrics} showAverage={config.showAverage} averageColor={config.averageColor === "#253b70" ? palette.muted : config.averageColor} />;
+    if (config.visual === "metric-bars") return <PlayerDataBars {...props} selectedMetrics={config.pizzaMetrics} redThreshold={config.redThreshold} amberThreshold={config.amberThreshold} />;
+    if (config.visual === "head-to-head") return <PlayerHeadToHead {...props} selectedMetrics={config.pizzaMetrics} selectedPlayers={config.headToHeadPlayers} />;
+    if (config.visual === "scorecard") return <PlayerScorecard rows={rows} metrics={metrics} selectedMetrics={config.pizzaMetrics} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} redThreshold={config.redThreshold} amberThreshold={config.amberThreshold} />;
+    if (config.visual === "venn") return <PlayerDataVenn {...props} selectedMetrics={[config.metricX, config.metricY, config.metricZ]} threshold={config.threshold} colors={config.vennColors} highlightCenter={config.highlightVennCenter} outlineSelected={config.outlineSelectedPlayer} />;
+    if (config.visual === "player-ranking") return <PlayerRankingBars {...props} metric={config.metricX} />;
+    return <PlayerDataScatter {...props} metricX={config.metricX} metricY={config.metricY} showFindingBoxes={config.showFindingBoxes} chartTitle={config.title} footer={config.footer} />;
+  };
   useEffect(() => { setPhotoUnavailable(false); setPhotoUploadMessage(""); }, [selectedDataPlayer]);
   const uploadSelectedPlayerPhoto = async (event) => {
     const file = event.target.files?.[0];
@@ -699,13 +727,14 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   };
   const printPreview = () => window.print();
   return <div className="vrd-overlay" role="dialog" aria-modal="true" aria-label={title}>
-    <header className="vrd-topbar"><button type="button" className="vrd-back" onClick={onClose}>← Back</button><div><strong>{title}</strong><small>{isTeam ? `${rows.length} teams · ${metrics.length} measures` : isPlayerData ? `${rows.length} players · uploaded player metrics` : `${reports.length} published reports`}</small></div><div className="vrd-top-actions"><button type="button" onClick={printPreview}>Print / Save PDF</button><button type="button" className="vrd-export" onClick={captureImage}>Download PNG</button></div></header>
+    <header className="vrd-topbar"><button type="button" className="vrd-back" onClick={onClose}>← Back</button><div><strong>{title}</strong><small>{isTeam ? `${rows.length} teams · ${metrics.length} measures` : isPlayerData ? `${rows.length} players · uploaded player metrics` : `${reports.length} published reports`}</small></div><div className="vrd-top-actions">{isPlayerData && <button type="button" onClick={() => setShowDossier((value) => !value)}>{showDossier ? "Back to chart builder" : `Dossier (${dossierItems.length})`}</button>}<button type="button" onClick={printPreview}>Print / Save PDF</button><button type="button" className="vrd-export" onClick={captureImage}>Download PNG</button></div></header>
     <div className="vrd-workspace">
       <nav className="vrd-rail" aria-label="Designer panels">{["Data", "Style"].map((panel) => <button type="button" key={panel} className={activePanel === panel ? "active" : ""} onClick={() => setActivePanel(panel)}><span>{panel === "Data" ? "▦" : "◉"}</span>{panel}</button>)}</nav>
       <aside className="vrd-sidebar">
         <h2>{activePanel}</h2>
         {activePanel === "Data" ? <>
           <div className="vrd-visual-gallery"><strong>Choose a visual</strong><div>{visualOptions.map(([value, label]) => <button type="button" key={value} className={visual === value ? "active" : ""} aria-pressed={visual === value} onClick={() => setVisual(value)}><i>{visualSymbols[value] || "▧"}</i><b>{label}</b><small>{visualDescriptions[value] || "Explore this data visually."}</small></button>)}</div></div>
+          {isPlayerData && <div className="vrd-dossier-actions"><strong>Build a player dossier</strong><p>Add this configured chart, then choose another chart type and add it too.</p><button type="button" onClick={addCurrentChartToDossier}>Add current chart to dossier</button><button type="button" className="secondary" onClick={startNewDossier}>New dossier for {selectedDataPlayer || "player"}</button></div>}
           {isTeam ? <>
             <label><span>Find a team</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search teams" /></label>
             <label><span>{visual === "pizza" ? "Team for pizza chart" : "Highlight team"}</span><select value={highlightedTeam} onChange={(event) => setHighlightedTeam(event.target.value)}><option value="">{visual === "pizza" ? "Select team" : "None"}</option>{filteredRows.map((row, index) => <option key={`${row[teamKey]}-${index}`} value={row[teamKey]}>{row[teamKey]}</option>)}</select></label>
@@ -753,8 +782,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       </aside>
       <section className="vrd-stage">
         <div className="vrd-stage-heading"><span>LIVE PREVIEW</span><small>{isTeam ? `${filteredRows.length} teams in view` : isPlayerData ? `${rows.length} uploaded players` : `${filteredReports.length} reports in view`}</small></div>
-        <article className={`vrd-page-preview vrd-layout-${PAGE_LAYOUTS[layout]} vrd-background-${backgroundStyle.toLowerCase().replace(/\s+/g, "-")}${visual === "scatter" && isPlayerData ? " vrd-scatter-page" : ""}${isPlayerData ? " vrd-has-player-photo" : ""}`} ref={previewRef} style={{ "--vrd-page": palette.page, "--vrd-ink": palette.ink, "--vrd-muted": palette.muted, "--vrd-accent": palette.accent, "--vrd-banner-ink": readableTextFor(palette.accent), "--vrd-soft": palette.soft, "--vrd-line": palette.line }}>
-          {isPlayerData && <div className="vrd-player-photo-slot" aria-label={`${selectedDataPlayer} photo`}>
+        <article className={`vrd-page-preview vrd-layout-${PAGE_LAYOUTS[layout]} vrd-background-${backgroundStyle.toLowerCase().replace(/\s+/g, "-")}${visual === "scatter" && isPlayerData && !showDossier ? " vrd-scatter-page" : ""}${isPlayerData && !showDossier ? " vrd-has-player-photo" : ""}${showDossier && isPlayerData ? " vrd-dossier-preview" : ""}`} ref={previewRef} style={{ "--vrd-page": palette.page, "--vrd-ink": palette.ink, "--vrd-muted": palette.muted, "--vrd-accent": palette.accent, "--vrd-banner-ink": readableTextFor(palette.accent), "--vrd-soft": palette.soft, "--vrd-line": palette.line }}>
+          {isPlayerData && !showDossier && <div className="vrd-player-photo-slot" aria-label={`${selectedDataPlayer} photo`}>
             {!photoUnavailable && selectedPlayerPhoto && <img src={selectedPlayerPhoto} alt={`${selectedDataPlayer}`} crossOrigin="anonymous" onError={() => setPhotoUnavailable(true)} />}
             {photoUnavailable && <span className="vrd-player-photo-placeholder" aria-hidden="true">{selectedDataPlayer.slice(0, 1).toUpperCase()}</span>}
             <label className="vrd-player-photo-upload" title={photoUnavailable ? "Add player photo" : "Replace player photo"} aria-label={photoUnavailable ? "Add player photo" : "Replace player photo"}>
@@ -762,9 +791,13 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             </label>
             {photoUploadMessage && <span className="vrd-player-photo-status">{photoUploadMessage}</span>}
           </div>}
-          <div className="vrd-page-heading"><div className="vrd-page-heading-copy"><div className="vrd-page-kicker">{isTeam ? "TEAM ANALYSIS" : isPlayerData ? "PLAYER SCOUT REPORT" : "SCOUT REPORTS"}</div><h1>{heading || (isPlayerData ? selectedDataPlayer : isTeam ? "Team Analysis" : "Scout Report")}</h1>{subheading && <p className="vrd-subheading">{subheading}</p>}</div></div>
+          {showDossier && isPlayerData ? <div className="vrd-player-dossier">
+            <header className="vrd-dossier-banner"><PlayerVisualAvatar player={dossierRow} size={62} uploadedPlayerPhotos={uploadedPlayerPhotos}/><div><span>PLAYER DOSSIER</span><h1>{dossierPlayer || selectedDataPlayer}</h1><small>{dataPlayerClub(dossierRow) || "Player report"}</small></div></header>
+            <section className="vrd-dossier-summary"><label htmlFor="vrd-dossier-summary">Summary</label><textarea id="vrd-dossier-summary" value={dossierSummary} onChange={(event) => setDossierSummary(event.target.value)} placeholder="Add a summary of this player’s strengths, development areas, and overall view." /></section>
+            <div className="vrd-dossier-charts">{dossierItems.length ? dossierItems.map((item, index) => <section className="vrd-dossier-chart" key={item.id}><div className="vrd-dossier-chart-heading"><h2><input aria-label={`Chart ${index + 1} title`} value={item.title} onChange={(event) => setDossierItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, title: event.target.value } : entry))} /></h2><button type="button" aria-label={`Remove ${item.title} from dossier`} onClick={() => setDossierItems((current) => current.filter((entry) => entry.id !== item.id))}>Remove</button></div>{renderPlayerChart(item)}</section>) : <div className="vrd-empty">Choose a chart in the Data panel and select “Add current chart to dossier”.</div>}</div>
+          </div> : <><div className="vrd-page-heading"><div className="vrd-page-heading-copy"><div className="vrd-page-kicker">{isTeam ? "TEAM ANALYSIS" : isPlayerData ? "PLAYER SCOUT REPORT" : "SCOUT REPORTS"}</div><h1>{heading || (isPlayerData ? selectedDataPlayer : isTeam ? "Team Analysis" : "Scout Report")}</h1>{subheading && <p className="vrd-subheading">{subheading}</p>}</div></div>
           {isTeam ? <TeamGraphic type={visual} rows={filteredRows} teamKey={teamKey} metricX={metricX} metricY={metricY} metricZ={metricZ} threshold={threshold} highlighted={highlightedTeam} highlightedMiddleTeam={highlightedMiddleTeam} vennColors={vennColors} highlightVennCenter={highlightVennCenter} pizzaMetrics={pizzaMetrics} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} pizzaCaption={pizzaCaption} palette={palette} labels={labels} metrics={metrics} /> : isPlayerData ? visual === "pizza" ? <PlayerDataPizza rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} caption={pizzaCaption} palette={palette} /> : visual === "radar" ? <PlayerDataRadar rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} showAverage={showAverage} averageColor={averageColor === "#253b70" ? palette.muted : averageColor} /> : visual === "metric-bars" ? <PlayerDataBars rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} redThreshold={redThreshold} amberThreshold={amberThreshold} /> : visual === "head-to-head" ? <PlayerHeadToHead rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedPlayers={headToHeadPlayers} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} /> : visual === "scorecard" ? <PlayerScorecard rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} redThreshold={redThreshold} amberThreshold={amberThreshold} /> : visual === "venn" ? <PlayerDataVenn rows={rows} metrics={metrics} selectedMetrics={[metricX, metricY, metricZ]} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} threshold={threshold} palette={palette} colors={vennColors} highlightCenter={highlightVennCenter} outlineSelected={outlineSelectedPlayer} /> : visual === "player-ranking" ? <PlayerRankingBars rows={rows} metric={metricX} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} /> : <PlayerDataScatter rows={rows} metricX={metricX} metricY={metricY} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} showFindingBoxes={showFindingBoxes} chartTitle={scatterTitle} footer={footer} /> : <ScoutGraphic type={visual} reports={filteredReports} selectedId={selectedReportId} secondId={secondReportId} palette={palette} />}
-          <footer>{footer}<span>Created with ScoutPro</span></footer>
+          <footer>{footer}<span>Created with ScoutPro</span></footer></>}
         </article>
       </section>
     </div>
