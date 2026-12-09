@@ -1021,7 +1021,13 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             const body = card.querySelector(".vrd-dossier-chart-body");
             const content = card.querySelector(".vrd-dossier-content-frame");
             if (body && content) {
-              body.style.height = "100%";
+              body.style.position = "absolute";
+              body.style.top = "54px";
+              body.style.right = "10px";
+              body.style.bottom = "10px";
+              body.style.left = "10px";
+              body.style.width = "auto";
+              body.style.height = "auto";
               body.style.maxHeight = "none";
               content.style.width = "900px";
               content.style.transformOrigin = "top left";
