@@ -921,10 +921,14 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       }
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const landscape = layout === "Wide";
-      const pdf = new jsPDF(landscape ? "landscape" : "portrait", "mm", "a4");
+      // Dossiers export like a presentation slide (16:9), while other reports
+      // continue to use the selected A4 page layout.
+      const pdf = showDossier
+        ? new jsPDF({ orientation: "landscape", unit: "mm", format: [297, 167.0625] })
+        : new jsPDF(landscape ? "landscape" : "portrait", "mm", "a4");
       const pageWidth = pdf.internal.pageSize.getWidth();
       const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 7;
+      const margin = showDossier ? 0 : 7;
       const printableWidth = pageWidth - margin * 2;
       const printableHeight = pageHeight - margin * 2;
       if (showDossier) {
