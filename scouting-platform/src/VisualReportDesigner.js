@@ -935,6 +935,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         const layoutActions = preview.querySelector(".vrd-dossier-layout-actions");
         const canvas = dossierCanvasRef.current;
         const cards = Array.from(preview.querySelectorAll(".vrd-dossier-chart"));
+        const sourceCanvasWidth = Math.max(1, canvas?.clientWidth || 900);
+        const sourceCanvasHeight = Math.max(720, dossierCanvasHeight, canvas?.scrollHeight || 0);
         const chartBodies = cards.map((card) => card.querySelector(".vrd-dossier-chart-body"));
         const chartContents = cards.map((card) => card.querySelector(".vrd-dossier-content-frame"));
         [dossierRoot, banner, editorial, layoutActions, canvas, ...cards, ...chartBodies, ...chartContents].filter(Boolean).forEach((element) => dossierStyleSnapshots.push([element, element.getAttribute("style")]));
@@ -976,8 +978,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         };
         const prepareSlide = () => {
           restoreDossierNodes();
-          // Render in a fixed 16:9 workspace. Charts remain proportional
-          // thumbnails and the page is composed from the actual dossier items.
+          // Keep the app's freeform chart layout and apply one uniform scale
+          // to its positions and frames so the PDF matches the editor.
           const slideWidth = 1400;
           const slideHeight = 990;
           const pagePad = 28;
@@ -986,6 +988,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           const chartTop = bannerHeight + editorialHeight + 30;
           const chartHeight = slideHeight - chartTop - pagePad;
           const canvasWidth = slideWidth - pagePad * 2;
+          const chartScale = Math.min(canvasWidth / sourceCanvasWidth, chartHeight / sourceCanvasHeight);
           preview.style.width = `${slideWidth}px`;
           preview.style.maxWidth = "none";
           preview.style.height = `${slideHeight}px`;
@@ -994,6 +997,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           preview.style.overflow = "hidden";
           preview.style.boxShadow = "none";
           preview.style.boxSizing = "border-box";
+          preview.style.setProperty("--vrd-dossier-export-scale", String(chartScale));
           if (dossierRoot) {
             dossierRoot.style.display = "grid";
             dossierRoot.style.width = "100%";
@@ -1016,44 +1020,39 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           }
           if (layoutActions) layoutActions.style.display = "none";
           if (canvas) {
-            const columns = Math.max(1, Math.min(3, cards.length));
-            const rows = Math.max(1, Math.ceil(cards.length / columns));
-            canvas.style.display = "grid";
+            canvas.style.display = "block";
             canvas.style.position = "relative";
             canvas.style.width = `${canvasWidth}px`;
-            canvas.style.height = `${chartHeight}px`;
-            canvas.style.minHeight = `${chartHeight}px`;
+            canvas.style.height = `${sourceCanvasHeight * chartScale}px`;
+            canvas.style.minHeight = `${sourceCanvasHeight * chartScale}px`;
             canvas.style.margin = `0 ${pagePad}px`;
             canvas.style.overflow = "hidden";
-            canvas.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
-            canvas.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
-            canvas.style.gap = "12px";
           }
           cards.forEach((card, index) => {
-            const columns = Math.max(1, Math.min(3, cards.length));
-            const rows = Math.max(1, Math.ceil(cards.length / columns));
-            card.style.display = "block";
-            card.style.position = "relative";
-            card.style.left = "auto";
-            card.style.top = "auto";
-            card.style.width = "auto";
-            card.style.height = `${chartHeight / rows}px`;
+            const item = dossierItems[index] || {};
+            const left = (Number(item.x) || 0) * sourceCanvasWidth / 100;
+            const top = Number(item.y) || 0;
+            const width = (Number(item.width) || 100) * sourceCanvasWidth / 100;
+            const height = Number(item.height) || 460;
+            card.style.display = "grid";
+            card.style.position = "absolute";
+            card.style.left = `${left * chartScale}px`;
+            card.style.top = `${top * chartScale}px`;
+            card.style.width = `${width * chartScale}px`;
+            card.style.height = `${height * chartScale}px`;
             card.style.minWidth = "0";
             card.style.minHeight = "0";
-            card.style.padding = "10px";
+            card.style.padding = `${10 * chartScale}px`;
             card.style.overflow = "hidden";
-            card.style.gridColumn = "auto";
-            card.style.gridRow = "auto";
-            card.style.gridTemplateRows = "44px minmax(0, 1fr)";
-            card.style.gridRowEnd = rows > 1 && index === cards.length - 1 && cards.length === 3 ? "span 1" : "auto";
+            card.style.gridTemplateRows = `minmax(0, ${44 * chartScale}px) minmax(0, 1fr)`;
             const body = card.querySelector(".vrd-dossier-chart-body");
             const content = card.querySelector(".vrd-dossier-content-frame");
             if (body && content) {
               body.style.position = "absolute";
-              body.style.top = "54px";
-              body.style.right = "10px";
-              body.style.bottom = "10px";
-              body.style.left = "10px";
+              body.style.top = `${54 * chartScale}px`;
+              body.style.right = `${10 * chartScale}px`;
+              body.style.bottom = `${10 * chartScale}px`;
+              body.style.left = `${10 * chartScale}px`;
               body.style.width = "auto";
               body.style.height = "auto";
               body.style.maxHeight = "none";

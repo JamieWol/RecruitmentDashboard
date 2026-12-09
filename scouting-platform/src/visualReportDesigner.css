@@ -384,11 +384,11 @@
 .vrd-dossier-slide-export .vrd-dossier-note-card ul{gap:1px!important}
 .vrd-dossier-slide-export .vrd-dossier-note-card li>input{font-size:10px!important;padding:2px 0!important}
 .vrd-dossier-slide-export .vrd-dossier-summary textarea{min-height:88px!important;height:88px!important;padding:7px!important;font-size:10px!important}
-.vrd-dossier-slide-export .vrd-dossier-charts{display:grid!important;align-content:stretch!important;justify-items:stretch!important}
-.vrd-dossier-slide-export .vrd-dossier-chart{display:grid!important;min-width:0!important;min-height:0!important;padding:9px!important;border-radius:6px!important;touch-action:auto!important}
-.vrd-dossier-slide-export .vrd-dossier-chart-heading{height:39px!important;margin:0 0 5px!important;gap:4px!important}
-.vrd-dossier-slide-export .vrd-dossier-chart-heading input{font-size:15px!important}
-.vrd-dossier-slide-export .vrd-dossier-chart-body{position:absolute!important;top:54px!important;right:10px!important;bottom:10px!important;left:10px!important;width:auto!important;height:auto!important;min-height:0!important;overflow:hidden!important}
+.vrd-dossier-slide-export .vrd-dossier-charts{display:block!important;align-content:initial!important;justify-items:initial!important}
+.vrd-dossier-slide-export .vrd-dossier-chart{display:grid!important;min-width:0!important;min-height:0!important;padding:calc(9px * var(--vrd-dossier-export-scale,1))!important;border-radius:calc(6px * var(--vrd-dossier-export-scale,1))!important;touch-action:auto!important}
+.vrd-dossier-slide-export .vrd-dossier-chart-heading{height:calc(39px * var(--vrd-dossier-export-scale,1))!important;margin:0 0 calc(5px * var(--vrd-dossier-export-scale,1))!important;gap:calc(4px * var(--vrd-dossier-export-scale,1))!important}
+.vrd-dossier-slide-export .vrd-dossier-chart-heading input{font-size:calc(15px * var(--vrd-dossier-export-scale,1))!important}
+.vrd-dossier-slide-export .vrd-dossier-chart-body{position:absolute!important;top:calc(54px * var(--vrd-dossier-export-scale,1))!important;right:calc(10px * var(--vrd-dossier-export-scale,1))!important;bottom:calc(10px * var(--vrd-dossier-export-scale,1))!important;left:calc(10px * var(--vrd-dossier-export-scale,1))!important;width:auto!important;height:auto!important;min-height:0!important;overflow:hidden!important}
 .vrd-exporting.vrd-dossier-slide-export .vrd-dossier-content-frame{width:900px!important;min-height:0!important}
 .vrd-dossier-slide-export .vrd-dossier-banner-main{padding:28px 48px;gap:24px}
 .vrd-dossier-slide-export .vrd-dossier-photo{width:142px;height:142px}
