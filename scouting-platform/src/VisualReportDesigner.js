@@ -606,7 +606,10 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [vennColors, setVennColors] = useState(saved.vennColors || { a: "#68aa5d", b: "#df82aa", c: "#6ab5a1", center: "#e93697" });
   const [highlightVennCenter, setHighlightVennCenter] = useState(Boolean(saved.highlightVennCenter));
   const [outlineSelectedPlayer, setOutlineSelectedPlayer] = useState(Boolean(saved.outlineSelectedPlayer));
-  const [heading, setHeading] = useState(saved.heading || defaultTitle);
+  const savedHeadingFollowsPlayer = saved.heading && (saved.heading === saved.selectedDataPlayer || saved.heading === saved.defaultTitleContext);
+  const defaultPlayerChanged = Boolean(defaultPlayer && saved.defaultPlayerContext && defaultPlayer !== saved.defaultPlayerContext);
+  const initialHeading = mode === "player-data" && defaultPlayerChanged && savedHeadingFollowsPlayer ? defaultTitle : saved.heading || defaultTitle;
+  const [heading, setHeading] = useState(initialHeading);
   const [subheading, setSubheading] = useState(saved.subheading || "");
   const [scatterTitle, setScatterTitle] = useState(() => {
     const savedX = saved.metricX || metrics[0] || "";
@@ -626,7 +629,11 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [threshold, setThreshold] = useState(saved.threshold || "Top 50%");
   const [highlightedTeam, setHighlightedTeam] = useState(saved.highlightedTeam || selectedTeam);
   const [highlightedMiddleTeam, setHighlightedMiddleTeam] = useState(saved.highlightedMiddleTeam || "");
-  const [selectedDataPlayer, setSelectedDataPlayer] = useState(defaultPlayer || saved.selectedDataPlayer || dataPlayerName(rows[0] || {}));
+  const initialSavedPlayerMatchesSource = !defaultPlayer || !saved.defaultPlayerContext || saved.defaultPlayerContext === defaultPlayer;
+  const initialDataPlayer = initialSavedPlayerMatchesSource && rows.some((row) => dataPlayerName(row) === saved.selectedDataPlayer)
+    ? saved.selectedDataPlayer
+    : defaultPlayer || dataPlayerName(rows[0] || {});
+  const [selectedDataPlayer, setSelectedDataPlayer] = useState(initialDataPlayer);
   const [headToHeadPlayers, setHeadToHeadPlayers] = useState(saved.headToHeadPlayers || []);
   const [uploadedPlayerPhotos, setUploadedPlayerPhotos] = useState({});
   const [photoUploadBusy, setPhotoUploadBusy] = useState(false);
@@ -657,16 +664,26 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const handleDataPlayerChange = (nextPlayer) => {
     const previousFooter = String(footer || "").trim();
     setSelectedDataPlayer(nextPlayer);
+    setHeading(nextPlayer);
     if (previousFooter && /analysis$/i.test(previousFooter) && !/scoutpro/i.test(previousFooter)) setFooter(`${nextPlayer} Analysis`);
   };
   useEffect(() => {
-    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, headToHeadPlayers, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier })); } catch {}
-  }, [persistKey, activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, headToHeadPlayers, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier]);
+    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, defaultTitleContext: defaultTitle, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, defaultPlayerContext: defaultPlayer, headToHeadPlayers, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier })); } catch {}
+  }, [persistKey, defaultPlayer, defaultTitle, activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, headToHeadPlayers, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier]);
   const palette = { ...PALETTES[theme], accent };
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return rows.filter((row) => !q || String(row[teamKey] || "").toLowerCase().includes(q));
-  }, [rows, search, teamKey]);
+    return rows.filter((row) => {
+      const searchableValue = mode === "player-data" ? dataPlayerName(row) : row[teamKey];
+      return !q || String(searchableValue || "").toLowerCase().includes(q);
+    });
+  }, [rows, search, teamKey, mode]);
+  const playerOptions = useMemo(() => {
+    const selectedRow = rows.find((row) => dataPlayerName(row) === selectedDataPlayer);
+    return selectedRow && !filteredRows.some((row) => dataPlayerName(row) === selectedDataPlayer)
+      ? [selectedRow, ...filteredRows]
+      : filteredRows;
+  }, [rows, filteredRows, selectedDataPlayer]);
   const middleTeams = useMemo(() => getMiddleTeams(filteredRows, teamKey, [metricX, metricY, metricZ], threshold), [filteredRows, teamKey, metricX, metricY, metricZ, threshold]);
   const pizzaMetricOptions = useMemo(() => metrics.filter((metric) => rows.some((row) => numberValue(row[metric]) !== null) && (mode !== "player-data" || (!/^(id|age|dob|birth|year|number|shirt|minutes played)$/i.test(metric) && !/name|team|club|position|nationality|competition|league|country|photo|url/i.test(metric)))), [metrics, mode, rows]);
   useEffect(() => { if (!pizzaMetrics.length && pizzaMetricOptions.length) setPizzaMetrics(pizzaMetricOptions.slice(0, 8)); }, [pizzaMetricOptions, pizzaMetrics.length]);
@@ -1188,7 +1205,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             </>}
             <label><span>Team labels</span><select value={labels} onChange={(event) => setLabels(event.target.value)}><option>Standouts</option><option>All</option><option>Selected only</option></select></label>
           </> : isPlayerData ? <>
-            <label><span>Player</span><select value={selectedDataPlayer} onChange={(event) => handleDataPlayerChange(event.target.value)}>{rows.map((row, index) => <option key={`${dataPlayerName(row)}-${index}`}>{dataPlayerName(row)}</option>)}</select></label>
+            <label><span>Search players</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Type a player name" /></label>
+            <label><span>Player</span><select value={selectedDataPlayer} onChange={(event) => handleDataPlayerChange(event.target.value)}>{playerOptions.map((row, index) => <option key={`${dataPlayerName(row)}-${index}`}>{dataPlayerName(row)}</option>)}</select></label>
             {visual === "scatter" ? <>
               <label><span>Horizontal measure</span><select value={metricX} onChange={(event) => { const nextMetric = event.target.value; setMetricX(nextMetric); setScatterTitle(`${metricY} vs ${nextMetric}`); }}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
               <label><span>Vertical measure</span><select value={metricY} onChange={(event) => { const nextMetric = event.target.value; setMetricY(nextMetric); setScatterTitle(`${nextMetric} vs ${metricX}`); }}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>

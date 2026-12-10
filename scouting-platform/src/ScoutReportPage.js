@@ -30,6 +30,16 @@ import {
   Legend
 } from "recharts";
 
+const defaultScoutReportFilters = { minMinutes: 0, maxMinutes: 99999, competition: "All", positions: [] };
+const readScoutReportFilters = () => {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem("scoutReportFilters") || "null");
+    return { ...defaultScoutReportFilters, ...(saved || {}), positions: Array.isArray(saved?.positions) ? saved.positions : [] };
+  } catch {
+    return { ...defaultScoutReportFilters };
+  }
+};
+
 function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   const navigate = useNavigate();
   const { profile, appState, updateAppState, user, entitlement, workspaceEntitlement } = useAuth();
@@ -70,12 +80,14 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   const [metrics, setMetrics] = useState([]);
   const [scatterMetrics, setScatterMetrics] = useState({ x: "", y: "" });
   const [competitions, setCompetitions] = useState([]);
-  const [filters, setFilters] = useState({
-    minMinutes: 0,
-    maxMinutes: 99999,
-    competition: "All",
-    positions: []
-  });
+  const [filters, setFilters] = useState(readScoutReportFilters);
+  useEffect(() => {
+    try { sessionStorage.setItem("scoutReportFilters", JSON.stringify(filters)); } catch {}
+  }, [filters]);
+  useEffect(() => {
+    if (!selectedPlayer) return;
+    try { sessionStorage.setItem("scoutReportSelectedPlayer", JSON.stringify(selectedPlayer)); } catch {}
+  }, [selectedPlayer]);
     const exportPDF = async () => {
       if (!exportRef.current || !selectedPlayer) return;
 
@@ -627,7 +639,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   };
 
 
-  const processRows = (rows, { preserveSelection = false } = {}) => {
+  const processRows = (rows, { preserveSelection = false, preserveFilters = false } = {}) => {
     const parsed = (rows || []).map((p) => {
       const obj = {};
       Object.keys(p || {}).forEach((k) => {
@@ -652,12 +664,19 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     const detected = inferMetricColumns(normalized);
 
     const ranked = sortRowsByScore(normalized, detected);
+    const activeFilters = preserveFilters ? readScoutReportFilters() : { ...defaultScoutReportFilters };
+    const filteredRanked = ranked.filter((player) =>
+      (activeFilters.minMinutes === 0 || (player["Minutes Played"] ?? 0) >= activeFilters.minMinutes) &&
+      (activeFilters.maxMinutes === 99999 || (player["Minutes Played"] ?? 0) <= activeFilters.maxMinutes) &&
+      (activeFilters.competition === "All" || normalizeCompetitionValue(getCompetitionValue(player)) === normalizeCompetitionValue(activeFilters.competition)) &&
+      (activeFilters.positions.length === 0 || activeFilters.positions.includes(String(player["Primary Position"] ?? "")))
+    );
 
     setPlayers(normalized);
-    setFilteredPlayers(ranked);
+    setFilteredPlayers(filteredRanked);
     setMetrics(detected);
     setScatterMetrics({ x: detected[0] || "", y: detected[1] || "" });
-    setFilters({ minMinutes: 0, maxMinutes: 99999, competition: "All", positions: [] });
+    setFilters(activeFilters);
 
     const comps = uniquePreserveOrder(
       ranked
@@ -675,13 +694,13 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     const savedName = String(savedSelection?.["Player Name"] || savedSelection?.["Full Player Name"] || "").trim().toLowerCase();
     const savedClub = String(savedSelection?.Team || savedSelection?.Club || savedSelection?.club || "").trim().toLowerCase();
     const restoredPlayer = savedName
-      ? ranked.find((player) => {
+      ? filteredRanked.find((player) => {
           const name = String(player["Player Name"] || player["Full Player Name"] || "").trim().toLowerCase();
           const club = String(player.Team || player.Club || player.club || "").trim().toLowerCase();
           return name === savedName && (!savedClub || !club || club === savedClub);
         })
       : null;
-    setSelectedPlayer(restoredPlayer || ranked[0] || null);
+    setSelectedPlayer(restoredPlayer || filteredRanked[0] || null);
   };
 
   const openSelectedPlayerProfile = () => {
@@ -762,7 +781,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     } else {
       try {
         const savedData = sessionStorage.getItem("scoutReportUploadedData");
-        if (savedData) processRows(JSON.parse(savedData), { preserveSelection: true });
+        if (savedData) processRows(JSON.parse(savedData), { preserveSelection: true, preserveFilters: true });
       } catch (error) {
         sessionStorage.removeItem("scoutReportUploadedData");
       }
@@ -785,7 +804,12 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
 
     const ranked = sortRowsByScore(f, metrics);
     setFilteredPlayers(ranked);
-    if (selectedPlayer && !ranked.includes(selectedPlayer)) {
+    const selectedPlayerName = String(selectedPlayer?.["Player Name"] || selectedPlayer?.["Full Player Name"] || "").trim().toLowerCase();
+    const selectedPlayerClub = String(selectedPlayer?.Team || selectedPlayer?.Club || selectedPlayer?.club || "").trim().toLowerCase();
+    if (selectedPlayer && !ranked.some((player) =>
+      String(player["Player Name"] || player["Full Player Name"] || "").trim().toLowerCase() === selectedPlayerName &&
+      String(player.Team || player.Club || player.club || "").trim().toLowerCase() === selectedPlayerClub
+    )) {
       setSelectedPlayer(ranked[0] || null);
     } else if (!selectedPlayer && ranked.length > 0) {
       setSelectedPlayer(ranked[0]);
@@ -1038,7 +1062,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   if (visualDesignerOpen) return <VisualReportDesigner
     key={uploadedDataVersion || "no-uploaded-data"}
     mode="player-data"
-    rows={filteredPlayers.length ? filteredPlayers : players}
+    rows={filteredPlayers}
     metrics={metrics}
     defaultTitle={selectedPlayer?.["Player Name"] || selectedPlayer?.["Full Player Name"] || "Player Scout Report"}
     defaultPlayer={selectedPlayer?.["Player Name"] || selectedPlayer?.["Full Player Name"] || ""}
@@ -1067,16 +1091,16 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
         <div className="sr-scout-filter-panel" style={{ background:"rgba(255,255,255,0.95)", padding:16, borderRadius:12, boxShadow:"0 4px 12px rgba(0,0,0,0.08)", height:"fit-content" }}>
           <h3 style={{ marginTop:0, marginBottom:12, color:"#1f77b4" }}>Filters</h3>
           <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
-            <div><label style={{ fontSize:12, fontWeight:600 }}>Min Minutes</label><input type="number" onChange={e => setFilters({...filters, minMinutes:Number(e.target.value)})} /></div>
-            <div><label style={{ fontSize:12, fontWeight:600 }}>Max Minutes</label><input type="number" onChange={e => setFilters({...filters, maxMinutes:Number(e.target.value)})} /></div>
+            <div><label style={{ fontSize:12, fontWeight:600 }}>Min Minutes</label><input type="number" value={filters.minMinutes} onChange={e => setFilters({...filters, minMinutes:Number(e.target.value)})} /></div>
+            <div><label style={{ fontSize:12, fontWeight:600 }}>Max Minutes</label><input type="number" value={filters.maxMinutes} onChange={e => setFilters({...filters, maxMinutes:Number(e.target.value)})} /></div>
             <div><label style={{ fontSize:12, fontWeight:600 }}>Competition</label>
-              <select onChange={e=>setFilters({...filters, competition:e.target.value})} style={{ width: "100%", maxWidth: "100%", boxSizing: "border-box" }}>
+              <select value={filters.competition} onChange={e=>setFilters({...filters, competition:e.target.value})} style={{ width: "100%", maxWidth: "100%", boxSizing: "border-box" }}>
 
                 {competitions.map(c=><option key={c}>{c}</option>)}
               </select>
             </div>
             <div><label style={{ fontSize:12, fontWeight:600 }}>Position</label>
-              <select multiple style={{height:80, width: "100%", maxWidth: "100%", boxSizing: "border-box" }} onChange={e=>setFilters({...filters, positions:Array.from(e.target.selectedOptions, o=>o.value)})}>
+              <select multiple value={filters.positions} style={{height:80, width: "100%", maxWidth: "100%", boxSizing: "border-box" }} onChange={e=>setFilters({...filters, positions:Array.from(e.target.selectedOptions, o=>o.value)})}>
                 {uniquePositions.map(pos=><option key={pos}>{pos}</option>)}
               </select>
             </div>
@@ -1126,8 +1150,8 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
 
       {/* Player Selector */}
       <div style={{ marginTop:5, textAlign:"center" }}>
-        <select onChange={e=>setSelectedPlayer(filteredPlayers[e.target.value])} style={{ padding:5, borderRadius:5 }}>
-          <option>Select Player</option>
+        <select value={selectedPlayer ? String(Math.max(0, filteredPlayers.findIndex((player) => player === selectedPlayer))) : ""} onChange={e=>setSelectedPlayer(filteredPlayers[Number(e.target.value)])} style={{ padding:5, borderRadius:5 }}>
+          <option value="">Select Player</option>
           {filteredPlayers.map((p,i)=><option key={i} value={i}>{p["Player Name"]}</option>)}
         </select>
       </div>
