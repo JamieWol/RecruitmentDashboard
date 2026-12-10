@@ -997,11 +997,16 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           const slideWidth = 1400;
           const slideHeight = 990;
           const pagePad = 28;
+          // Keep the PDF sheet landscape, but size the dossier like the
+          // centered preview card in the app instead of stretching it edge to
+          // edge. This also keeps the chart canvas and banner on one shared
+          // width so their proportions stay consistent.
+          const dossierWidth = Math.round(slideWidth * 0.58);
           const bannerHeight = 238;
           const editorialHeight = 128;
           const chartTop = bannerHeight + editorialHeight + 30;
           const chartHeight = slideHeight - chartTop - pagePad;
-          const canvasWidth = slideWidth - pagePad * 2;
+          const canvasWidth = dossierWidth - pagePad * 2;
           const chartScale = Math.min(canvasWidth / sourceCanvasWidth, chartHeight / sourceCanvasHeight);
           preview.style.width = `${slideWidth}px`;
           preview.style.maxWidth = "none";
@@ -1014,7 +1019,10 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           preview.style.setProperty("--vrd-dossier-export-scale", String(chartScale));
           if (dossierRoot) {
             dossierRoot.style.display = "grid";
-            dossierRoot.style.width = "100%";
+            dossierRoot.style.boxSizing = "border-box";
+            dossierRoot.style.width = `${dossierWidth}px`;
+            dossierRoot.style.maxWidth = `${dossierWidth}px`;
+            dossierRoot.style.margin = "0 auto";
             dossierRoot.style.height = "100%";
             dossierRoot.style.gridTemplateColumns = "minmax(0, 1fr)";
             dossierRoot.style.gridTemplateRows = `${bannerHeight}px ${editorialHeight}px minmax(0, 1fr)`;
@@ -1039,7 +1047,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             canvas.style.width = `${canvasWidth}px`;
             canvas.style.height = `${sourceCanvasHeight * chartScale}px`;
             canvas.style.minHeight = `${sourceCanvasHeight * chartScale}px`;
-            canvas.style.margin = `0 ${pagePad}px`;
+            canvas.style.margin = "0 auto";
             canvas.style.overflow = "hidden";
           }
           cards.forEach((card, index) => {
