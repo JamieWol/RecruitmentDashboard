@@ -621,6 +621,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [activePanel, setActivePanel] = useState(saved.activePanel || "Data");
   const [visual, setVisual] = useState(saved.visual || (mode === "team" ? "scatter" : mode === "player-data" ? "pizza" : "player-card"));
   const [theme, setTheme] = useState(saved.theme || "Plain");
+  const [paletteOverrides, setPaletteOverrides] = useState(saved.paletteOverrides || {});
   const [layout, setLayout] = useState(saved.layout || "Portrait");
   const [backgroundStyle, setBackgroundStyle] = useState(saved.backgroundStyle || "None");
   const [accent, setAccent] = useState(saved.accent || PALETTES.Plain.accent);
@@ -698,6 +699,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     try { const value = JSON.parse(localStorage.getItem(savedDossiersKey) || "[]"); return Array.isArray(value) ? value : []; } catch { return []; }
   });
   const [selectedSavedDossier, setSelectedSavedDossier] = useState(saved.activeSavedDossierId || "");
+  const initialSavedDossierId = useRef(saved.activeSavedDossierId || "").current;
   const [savedDossierMenuOpen, setSavedDossierMenuOpen] = useState(false);
   const [showDossier, setShowDossier] = useState(Boolean(saved.showDossier));
   const [dossierPhotoUnavailable, setDossierPhotoUnavailable] = useState(false);
@@ -710,9 +712,9 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     if (previousFooter && /analysis$/i.test(previousFooter) && !/scoutpro/i.test(previousFooter)) setFooter(`${nextPlayer} Analysis`);
   };
   useEffect(() => {
-    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, defaultTitleContext: defaultTitle, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, defaultPlayerContext: defaultPlayer, headToHeadPlayers, uploadedPlayerPhotos, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, activeSavedDossierId: selectedSavedDossier, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier })); } catch {}
-  }, [persistKey, defaultPlayer, defaultTitle, activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, headToHeadPlayers, uploadedPlayerPhotos, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, selectedSavedDossier, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier]);
-  const palette = { ...PALETTES[theme], accent };
+    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, paletteOverrides, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, defaultTitleContext: defaultTitle, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, defaultPlayerContext: defaultPlayer, headToHeadPlayers, uploadedPlayerPhotos, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, activeSavedDossierId: selectedSavedDossier, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier })); } catch {}
+  }, [persistKey, defaultPlayer, defaultTitle, activePanel, visual, theme, paletteOverrides, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, headToHeadPlayers, uploadedPlayerPhotos, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, selectedSavedDossier, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier]);
+  const palette = { ...PALETTES[theme], ...paletteOverrides, accent };
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((row) => {
@@ -779,6 +781,20 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     if (selected[2] !== metricZ) setMetricZ(selected[2] || "");
   }, [isPlayerData, visual, pizzaMetricOptions, metricX, metricY, metricZ]);
   const activeSavedDossier = savedDossiers.find((item) => item.id === selectedSavedDossier);
+  useEffect(() => {
+    if (!initialSavedDossierId) return;
+    const appearance = savedDossiers.find((item) => item.id === initialSavedDossierId)?.appearance;
+    if (!appearance) return;
+    const restoredTheme = PALETTES[appearance.theme] ? appearance.theme : "Plain";
+    setTheme(restoredTheme);
+    setPaletteOverrides(appearance.palette || {});
+    setAccent(appearance.accent || appearance.palette?.accent || PALETTES[restoredTheme].accent);
+    setBackgroundStyle(appearance.backgroundStyle || "None");
+    setLayout(PAGE_LAYOUTS[appearance.layout] ? appearance.layout : "Portrait");
+    setPizzaColor(appearance.pizzaColor || "#d946ef");
+    setAverageColor(appearance.averageColor || "#253b70");
+    setVennColors(appearance.vennColors || { a: "#68aa5d", b: "#df82aa", c: "#6ab5a1", center: "#e93697" });
+  }, [initialSavedDossierId, savedDossiers]);
   const dossierDataRows = activeSavedDossier?.rows || dossierSourceRows || rows;
   const dossierDataMetrics = activeSavedDossier?.metrics || dossierSourceMetrics || metrics;
   const selectedPlayerRow = dossierDataRows.find((row) => dataPlayerName(row) === selectedDataPlayer) || {};
@@ -905,7 +921,30 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     const proposedName = `${dossierPlayer || selectedDataPlayer || "Player"} dossier`;
     const name = window.prompt("Name this dossier so you can reopen it later:", proposedName)?.trim();
     if (!name) return;
-    const savedDossier = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name, player: dossierPlayer || selectedDataPlayer, rows: dossierSourceRows || activeSavedDossier?.rows || rows, metrics: dossierSourceMetrics || activeSavedDossier?.metrics || metrics, items: dossierItems, summary: dossierSummary, strengths: dossierStrengths, weaknesses: dossierWeaknesses, stats: dossierStats, scoutRating: dossierScoutRating, savedAt: new Date().toISOString() };
+    const savedDossier = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      name,
+      player: dossierPlayer || selectedDataPlayer,
+      rows: dossierSourceRows || activeSavedDossier?.rows || rows,
+      metrics: dossierSourceMetrics || activeSavedDossier?.metrics || metrics,
+      items: dossierItems,
+      summary: dossierSummary,
+      strengths: dossierStrengths,
+      weaknesses: dossierWeaknesses,
+      stats: dossierStats,
+      scoutRating: dossierScoutRating,
+      appearance: {
+        theme,
+        palette: { ...palette },
+        accent,
+        backgroundStyle,
+        layout,
+        pizzaColor,
+        averageColor,
+        vennColors: { ...vennColors },
+      },
+      savedAt: new Date().toISOString(),
+    };
     const updated = [savedDossier, ...savedDossiers.filter((item) => item.name.toLowerCase() !== name.toLowerCase())];
     try { localStorage.setItem(savedDossiersKey, JSON.stringify(updated)); }
     catch { setNotice("Could not save this dossier because browser storage is full. Remove old saved dossiers or use a smaller dataset."); return; }
@@ -925,6 +964,18 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     setDossierWeaknesses(savedDossier.weaknesses || []);
     setDossierStats(savedDossier.stats || []);
     setDossierScoutRating(savedDossier.scoutRating || { now: { stars: 0, tier: "", note: "" }, potential: { stars: 0, tier: "", note: "" } });
+    const appearance = savedDossier.appearance;
+    if (appearance) {
+      const restoredTheme = PALETTES[appearance.theme] ? appearance.theme : "Plain";
+      setTheme(restoredTheme);
+      setPaletteOverrides(appearance.palette || {});
+      setAccent(appearance.accent || appearance.palette?.accent || PALETTES[restoredTheme].accent);
+      setBackgroundStyle(appearance.backgroundStyle || "None");
+      setLayout(PAGE_LAYOUTS[appearance.layout] ? appearance.layout : "Portrait");
+      setPizzaColor(appearance.pizzaColor || "#d946ef");
+      setAverageColor(appearance.averageColor || "#253b70");
+      setVennColors(appearance.vennColors || { a: "#68aa5d", b: "#df82aa", c: "#6ab5a1", center: "#e93697" });
+    }
     setSelectedSavedDossier(savedDossier.id);
     if ((savedDossier.rows || rows).some((row) => dataPlayerName(row) === savedDossier.player)) {
       setSelectedDataPlayer(savedDossier.player);
@@ -1382,7 +1433,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           <label><span>Subtitle</span><textarea rows="3" value={subheading} onChange={(event) => setSubheading(event.target.value)} placeholder="Add context for the visual" /></label>
           <label><span>Foot line</span><textarea rows="2" value={footer} onChange={(event) => setFooter(event.target.value)} /></label>
           {visual === "pizza" && <label><span>Chart caption</span><textarea rows="2" value={pizzaCaption} onChange={(event) => setPizzaCaption(event.target.value)} placeholder="Data: competition, season, filters" /></label>}
-          <div className="vrd-theme-picker"><span>Theme</span><div>{Object.keys(PALETTES).map((name) => <button type="button" key={name} className={theme === name ? "active" : ""} onClick={() => { setTheme(name); setAccent(PALETTES[name].accent); }}><i style={{ background: PALETTES[name].accent }} />{name}</button>)}</div></div>
+          <div className="vrd-theme-picker"><span>Theme</span><div>{Object.keys(PALETTES).map((name) => <button type="button" key={name} className={theme === name ? "active" : ""} onClick={() => { setTheme(name); setPaletteOverrides({}); setAccent(PALETTES[name].accent); }}><i style={{ background: PALETTES[name].accent }} />{name}</button>)}</div></div>
           <div className="vrd-layout-picker"><span>Page layout</span><div>{Object.keys(PAGE_LAYOUTS).map((name) => <button type="button" key={name} className={layout === name ? "active" : ""} onClick={() => setLayout(name)}>{name}</button>)}</div></div>
           <div className="vrd-layout-picker"><span>Page background</span><div>{["None", "Dot grid", "Wash", "Spine", "Frame", "Block"].map((name) => <button type="button" key={name} className={backgroundStyle === name ? "active" : ""} onClick={() => setBackgroundStyle(name)}>{name}</button>)}</div></div>
           <label className="vrd-color-control"><span>Accent colour</span><input type="color" value={accent} onChange={(event) => setAccent(event.target.value)} /></label>
