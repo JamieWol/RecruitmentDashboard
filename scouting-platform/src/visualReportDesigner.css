@@ -337,6 +337,8 @@
 .vrd-dossier-photo{align-self:flex-start!important;margin-top:0!important}
 .vrd-dossier-editorial{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0;width:100%;max-width:100%}
 .vrd-dossier-note-card{min-width:0;padding:12px;border:1px solid var(--vrd-line);border-radius:9px;background:var(--vrd-soft);color:var(--vrd-ink)}
+.vrd-dossier-note-strengths{border:2px solid #218c51!important}
+.vrd-dossier-note-weaknesses{border:2px solid #d83b45!important}
 .vrd-dossier-note-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
 .vrd-dossier-note-heading h2{margin:0;font-size:15px}
 .vrd-dossier-note-heading button,.vrd-dossier-note-card li>button,.vrd-dossier-layout-actions button{border:1px solid var(--vrd-line);border-radius:6px;padding:5px 8px;background:var(--vrd-page);color:var(--vrd-ink);font:600 11px Arial,sans-serif;cursor:pointer}
