@@ -589,7 +589,7 @@ function ScoutGraphic({ type, reports, selectedId, secondId, palette }) {
   return <div className="vrd-player-card"><div className="vrd-player-card-kicker">PLAYER REPORT</div><h2>{playerName(first)}</h2><p className="vrd-club-line"><ClubBadge club={playerClub(first)} size={22}/>{playerClub(first)} · {reportValue(first, "position", "playedPosition")}</p><div className="vrd-player-card-grades"><div><small>Potential</small><strong>{reportValue(first, "potential")}</strong></div><div><small>Performance</small><strong>{reportValue(first, "performance")}/5</strong></div></div><div className="vrd-player-card-fixture"><small>FIXTURE</small><b>{reportValue(first, "game", "fixture_summary", "fixture")}</b><span>{reportValue(first, "date", "completed_at")}</span></div><blockquote>{reportValue(first.report, "conclusion", "Conclusion")}</blockquote></div>;
 }
 
-export default function VisualReportDesigner({ mode, rows = [], reports = [], teamKey = "Team", metrics = [], selectedTeam = "", defaultTitle = "Visual report", defaultPlayer = "", persistKey = `scoutpro-visual-designer:${mode}`, onClose }) {
+export default function VisualReportDesigner({ mode, rows = [], reports = [], teamKey = "Team", metrics = [], selectedTeam = "", defaultTitle = "Visual report", defaultPlayer = "", resetPlayerSelection = false, onPlayerSelectionReset, persistKey = `scoutpro-visual-designer:${mode}`, onClose }) {
   const saved = useMemo(() => {
     try {
       const current = localStorage.getItem(persistKey);
@@ -622,7 +622,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [outlineSelectedPlayer, setOutlineSelectedPlayer] = useState(Boolean(saved.outlineSelectedPlayer));
   const savedHeadingFollowsPlayer = saved.heading && (saved.heading === saved.selectedDataPlayer || saved.heading === saved.defaultTitleContext);
   const defaultPlayerChanged = Boolean(defaultPlayer && saved.defaultPlayerContext && defaultPlayer !== saved.defaultPlayerContext);
-  const initialHeading = mode === "player-data" && defaultPlayerChanged && savedHeadingFollowsPlayer ? defaultTitle : saved.heading || defaultTitle;
+  const initialHeading = mode === "player-data" && (defaultPlayerChanged || resetPlayerSelection) && savedHeadingFollowsPlayer ? defaultTitle : saved.heading || defaultTitle;
   const [heading, setHeading] = useState(initialHeading);
   const [subheading, setSubheading] = useState(saved.subheading || "");
   const [scatterTitle, setScatterTitle] = useState(() => {
@@ -643,7 +643,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [threshold, setThreshold] = useState(saved.threshold || "Top 50%");
   const [highlightedTeam, setHighlightedTeam] = useState(saved.highlightedTeam || selectedTeam);
   const [highlightedMiddleTeam, setHighlightedMiddleTeam] = useState(saved.highlightedMiddleTeam || "");
-  const initialSavedPlayerMatchesSource = !defaultPlayer || !saved.defaultPlayerContext || saved.defaultPlayerContext === defaultPlayer;
+  const initialSavedPlayerMatchesSource = !resetPlayerSelection && (!defaultPlayer || !saved.defaultPlayerContext || saved.defaultPlayerContext === defaultPlayer);
   const initialDataPlayer = initialSavedPlayerMatchesSource && rows.some((row) => dataPlayerName(row) === saved.selectedDataPlayer)
     ? saved.selectedDataPlayer
     : defaultPlayer || dataPlayerName(rows[0] || {});
@@ -683,8 +683,15 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [dossierWeaknesses, setDossierWeaknesses] = useState(saved.dossierWeaknesses || []);
   const [dossierStats, setDossierStats] = useState(saved.dossierStats || [{ label: "Goals", value: "" }, { label: "Assists", value: "" }, { label: "Appearances", value: "" }, { label: "Minutes", value: "" }, { label: "Rating", value: "" }]);
   const [dossierScoutRating, setDossierScoutRating] = useState(saved.dossierScoutRating || { now: { stars: 0, tier: "", note: "" }, potential: { stars: 0, tier: "", note: "" } });
+  const savedDossiersKey = `${persistKey}:saved-dossiers`;
+  const [savedDossiers, setSavedDossiers] = useState(() => {
+    try { const value = JSON.parse(localStorage.getItem(savedDossiersKey) || "[]"); return Array.isArray(value) ? value : []; } catch { return []; }
+  });
+  const [selectedSavedDossier, setSelectedSavedDossier] = useState("");
   const [showDossier, setShowDossier] = useState(Boolean(saved.showDossier));
   const [dossierPhotoUnavailable, setDossierPhotoUnavailable] = useState(false);
+  useEffect(() => { if (resetPlayerSelection) onPlayerSelectionReset?.(); }, [resetPlayerSelection, onPlayerSelectionReset]);
+  useEffect(() => { try { localStorage.setItem(savedDossiersKey, JSON.stringify(savedDossiers)); } catch {} }, [savedDossiersKey, savedDossiers]);
   const handleDataPlayerChange = (nextPlayer) => {
     const previousFooter = String(footer || "").trim();
     setSelectedDataPlayer(nextPlayer);
@@ -875,6 +882,33 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     }));
   };
   const startNewDossier = () => { setDossierItems([]); setDossierPlayer(selectedDataPlayer); setDossierSummary(""); setDossierStrengths([]); setDossierWeaknesses([]); setShowDossier(true); setNotice(`Started a dossier for ${selectedDataPlayer}.`); };
+  const saveCurrentDossier = () => {
+    const proposedName = `${dossierPlayer || selectedDataPlayer || "Player"} dossier`;
+    const name = window.prompt("Name this dossier so you can reopen it later:", proposedName)?.trim();
+    if (!name) return;
+    const savedDossier = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name, player: dossierPlayer || selectedDataPlayer, items: dossierItems, summary: dossierSummary, strengths: dossierStrengths, weaknesses: dossierWeaknesses, stats: dossierStats, scoutRating: dossierScoutRating, savedAt: new Date().toISOString() };
+    setSavedDossiers((current) => {
+      const updated = [savedDossier, ...current.filter((item) => item.name.toLowerCase() !== name.toLowerCase())];
+      try { localStorage.setItem(savedDossiersKey, JSON.stringify(updated)); } catch {}
+      return updated;
+    });
+    setSelectedSavedDossier(savedDossier.id);
+    setNotice(`Saved “${name}”.`);
+  };
+  const openSavedDossier = () => {
+    const savedDossier = savedDossiers.find((item) => item.id === selectedSavedDossier);
+    if (!savedDossier) return;
+    setDossierItems(savedDossier.items || []);
+    setDossierPlayer(savedDossier.player || "");
+    setDossierSummary(savedDossier.summary || "");
+    setDossierStrengths(savedDossier.strengths || []);
+    setDossierWeaknesses(savedDossier.weaknesses || []);
+    setDossierStats(savedDossier.stats || []);
+    setDossierScoutRating(savedDossier.scoutRating || { now: { stars: 0, tier: "", note: "" }, potential: { stars: 0, tier: "", note: "" } });
+    if (rows.some((row) => dataPlayerName(row) === savedDossier.player)) handleDataPlayerChange(savedDossier.player);
+    setShowDossier(true);
+    setNotice(`Opened “${savedDossier.name}”.`);
+  };
   const renderPlayerChart = (config) => {
     const props = { rows, metrics, selectedName: config.player, uploadedPlayerPhotos, palette };
     if (config.visual === "pizza") return <PlayerDataPizza {...props} selectedMetrics={config.pizzaMetrics} pizzaColor={config.pizzaColor} averageColor={config.averageColor} showAverage={config.showAverage} caption={config.pizzaCaption} />;
@@ -990,32 +1024,26 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         const cards = Array.from(preview.querySelectorAll(".vrd-dossier-chart"));
         const chartBodies = cards.map((card) => card.querySelector(".vrd-dossier-chart-body"));
         const chartContents = cards.map((card) => card.querySelector(".vrd-dossier-content-frame"));
+        // Save the actual editor layout before applying any export-only sizing.
+        // The PDF uses one uniform scale so the chart order, positions, and
+        // proportions stay the same as the dossier the user arranged.
+        const sourceCanvasRect = canvas?.getBoundingClientRect();
+        const sourceCardRects = cards.map((card) => card.getBoundingClientRect());
         [dossierRoot, banner, editorial, layoutActions, canvas, ...cards, ...chartBodies, ...chartContents].filter(Boolean).forEach((element) => dossierStyleSnapshots.push([element, element.getAttribute("style")]));
         preview.classList.add("vrd-dossier-slide-export");
         dossierSlideClassAdded = true;
 
-        // Render charts from isolated copies at their design width. This avoids
-        // html-to-image dropping the editor's transformed, absolutely positioned
-        // chart layer during a full-page capture.
-        dossierChartExportHost = document.createElement("div");
-        dossierChartExportHost.className = "vrd-page-preview vrd-layout-wide vrd-dossier-preview vrd-export-chart-source";
-        Object.assign(dossierChartExportHost.style, { position: "fixed", left: "0", top: "0", width: "900px", height: "auto", minHeight: "0", maxWidth: "none", padding: "0", overflow: "visible", zIndex: "-1", pointerEvents: "none" });
-        ["--vrd-page", "--vrd-ink", "--vrd-muted", "--vrd-accent", "--vrd-banner-ink", "--vrd-soft", "--vrd-line"].forEach((name) => dossierChartExportHost.style.setProperty(name, getComputedStyle(preview).getPropertyValue(name)));
-        document.body.appendChild(dossierChartExportHost);
+        // Capture each chart in its current editor state. Capturing a widened
+        // clone introduced large empty areas inside the chart images, making
+        // the actual plots look tiny when placed over the PDF frames.
         const chartImages = await Promise.all(chartContents.map(async (sourceContent) => {
           if (!sourceContent) return null;
-          const clone = sourceContent.cloneNode(true);
-          Object.assign(clone.style, { position: "relative", inset: "auto", display: "block", left: "0", top: "0", width: "900px", height: "auto", minHeight: "0", maxHeight: "none", overflow: "visible", visibility: "visible", transform: "none", transformOrigin: "top left", margin: "0" });
-          dossierChartExportHost.appendChild(clone);
-          await new Promise((resolve) => requestAnimationFrame(resolve));
-          const naturalHeight = Math.max(360, clone.scrollHeight || clone.getBoundingClientRect().height || 600);
-          clone.style.height = `${naturalHeight}px`;
-          const dataUrl = await toPng(clone, { pixelRatio: 2, width: 900, height: naturalHeight, cacheBust: true, backgroundColor: palette.page, style: { position: "relative", left: "0px", top: "0px", width: "900px", height: `${naturalHeight}px`, overflow: "visible", transform: "none" } });
-          clone.remove();
-          return { dataUrl, width: 900, height: naturalHeight };
+          const rect = sourceContent.getBoundingClientRect();
+          const width = Math.max(1, rect.width);
+          const height = Math.max(1, rect.height);
+          const dataUrl = await toPng(sourceContent, { pixelRatio: 2, cacheBust: true, backgroundColor: palette.page });
+          return { dataUrl, width, height };
         }));
-        dossierChartExportHost.remove();
-        dossierChartExportHost = null;
 
         const restoreDossierNodes = () => {
           dossierStyleSnapshots.forEach(([element, style]) => {
@@ -1027,8 +1055,6 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         };
         const prepareSlide = () => {
           restoreDossierNodes();
-          // Export charts into a compact grid so every saved visual uses the
-          // available slide area instead of retaining empty editor-canvas gaps.
           const slideWidth = 1400;
           const slideHeight = 990;
           const pagePad = 28;
@@ -1036,7 +1062,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           // centered preview card in the app instead of stretching it edge to
           // edge. This also keeps the chart canvas and banner on one shared
           // width so their proportions stay consistent.
-          const dossierWidth = Math.round(slideWidth * 0.58);
+          const dossierWidth = Math.round(slideWidth * 0.52);
           const bannerHeight = 238;
           const bulletRows = Math.max(dossierStrengths.length, dossierWeaknesses.length);
           const summaryLines = String(dossierSummary || "").split("\n").length;
@@ -1044,9 +1070,13 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           const chartTop = bannerHeight + editorialHeight + 30;
           const chartHeight = slideHeight - chartTop - pagePad;
           const canvasWidth = dossierWidth - pagePad * 2;
-          const chartRows = Math.max(1, Math.ceil(cards.length / 2));
-          const chartGap = 12;
-          const rowHeight = Math.max(1, (chartHeight - chartGap * (chartRows - 1)) / chartRows);
+          const sourceWidth = Math.max(1, sourceCanvasRect?.width || canvas?.clientWidth || canvasWidth);
+          const sourceHeight = Math.max(1, sourceCanvasRect?.height || canvas?.clientHeight || chartHeight);
+          const chartScale = Math.min(canvasWidth / sourceWidth, chartHeight / sourceHeight);
+          const scaledCanvasWidth = sourceWidth * chartScale;
+          const scaledCanvasHeight = sourceHeight * chartScale;
+          const chartOffsetX = (canvasWidth - scaledCanvasWidth) / 2;
+          const chartOffsetY = (chartHeight - scaledCanvasHeight) / 2;
           preview.style.width = `${slideWidth}px`;
           preview.style.maxWidth = "none";
           preview.style.height = `${slideHeight}px`;
@@ -1055,7 +1085,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           preview.style.overflow = "hidden";
           preview.style.boxShadow = "none";
           preview.style.boxSizing = "border-box";
-          preview.style.setProperty("--vrd-dossier-export-scale", "1");
+          preview.style.setProperty("--vrd-dossier-export-scale", String(chartScale));
           if (dossierRoot) {
             dossierRoot.style.display = "grid";
             dossierRoot.style.boxSizing = "border-box";
@@ -1084,19 +1114,17 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             canvas.style.display = "block";
             canvas.style.position = "relative";
             canvas.style.width = `${canvasWidth}px`;
-            canvas.style.height = `${chartHeight}px`;
-            canvas.style.minHeight = `${chartHeight}px`;
+            canvas.style.height = `${scaledCanvasHeight}px`;
+            canvas.style.minHeight = `${scaledCanvasHeight}px`;
             canvas.style.margin = "0 auto";
             canvas.style.overflow = "hidden";
           }
           cards.forEach((card, index) => {
-            const isUnpairedLastCard = cards.length > 1 && cards.length % 2 === 1 && index === cards.length - 1;
-            const row = Math.floor(index / 2);
-            const column = index % 2;
-            const width = cards.length === 1 || isUnpairedLastCard ? canvasWidth : (canvasWidth - chartGap) / 2;
-            const left = width === canvasWidth ? 0 : column * (width + chartGap);
-            const top = row * (rowHeight + chartGap);
-            const height = rowHeight;
+            const sourceRect = sourceCardRects[index];
+            const left = chartOffsetX + ((sourceRect?.left || 0) - (sourceCanvasRect?.left || 0)) * chartScale;
+            const top = chartOffsetY + ((sourceRect?.top || 0) - (sourceCanvasRect?.top || 0)) * chartScale;
+            const width = (sourceRect?.width || canvasWidth) * chartScale;
+            const height = (sourceRect?.height || chartHeight) * chartScale;
             card.style.display = "grid";
             card.style.position = "absolute";
             card.style.left = `${left}px`;
@@ -1112,10 +1140,10 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             const content = card.querySelector(".vrd-dossier-content-frame");
             if (body && content) {
               body.style.position = "absolute";
-              body.style.top = "54px";
-              body.style.right = "10px";
-              body.style.bottom = "10px";
-              body.style.left = "10px";
+              body.style.top = `${54 * chartScale}px`;
+              body.style.right = `${10 * chartScale}px`;
+              body.style.bottom = `${10 * chartScale}px`;
+              body.style.left = `${10 * chartScale}px`;
               body.style.width = "auto";
               body.style.height = "auto";
               body.style.maxHeight = "none";
@@ -1319,7 +1347,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           {showDossier && isPlayerData ? <div className="vrd-player-dossier">
             <header className="vrd-dossier-banner"><div className="vrd-dossier-banner-main"><div className="vrd-dossier-photo">{!dossierPhotoUnavailable ? <img key={dossierPhoto} src={dossierPhoto} alt={dossierName} crossOrigin="anonymous" onError={() => setDossierPhotoUnavailable(true)} /> : <span>{dossierName.slice(0, 1).toUpperCase()}</span>}</div><div className="vrd-dossier-player-info"><span>PLAYER DOSSIER</span><h1>{dossierName}</h1><div className="vrd-dossier-team-line"><PlayerClubBadge player={dossierRow} size={27}/><b>{dataPlayerClub(dossierRow) || "Team not listed"}</b></div><div className="vrd-dossier-details">{dossierDetails.map(([label, value]) => <span key={label}><b>{label}</b>{String(value)}</span>)}</div><section className="vrd-dossier-scout-rating"><strong>The scout’s rating</strong>{[["now", "Now"], ["potential", "Potential"]].map(([key, label]) => <div className="vrd-dossier-rating-row" key={key}><span>{label}</span><div className="vrd-dossier-stars" role="group" aria-label={`${label} star rating`}>{[1, 2, 3, 4, 5].map((star) => <button type="button" key={star} aria-label={`${label}: ${star} star${star === 1 ? "" : "s"}`} aria-pressed={(dossierScoutRating[key]?.stars || 0) >= star} onClick={() => setDossierScoutRating((current) => ({ ...current, [key]: { ...current[key], stars: current[key]?.stars === star ? star - 1 : star } }))}>{(dossierScoutRating[key]?.stars || 0) >= star ? "★" : "☆"}</button>)}</div><input className="vrd-dossier-rating-tier" aria-label={`${label} tier`} placeholder="Tier" value={dossierScoutRating[key]?.tier || ""} onChange={(event) => setDossierScoutRating((current) => ({ ...current, [key]: { ...current[key], tier: event.target.value } }))}/><input className="vrd-dossier-rating-note" aria-label={`${label} note`} placeholder={label === "Now" ? "Add a note about current level" : "Add a note about potential"} value={dossierScoutRating[key]?.note || ""} onChange={(event) => setDossierScoutRating((current) => ({ ...current, [key]: { ...current[key], note: event.target.value } }))}/></div>)}</section></div><DossierPitchMap position={dossierPosition} pitchColor={palette.accent} inkColor={readableTextFor(palette.accent)}/></div><div className="vrd-dossier-stats">{dossierStats.slice(0, 5).map((stat, index) => <label key={index}><span>{stat.label}</span><input aria-label={`${stat.label} value`} inputMode="decimal" placeholder="Add value" value={stat.value} onChange={(event) => setDossierStats((current) => current.map((entry, i) => i === index ? { ...entry, value: event.target.value } : entry))}/></label>)}</div></header>
             <div className="vrd-dossier-editorial">{[["Strengths", dossierStrengths, "strengths", setDossierStrengths], ["Weaknesses", dossierWeaknesses, "weaknesses", setDossierWeaknesses]].map(([title, points, kind, setter]) => <section className={`vrd-dossier-note-card vrd-dossier-note-${kind}`} key={kind}><div className="vrd-dossier-note-heading"><h2>{title}</h2><button type="button" onClick={() => setter((current) => [...current, ""])}>+ Add point</button></div><ul>{points.length ? points.map((point, index) => <li key={`${kind}-${index}`}><input aria-label={`${title} point ${index + 1}`} placeholder="Add a bullet point" value={point} onChange={(event) => updateDossierBullet(kind, index, event.target.value)} /><button type="button" aria-label={`Remove ${title.toLowerCase()} point ${index + 1}`} onClick={() => removeDossierBullet(kind, index)}>×</button></li>) : <li className="vrd-dossier-note-empty">Use “Add point” to write bullet points.</li>}</ul></section>)}<section className="vrd-dossier-summary"><label htmlFor="vrd-dossier-summary">Summary</label><textarea id="vrd-dossier-summary" value={dossierSummary} onChange={(event) => setDossierSummary(event.target.value)} placeholder="Add a summary of this player’s overall view." /></section></div>
-            <div className="vrd-dossier-layout-actions"><button type="button" onClick={arrangeDossierCharts}>Arrange charts side by side</button></div><div className="vrd-dossier-charts" ref={dossierCanvasRef} style={{ minHeight: dossierCanvasHeight }}>{dossierItems.length ? dossierItems.map((item, index) => <section className="vrd-dossier-chart" key={item.id} style={{ left: `${item.x || 0}%`, top: item.y || 0, width: `${item.width || 100}%`, height: item.height || 460 }} onPointerDown={(event) => { if (event.target.closest?.("button,input,select,textarea,.vrd-dossier-resize-handle,.vrd-dossier-drag-handle")) return; beginDossierEdit(event, item, "move"); }} onPointerMove={updateDossierEdit} onPointerUp={endDossierEdit} onPointerCancel={endDossierEdit}><div className="vrd-dossier-chart-heading"><span className="vrd-dossier-drag-handle" role="button" tabIndex="0" title="Drag chart" aria-label={`Move chart ${index + 1}`} onPointerDown={(event) => beginDossierEdit(event, item, "move")} onKeyDown={(event) => { if (event.key === "ArrowRight") setDossierItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, x: Math.min(100 - (entry.width || 100), (entry.x || 0) + 2) } : entry)); if (event.key === "ArrowLeft") setDossierItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, x: Math.max(0, (entry.x || 0) - 2) } : entry)); }}>⠿</span><h2><input style={{ fontSize: `${Math.max(10, Math.min(17, 17 * 24 / Math.max(String(item.title || "").length, 24)))}px` }} aria-label={`Chart ${index + 1} title`} value={item.title} onChange={(event) => setDossierItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, title: event.target.value } : entry))} /></h2><button type="button" className="vrd-dossier-width-toggle" aria-label={`${(item.width || 100) >= 80 ? "Make" : "Expand"} ${item.title} ${(item.width || 100) >= 80 ? "half width" : "full width"}`} onClick={() => toggleDossierChartWidth(item)}>{(item.width || 100) >= 80 ? "Half width" : "Full width"}</button><label className="vrd-dossier-size-control"><span>Content</span><select aria-label={`Chart ${index + 1} crop or fit`} value={item.visual === "scatter" ? "fit" : item.fit || "fit"} onChange={(event) => setDossierItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, fit: event.target.value } : entry))}><option value="fit">Fit</option>{item.visual !== "scatter" && <option value="crop">Crop</option>}</select></label><button type="button" aria-label={`Remove ${item.title} from dossier`} onClick={() => setDossierItems((current) => current.filter((entry) => entry.id !== item.id))}>Remove</button></div><DossierChartViewport fit={item.visual === "scatter" ? "fit" : item.fit || "fit"} onAspect={(aspect) => setDossierItems((current) => { const existing = current.find((entry) => entry.id === item.id); if (!existing || existing.aspect) return current; const canvasWidth = dossierCanvasRef.current?.clientWidth || 900; const widthPx = canvasWidth * (existing.width || 100) / 100; return current.map((entry) => entry.id === item.id ? { ...entry, aspect, height: Math.max(220, widthPx / aspect + 52) } : entry); })}>{renderPlayerChart(item)}</DossierChartViewport>{["nw", "ne", "sw", "se"].map((corner) => <span key={corner} className={`vrd-dossier-resize-handle ${corner}`} role="button" tabIndex="0" aria-label={`Resize chart ${index + 1} from ${corner === "nw" ? "top left" : corner === "ne" ? "top right" : corner === "sw" ? "bottom left" : "bottom right"}`} onPointerDown={(event) => beginDossierEdit(event, item, "resize", corner)} onPointerMove={updateDossierEdit} onPointerUp={endDossierEdit} onPointerCancel={endDossierEdit} />)}</section>) : <div className="vrd-empty">Choose a chart in the Data panel and select “Add current chart to dossier”.</div>}</div>
+            <div className="vrd-dossier-layout-actions"><button type="button" onClick={arrangeDossierCharts}>Arrange charts side by side</button><button type="button" onClick={saveCurrentDossier}>Save dossier</button>{savedDossiers.length > 0 && <><select aria-label="Saved dossiers" value={selectedSavedDossier} onChange={(event) => setSelectedSavedDossier(event.target.value)}><option value="">Open saved dossier…</option>{savedDossiers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><button type="button" disabled={!selectedSavedDossier} onClick={openSavedDossier}>Open</button></>}</div><div className="vrd-dossier-charts" ref={dossierCanvasRef} style={{ minHeight: dossierCanvasHeight }}>{dossierItems.length ? dossierItems.map((item, index) => <section className="vrd-dossier-chart" key={item.id} style={{ left: `${item.x || 0}%`, top: item.y || 0, width: `${item.width || 100}%`, height: item.height || 460 }} onPointerDown={(event) => { if (event.target.closest?.("button,input,select,textarea,.vrd-dossier-resize-handle,.vrd-dossier-drag-handle")) return; beginDossierEdit(event, item, "move"); }} onPointerMove={updateDossierEdit} onPointerUp={endDossierEdit} onPointerCancel={endDossierEdit}><div className="vrd-dossier-chart-heading"><span className="vrd-dossier-drag-handle" role="button" tabIndex="0" title="Drag chart" aria-label={`Move chart ${index + 1}`} onPointerDown={(event) => beginDossierEdit(event, item, "move")} onKeyDown={(event) => { if (event.key === "ArrowRight") setDossierItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, x: Math.min(100 - (entry.width || 100), (entry.x || 0) + 2) } : entry)); if (event.key === "ArrowLeft") setDossierItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, x: Math.max(0, (entry.x || 0) - 2) } : entry)); }}>⠿</span><h2><input style={{ fontSize: `${Math.max(10, Math.min(17, 17 * 24 / Math.max(String(item.title || "").length, 24)))}px` }} aria-label={`Chart ${index + 1} title`} value={item.title} onChange={(event) => setDossierItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, title: event.target.value } : entry))} /></h2><button type="button" className="vrd-dossier-width-toggle" aria-label={`${(item.width || 100) >= 80 ? "Make" : "Expand"} ${item.title} ${(item.width || 100) >= 80 ? "half width" : "full width"}`} onClick={() => toggleDossierChartWidth(item)}>{(item.width || 100) >= 80 ? "Half width" : "Full width"}</button><label className="vrd-dossier-size-control"><span>Content</span><select aria-label={`Chart ${index + 1} crop or fit`} value={item.visual === "scatter" ? "fit" : item.fit || "fit"} onChange={(event) => setDossierItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, fit: event.target.value } : entry))}><option value="fit">Fit</option>{item.visual !== "scatter" && <option value="crop">Crop</option>}</select></label><button type="button" aria-label={`Remove ${item.title} from dossier`} onClick={() => setDossierItems((current) => current.filter((entry) => entry.id !== item.id))}>Remove</button></div><DossierChartViewport fit={item.visual === "scatter" ? "fit" : item.fit || "fit"} onAspect={(aspect) => setDossierItems((current) => { const existing = current.find((entry) => entry.id === item.id); if (!existing || existing.aspect) return current; const canvasWidth = dossierCanvasRef.current?.clientWidth || 900; const widthPx = canvasWidth * (existing.width || 100) / 100; return current.map((entry) => entry.id === item.id ? { ...entry, aspect, height: Math.max(220, widthPx / aspect + 52) } : entry); })}>{renderPlayerChart(item)}</DossierChartViewport>{["nw", "ne", "sw", "se"].map((corner) => <span key={corner} className={`vrd-dossier-resize-handle ${corner}`} role="button" tabIndex="0" aria-label={`Resize chart ${index + 1} from ${corner === "nw" ? "top left" : corner === "ne" ? "top right" : corner === "sw" ? "bottom left" : "bottom right"}`} onPointerDown={(event) => beginDossierEdit(event, item, "resize", corner)} onPointerMove={updateDossierEdit} onPointerUp={endDossierEdit} onPointerCancel={endDossierEdit} />)}</section>) : <div className="vrd-empty">Choose a chart in the Data panel and select “Add current chart to dossier”.</div>}</div>
           </div> : <><div className="vrd-page-heading"><div className="vrd-page-heading-copy"><div className="vrd-page-kicker">{isTeam ? "TEAM ANALYSIS" : isPlayerData ? "PLAYER SCOUT REPORT" : "SCOUT REPORTS"}</div><h1>{heading || (isPlayerData ? selectedDataPlayer : isTeam ? "Team Analysis" : "Scout Report")}</h1>{subheading && <p className="vrd-subheading">{subheading}</p>}</div></div>
           {isTeam ? <TeamGraphic type={visual} rows={filteredRows} teamKey={teamKey} metricX={metricX} metricY={metricY} metricZ={metricZ} threshold={threshold} highlighted={highlightedTeam} highlightedMiddleTeam={highlightedMiddleTeam} vennColors={vennColors} highlightVennCenter={highlightVennCenter} pizzaMetrics={pizzaMetrics} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} pizzaCaption={pizzaCaption} palette={palette} labels={labels} metrics={metrics} /> : isPlayerData ? visual === "pizza" ? <PlayerDataPizza rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} caption={pizzaCaption} palette={palette} /> : visual === "radar" ? <PlayerDataRadar rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} showAverage={showAverage} averageColor={averageColor === "#253b70" ? palette.muted : averageColor} /> : visual === "metric-bars" ? <PlayerDataBars rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} redThreshold={redThreshold} amberThreshold={amberThreshold} /> : visual === "head-to-head" ? <PlayerHeadToHead rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} selectedPlayers={headToHeadPlayers} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} /> : visual === "scorecard" ? <PlayerScorecard rows={rows} metrics={metrics} selectedMetrics={pizzaMetrics} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} redThreshold={redThreshold} amberThreshold={amberThreshold} /> : visual === "venn" ? <PlayerDataVenn rows={rows} metrics={metrics} selectedMetrics={[metricX, metricY, metricZ]} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} threshold={threshold} palette={palette} colors={vennColors} highlightCenter={highlightVennCenter} outlineSelected={outlineSelectedPlayer} /> : visual === "player-ranking" ? <PlayerRankingBars rows={rows} metric={metricX} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} /> : <PlayerDataScatter rows={rows} metricX={metricX} metricY={metricY} selectedName={selectedDataPlayer} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} showFindingBoxes={showFindingBoxes} chartTitle={scatterTitle} footer={footer} /> : <ScoutGraphic type={visual} reports={filteredReports} selectedId={selectedReportId} secondId={secondReportId} palette={palette} />}
           <footer>{footer}<span>Created with ScoutPro</span></footer></>}

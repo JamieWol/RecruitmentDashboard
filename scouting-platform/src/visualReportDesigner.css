@@ -352,6 +352,8 @@
 .vrd-dossier-editorial>.vrd-dossier-summary textarea{min-width:0;max-width:100%}
 .vrd-dossier-layout-actions{display:flex;justify-content:flex-end;margin:0 0 8px}
 .vrd-dossier-layout-actions button{padding:7px 11px;font-size:12px}
+.vrd-dossier-layout-actions select{max-width:220px;padding:7px 9px;border:1px solid var(--vrd-line);border-radius:6px;background:var(--vrd-page);color:var(--vrd-ink);font:12px Arial,sans-serif}
+.vrd-dossier-layout-actions button:disabled{opacity:.55;cursor:not-allowed}
 .vrd-dossier-chart{min-width:0!important;will-change:left,top,width,height}
 .vrd-dossier-chart-heading .vrd-dossier-width-toggle{flex:none;padding:7px 8px;border:1px solid var(--vrd-line);background:var(--vrd-soft);color:var(--vrd-ink);font:600 11px Arial,sans-serif}
 .vrd-dossier-chart-body{overflow:hidden!important}

@@ -50,6 +50,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   const canUseFullTools = hasFullToolAccess(profile, entitlement, workspaceEntitlement);
   const [players, setPlayers] = useState([]);
   const [uploadedDataVersion, setUploadedDataVersion] = useState("");
+  const [freshPlayerUpload, setFreshPlayerUpload] = useState(false);
   const [publishedReports, setPublishedReports] = useState([]);
   const exportRef = useRef(null);
   const [clipsLink, setClipsLink] = useState("");
@@ -654,7 +655,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   };
 
 
-  const processRows = (rows, { preserveSelection = false, preserveFilters = false } = {}) => {
+  const processRows = (rows, { preserveSelection = false, preserveFilters = false, freshUpload = false } = {}) => {
     const parsed = (rows || []).map((p) => {
       const obj = {};
       Object.keys(p || {}).forEach((k) => {
@@ -670,7 +671,9 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
       dataHash ^= serializedData.charCodeAt(index);
       dataHash = Math.imul(dataHash, 16777619);
     }
-    setUploadedDataVersion(`${normalized.length}-${(dataHash >>> 0).toString(36)}`);
+    const dataVersion = `${normalized.length}-${(dataHash >>> 0).toString(36)}`;
+    setUploadedDataVersion(freshUpload ? `${dataVersion}-upload-${Date.now()}` : dataVersion);
+    setFreshPlayerUpload(freshUpload);
     try {
       localStorage.setItem(uploadedDataStorageKey, serializedData);
       setSavedPlayerDataAvailable(normalized.length > 0);
@@ -755,7 +758,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
       if (!sheet) return;
 
       const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: true });
-      processRows(rawRows);
+      processRows(rawRows, { freshUpload: true });
       return;
     }
 
@@ -763,7 +766,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
       header: true,
       skipEmptyLines: true,
       complete: (res) => {
-        processRows(res.data);
+        processRows(res.data, { freshUpload: true });
       },
     });
   };
@@ -1076,6 +1079,8 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     metrics={metrics}
     defaultTitle={selectedPlayer?.["Player Name"] || selectedPlayer?.["Full Player Name"] || "Player Scout Report"}
     defaultPlayer={selectedPlayer?.["Player Name"] || selectedPlayer?.["Full Player Name"] || ""}
+    resetPlayerSelection={freshPlayerUpload}
+    onPlayerSelectionReset={() => setFreshPlayerUpload(false)}
     persistKey={`scoutpro-visual-designer:${user?.id || "anonymous"}:player-data`}
     onClose={closeVisualDesigner}
   />;
