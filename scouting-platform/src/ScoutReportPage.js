@@ -43,9 +43,7 @@ const readScoutReportFilters = (storageKey = "scoutReportFilters") => {
 function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   const navigate = useNavigate();
   const { profile, appState, updateAppState, user, entitlement, workspaceEntitlement } = useAuth();
-  const uploadedDataStorageKey = `scoutReportUploadedData:${user?.id || "anonymous"}`;
   const selectedPlayerStorageKey = `scoutReportSelectedPlayer:${user?.id || "anonymous"}`;
-  const visualDesignerOpenStorageKey = `scoutReportVisualDesignerOpen:${user?.id || "anonymous"}`;
   const filtersStorageKey = `scoutReportFilters:${user?.id || "anonymous"}`;
   const canUseFullTools = hasFullToolAccess(profile, entitlement, workspaceEntitlement);
   const [players, setPlayers] = useState([]);
@@ -64,19 +62,6 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   const [selectedShortlist, setSelectedShortlist] = useState("");
   const [selectedPosition, setSelectedPosition] = useState("CF-0");
   const [visualDesignerOpen, setVisualDesignerOpen] = useState(false);
-  const [savedPlayerDataAvailable, setSavedPlayerDataAvailable] = useState(false);
-  useEffect(() => {
-    if (!user?.id) return;
-    try {
-      if (localStorage.getItem(visualDesignerOpenStorageKey) === "true") setVisualDesignerOpen(true);
-    } catch {}
-  }, [user?.id, visualDesignerOpenStorageKey]);
-  useEffect(() => {
-    try {
-      if (visualDesignerOpen) localStorage.setItem(visualDesignerOpenStorageKey, "true");
-      else localStorage.removeItem(visualDesignerOpenStorageKey);
-    } catch {}
-  }, [visualDesignerOpen, visualDesignerOpenStorageKey]);
   useEffect(() => {
     if (!profile?.club) return;
     let reportsQuery = supabase.from("club_reports").select("player,report,status,scout,completed_at").eq("club", profile.club).eq("status", "Published");
@@ -674,12 +659,6 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     const dataVersion = `${normalized.length}-${(dataHash >>> 0).toString(36)}`;
     setUploadedDataVersion(freshUpload ? `${dataVersion}-upload-${Date.now()}` : dataVersion);
     setFreshPlayerUpload(freshUpload);
-    try {
-      localStorage.setItem(uploadedDataStorageKey, serializedData);
-      setSavedPlayerDataAvailable(normalized.length > 0);
-    } catch (error) {
-      // Keep the report page usable if browser storage is unavailable or full.
-    }
     const detected = inferMetricColumns(normalized);
 
     const ranked = sortRowsByScore(normalized, detected);
@@ -771,27 +750,6 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     });
   };
 
-  useEffect(() => {
-    if (!user?.id) return;
-    try {
-      setSavedPlayerDataAvailable(Boolean(localStorage.getItem(uploadedDataStorageKey)));
-    } catch {
-      setSavedPlayerDataAvailable(false);
-    }
-  }, [user?.id, uploadedDataStorageKey]);
-
-  useEffect(() => {
-    if (!user?.id || !visualDesignerOpen || players.length) return;
-    try {
-      const savedData = localStorage.getItem(uploadedDataStorageKey) || sessionStorage.getItem("scoutReportUploadedData");
-      if (savedData) processRows(JSON.parse(savedData), { preserveSelection: true, preserveFilters: true });
-    } catch (error) {
-      localStorage.removeItem(uploadedDataStorageKey);
-    }
-  // Restore uploaded data only inside the designer; keep the upload screen blank otherwise.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id, visualDesignerOpen]);
-
   const closeVisualDesigner = () => {
     setVisualDesignerOpen(false);
     setPlayers([]);
@@ -804,7 +762,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   };
 
   const openVisualDesigner = () => {
-    if (players.length || savedPlayerDataAvailable) setVisualDesignerOpen(true);
+    if (players.length) setVisualDesignerOpen(true);
   };
 
   const applyFilters = () => {
@@ -1097,7 +1055,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
       <h1 style={{ color: "#1f77b4", textAlign:"center" }}>Create Scouting & Analysis Reports</h1>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 10, margin: "10px auto 18px" }}>
         <input aria-label="Upload player data" type="file" accept=".csv,.xlsx,.xls" onChange={handleUpload} />
-        <button type="button" disabled={!players.length && !savedPlayerDataAvailable} onClick={openVisualDesigner} style={{ background: players.length || savedPlayerDataAvailable ? "#1f77b4" : "#8ea4b8", color: "#fff", border: 0, borderRadius: 8, padding: "11px 16px", fontWeight: 700, cursor: players.length || savedPlayerDataAvailable ? "pointer" : "not-allowed" }}>Design player visuals</button>
+        <button type="button" disabled={!players.length} onClick={openVisualDesigner} style={{ background: players.length ? "#1f77b4" : "#8ea4b8", color: "#fff", border: 0, borderRadius: 8, padding: "11px 16px", fontWeight: 700, cursor: players.length ? "pointer" : "not-allowed" }}>Design player visuals</button>
       </div>
 
       {/* Filters + Right Column */}
