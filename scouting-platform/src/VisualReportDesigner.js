@@ -591,8 +591,22 @@ function ScoutGraphic({ type, reports, selectedId, secondId, palette }) {
 
 export default function VisualReportDesigner({ mode, rows = [], reports = [], teamKey = "Team", metrics = [], selectedTeam = "", defaultTitle = "Visual report", defaultPlayer = "", persistKey = `scoutpro-visual-designer:${mode}`, onClose }) {
   const saved = useMemo(() => {
-    try { return JSON.parse(localStorage.getItem(persistKey) || "{}"); } catch { return {}; }
-  }, [persistKey]);
+    try {
+      const current = localStorage.getItem(persistKey);
+      if (current) return JSON.parse(current);
+      if (mode === "player-data") {
+        const olderKeys = Object.keys(localStorage).filter((key) => key.startsWith(`${persistKey}:`));
+        for (const key of olderKeys.reverse()) {
+          const older = localStorage.getItem(key);
+          if (!older) continue;
+          const restored = JSON.parse(older);
+          localStorage.setItem(persistKey, older);
+          return restored;
+        }
+      }
+      return {};
+    } catch { return {}; }
+  }, [persistKey, mode]);
   const previewRef = useRef(null);
   const dossierCanvasRef = useRef(null);
   const dossierPointerRef = useRef(null);
@@ -634,8 +648,16 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     ? saved.selectedDataPlayer
     : defaultPlayer || dataPlayerName(rows[0] || {});
   const [selectedDataPlayer, setSelectedDataPlayer] = useState(initialDataPlayer);
+  useEffect(() => {
+    if (mode !== "player-data" || !rows.length || rows.some((row) => dataPlayerName(row) === selectedDataPlayer)) return;
+    const availableNames = rows.map(dataPlayerName);
+    const nextPlayer = [saved.selectedDataPlayer, defaultPlayer, availableNames[0]].find((name) => name && availableNames.includes(name));
+    if (!nextPlayer) return;
+    setSelectedDataPlayer(nextPlayer);
+    setHeading((current) => current === saved.selectedDataPlayer || current === defaultTitle ? nextPlayer : current);
+  }, [mode, rows, selectedDataPlayer, saved, defaultPlayer, defaultTitle]);
   const [headToHeadPlayers, setHeadToHeadPlayers] = useState(saved.headToHeadPlayers || []);
-  const [uploadedPlayerPhotos, setUploadedPlayerPhotos] = useState({});
+  const [uploadedPlayerPhotos, setUploadedPlayerPhotos] = useState(saved.uploadedPlayerPhotos || {});
   const [photoUploadBusy, setPhotoUploadBusy] = useState(false);
   const [photoUploadMessage, setPhotoUploadMessage] = useState("");
   const [photoUnavailable, setPhotoUnavailable] = useState(false);
@@ -670,8 +692,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     if (previousFooter && /analysis$/i.test(previousFooter) && !/scoutpro/i.test(previousFooter)) setFooter(`${nextPlayer} Analysis`);
   };
   useEffect(() => {
-    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, defaultTitleContext: defaultTitle, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, defaultPlayerContext: defaultPlayer, headToHeadPlayers, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier })); } catch {}
-  }, [persistKey, defaultPlayer, defaultTitle, activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, headToHeadPlayers, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier]);
+    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, defaultTitleContext: defaultTitle, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, defaultPlayerContext: defaultPlayer, headToHeadPlayers, uploadedPlayerPhotos, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier })); } catch {}
+  }, [persistKey, defaultPlayer, defaultTitle, activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, headToHeadPlayers, uploadedPlayerPhotos, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier]);
   const palette = { ...PALETTES[theme], accent };
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -853,7 +875,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     return <PlayerDataScatter {...props} metricX={config.metricX} metricY={config.metricY} showFindingBoxes={config.showFindingBoxes} chartTitle={config.title} footer={config.footer} />;
   };
   useEffect(() => { setPhotoUnavailable(false); setPhotoUploadMessage(""); }, [selectedDataPlayer]);
-  useEffect(() => { setDossierPhotoUnavailable(false); }, [dossierName]);
+  useEffect(() => { setDossierPhotoUnavailable(false); }, [dossierName, dossierPhoto]);
   const uploadSelectedPlayerPhoto = async (event) => {
     const file = event.target.files?.[0];
     if (!file || !selectedDataPlayer) return;
@@ -874,6 +896,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       const url = `${data.publicUrl}?v=${Date.now()}`;
       setUploadedPlayerPhotos((current) => ({ ...current, [selectedDataPlayer]: url }));
       setPhotoUnavailable(false);
+      setDossierPhotoUnavailable(false);
       setPhotoUploadMessage("Player photo saved.");
     } catch (error) {
       setPhotoUploadMessage(`Photo upload failed: ${error?.message || "Please try again."}`);
@@ -918,6 +941,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     const preview = previewRef.current;
     const originalStyle = preview.getAttribute("style");
     const dossierStyleSnapshots = [];
+    const dossierPrintableSnapshots = [];
     let dossierSlideClassAdded = false;
     let dossierChartExportHost = null;
     try {
@@ -979,18 +1003,16 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         // chart layer during a full-page capture.
         dossierChartExportHost = document.createElement("div");
         dossierChartExportHost.className = "vrd-page-preview vrd-layout-wide vrd-dossier-preview vrd-export-chart-source";
-        Object.assign(dossierChartExportHost.style, { position: "fixed", left: "-10000px", top: "0", width: "900px", height: "auto", minHeight: "0", maxWidth: "none", padding: "0", overflow: "visible", zIndex: "-1" });
+        Object.assign(dossierChartExportHost.style, { position: "fixed", left: "0", top: "0", width: "900px", height: "auto", minHeight: "0", maxWidth: "none", padding: "0", overflow: "visible", zIndex: "-1", pointerEvents: "none" });
         ["--vrd-page", "--vrd-ink", "--vrd-muted", "--vrd-accent", "--vrd-banner-ink", "--vrd-soft", "--vrd-line"].forEach((name) => dossierChartExportHost.style.setProperty(name, getComputedStyle(preview).getPropertyValue(name)));
         document.body.appendChild(dossierChartExportHost);
-        const chartImages = await Promise.all(chartBodies.map(async (sourceBody) => {
-          if (!sourceBody) return null;
-          const clone = sourceBody.cloneNode(true);
-          const content = clone.querySelector(".vrd-dossier-content-frame");
-          Object.assign(clone.style, { position: "relative", inset: "auto", display: "block", width: "900px", height: "auto", minHeight: "0", maxHeight: "none", overflow: "visible", visibility: "visible", transform: "none", margin: "0" });
-          if (content) Object.assign(content.style, { position: "relative", inset: "auto", display: "block", left: "0", top: "0", width: "900px", height: "auto", minHeight: "0", maxHeight: "none", overflow: "visible", visibility: "visible", transform: "none", transformOrigin: "top left" });
+        const chartImages = await Promise.all(chartContents.map(async (sourceContent) => {
+          if (!sourceContent) return null;
+          const clone = sourceContent.cloneNode(true);
+          Object.assign(clone.style, { position: "relative", inset: "auto", display: "block", left: "0", top: "0", width: "900px", height: "auto", minHeight: "0", maxHeight: "none", overflow: "visible", visibility: "visible", transform: "none", transformOrigin: "top left", margin: "0" });
           dossierChartExportHost.appendChild(clone);
           await new Promise((resolve) => requestAnimationFrame(resolve));
-          const naturalHeight = Math.max(360, clone.scrollHeight || content?.scrollHeight || 600);
+          const naturalHeight = Math.max(360, clone.scrollHeight || clone.getBoundingClientRect().height || 600);
           clone.style.height = `${naturalHeight}px`;
           const dataUrl = await toPng(clone, { pixelRatio: 2, width: 900, height: naturalHeight, cacheBust: true, backgroundColor: palette.page, style: { position: "relative", left: "0px", top: "0px", width: "900px", height: `${naturalHeight}px`, overflow: "visible", transform: "none" } });
           clone.remove();
@@ -1124,6 +1146,40 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           return { x: rect.left - previewRect.left, y: rect.top - previewRect.top, width: rect.width, height: rect.height };
         });
         chartBodies.forEach((body) => { if (body) body.style.visibility = "hidden"; });
+        const hideForPrint = (element) => {
+          if (!element) return;
+          dossierPrintableSnapshots.push({ element, style: element.getAttribute("style"), hidden: true });
+          element.style.display = "none";
+        };
+        [layoutActions, ...Array.from(preview.querySelectorAll(".vrd-dossier-resize-handle,.vrd-dossier-drag-handle,.vrd-dossier-width-toggle,.vrd-dossier-size-control,.vrd-dossier-note-heading button,.vrd-dossier-note-card li>button,.vrd-dossier-chart-heading>button,.vrd-dossier-note-empty"))].forEach(hideForPrint);
+        Array.from(preview.querySelectorAll(".vrd-dossier-stars button")).forEach((button) => {
+          const span = document.createElement("span");
+          span.textContent = button.textContent;
+          span.style.cssText = `color:${getComputedStyle(button).color};font:${getComputedStyle(button).font};`;
+          button.replaceWith(span);
+          dossierPrintableSnapshots.push({ original: button, replacement: span });
+        });
+        Array.from(preview.querySelectorAll(".vrd-dossier-banner input,.vrd-dossier-stats input,.vrd-dossier-note-card input,.vrd-dossier-summary textarea,.vrd-dossier-chart-heading input")).forEach((field) => {
+          const value = String(field.value || "");
+          const emptyBullet = field.matches(".vrd-dossier-note-card li>input") && !value.trim();
+          if (emptyBullet) {
+            const row = field.closest("li");
+            if (row) hideForPrint(row);
+            return;
+          }
+          const text = document.createElement("div");
+          const computed = getComputedStyle(field);
+          ["color", "font", "fontSize", "fontWeight", "lineHeight", "textAlign", "padding", "border", "borderRadius", "backgroundColor", "boxSizing", "minHeight", "whiteSpace"].forEach((key) => { text.style[key] = computed[key]; });
+          text.style.width = "100%";
+          text.style.height = "auto";
+          text.style.minWidth = "0";
+          text.style.overflowWrap = "anywhere";
+          text.style.whiteSpace = field.tagName === "TEXTAREA" ? "pre-wrap" : "normal";
+          text.style.resize = "none";
+          text.textContent = value;
+          field.replaceWith(text);
+          dossierPrintableSnapshots.push({ original: field, replacement: text });
+        });
         const png = await toPng(preview, { pixelRatio: 2, backgroundColor: palette.page, width: 1400, height: 990, cacheBust: true });
         pdf.addImage(png, "PNG", 0, 0, pageWidth, pageHeight, undefined, "FAST");
         chartImages.forEach((chart, index) => {
@@ -1169,6 +1225,13 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     } catch (error) {
       setNotice(`Could not create the PDF: ${error?.message || "Please try again."}`);
     } finally {
+      dossierPrintableSnapshots.reverse().forEach((snapshot) => {
+        if (snapshot.original && snapshot.replacement?.parentNode) snapshot.replacement.replaceWith(snapshot.original);
+        else if (snapshot.hidden && snapshot.element) {
+          if (snapshot.style === null) snapshot.element.removeAttribute("style");
+          else snapshot.element.setAttribute("style", snapshot.style);
+        }
+      });
       preview.classList.remove("vrd-exporting");
       dossierChartExportHost?.remove();
       dossierChartExportHost = null;
@@ -1253,7 +1316,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             {photoUploadMessage && <span className="vrd-player-photo-status">{photoUploadMessage}</span>}
           </div>}
           {showDossier && isPlayerData ? <div className="vrd-player-dossier">
-            <header className="vrd-dossier-banner"><div className="vrd-dossier-banner-main"><div className="vrd-dossier-photo">{!dossierPhotoUnavailable ? <img src={dossierPhoto} alt={dossierName} crossOrigin="anonymous" onError={() => setDossierPhotoUnavailable(true)} /> : <span>{dossierName.slice(0, 1).toUpperCase()}</span>}</div><div className="vrd-dossier-player-info"><span>PLAYER DOSSIER</span><h1>{dossierName}</h1><div className="vrd-dossier-team-line"><PlayerClubBadge player={dossierRow} size={27}/><b>{dataPlayerClub(dossierRow) || "Team not listed"}</b></div><div className="vrd-dossier-details">{dossierDetails.map(([label, value]) => <span key={label}><b>{label}</b>{String(value)}</span>)}</div><section className="vrd-dossier-scout-rating"><strong>The scout’s rating</strong>{[["now", "Now"], ["potential", "Potential"]].map(([key, label]) => <div className="vrd-dossier-rating-row" key={key}><span>{label}</span><div className="vrd-dossier-stars" role="group" aria-label={`${label} star rating`}>{[1, 2, 3, 4, 5].map((star) => <button type="button" key={star} aria-label={`${label}: ${star} star${star === 1 ? "" : "s"}`} aria-pressed={(dossierScoutRating[key]?.stars || 0) >= star} onClick={() => setDossierScoutRating((current) => ({ ...current, [key]: { ...current[key], stars: current[key]?.stars === star ? star - 1 : star } }))}>{(dossierScoutRating[key]?.stars || 0) >= star ? "★" : "☆"}</button>)}</div><input className="vrd-dossier-rating-tier" aria-label={`${label} tier`} placeholder="Tier" value={dossierScoutRating[key]?.tier || ""} onChange={(event) => setDossierScoutRating((current) => ({ ...current, [key]: { ...current[key], tier: event.target.value } }))}/><input className="vrd-dossier-rating-note" aria-label={`${label} note`} placeholder={label === "Now" ? "Add a note about current level" : "Add a note about potential"} value={dossierScoutRating[key]?.note || ""} onChange={(event) => setDossierScoutRating((current) => ({ ...current, [key]: { ...current[key], note: event.target.value } }))}/></div>)}</section></div><DossierPitchMap position={dossierPosition} pitchColor={palette.accent} inkColor={readableTextFor(palette.accent)}/></div><div className="vrd-dossier-stats">{dossierStats.slice(0, 5).map((stat, index) => <label key={index}><span>{stat.label}</span><input aria-label={`${stat.label} value`} inputMode="decimal" placeholder="Add value" value={stat.value} onChange={(event) => setDossierStats((current) => current.map((entry, i) => i === index ? { ...entry, value: event.target.value } : entry))}/></label>)}</div></header>
+            <header className="vrd-dossier-banner"><div className="vrd-dossier-banner-main"><div className="vrd-dossier-photo">{!dossierPhotoUnavailable ? <img key={dossierPhoto} src={dossierPhoto} alt={dossierName} crossOrigin="anonymous" onError={() => setDossierPhotoUnavailable(true)} /> : <span>{dossierName.slice(0, 1).toUpperCase()}</span>}</div><div className="vrd-dossier-player-info"><span>PLAYER DOSSIER</span><h1>{dossierName}</h1><div className="vrd-dossier-team-line"><PlayerClubBadge player={dossierRow} size={27}/><b>{dataPlayerClub(dossierRow) || "Team not listed"}</b></div><div className="vrd-dossier-details">{dossierDetails.map(([label, value]) => <span key={label}><b>{label}</b>{String(value)}</span>)}</div><section className="vrd-dossier-scout-rating"><strong>The scout’s rating</strong>{[["now", "Now"], ["potential", "Potential"]].map(([key, label]) => <div className="vrd-dossier-rating-row" key={key}><span>{label}</span><div className="vrd-dossier-stars" role="group" aria-label={`${label} star rating`}>{[1, 2, 3, 4, 5].map((star) => <button type="button" key={star} aria-label={`${label}: ${star} star${star === 1 ? "" : "s"}`} aria-pressed={(dossierScoutRating[key]?.stars || 0) >= star} onClick={() => setDossierScoutRating((current) => ({ ...current, [key]: { ...current[key], stars: current[key]?.stars === star ? star - 1 : star } }))}>{(dossierScoutRating[key]?.stars || 0) >= star ? "★" : "☆"}</button>)}</div><input className="vrd-dossier-rating-tier" aria-label={`${label} tier`} placeholder="Tier" value={dossierScoutRating[key]?.tier || ""} onChange={(event) => setDossierScoutRating((current) => ({ ...current, [key]: { ...current[key], tier: event.target.value } }))}/><input className="vrd-dossier-rating-note" aria-label={`${label} note`} placeholder={label === "Now" ? "Add a note about current level" : "Add a note about potential"} value={dossierScoutRating[key]?.note || ""} onChange={(event) => setDossierScoutRating((current) => ({ ...current, [key]: { ...current[key], note: event.target.value } }))}/></div>)}</section></div><DossierPitchMap position={dossierPosition} pitchColor={palette.accent} inkColor={readableTextFor(palette.accent)}/></div><div className="vrd-dossier-stats">{dossierStats.slice(0, 5).map((stat, index) => <label key={index}><span>{stat.label}</span><input aria-label={`${stat.label} value`} inputMode="decimal" placeholder="Add value" value={stat.value} onChange={(event) => setDossierStats((current) => current.map((entry, i) => i === index ? { ...entry, value: event.target.value } : entry))}/></label>)}</div></header>
             <div className="vrd-dossier-editorial">{[["Strengths", dossierStrengths, "strengths", setDossierStrengths], ["Weaknesses", dossierWeaknesses, "weaknesses", setDossierWeaknesses]].map(([title, points, kind, setter]) => <section className="vrd-dossier-note-card" key={kind}><div className="vrd-dossier-note-heading"><h2>{title}</h2><button type="button" onClick={() => setter((current) => [...current, ""])}>+ Add point</button></div><ul>{points.length ? points.map((point, index) => <li key={`${kind}-${index}`}><input aria-label={`${title} point ${index + 1}`} placeholder="Add a bullet point" value={point} onChange={(event) => updateDossierBullet(kind, index, event.target.value)} /><button type="button" aria-label={`Remove ${title.toLowerCase()} point ${index + 1}`} onClick={() => removeDossierBullet(kind, index)}>×</button></li>) : <li className="vrd-dossier-note-empty">Use “Add point” to write bullet points.</li>}</ul></section>)}<section className="vrd-dossier-summary"><label htmlFor="vrd-dossier-summary">Summary</label><textarea id="vrd-dossier-summary" value={dossierSummary} onChange={(event) => setDossierSummary(event.target.value)} placeholder="Add a summary of this player’s overall view." /></section></div>
             <div className="vrd-dossier-layout-actions"><button type="button" onClick={arrangeDossierCharts}>Arrange charts side by side</button></div><div className="vrd-dossier-charts" ref={dossierCanvasRef} style={{ minHeight: dossierCanvasHeight }}>{dossierItems.length ? dossierItems.map((item, index) => <section className="vrd-dossier-chart" key={item.id} style={{ left: `${item.x || 0}%`, top: item.y || 0, width: `${item.width || 100}%`, height: item.height || 460 }} onPointerDown={(event) => { if (event.target.closest?.("button,input,select,textarea,.vrd-dossier-resize-handle,.vrd-dossier-drag-handle")) return; beginDossierEdit(event, item, "move"); }} onPointerMove={updateDossierEdit} onPointerUp={endDossierEdit} onPointerCancel={endDossierEdit}><div className="vrd-dossier-chart-heading"><span className="vrd-dossier-drag-handle" role="button" tabIndex="0" title="Drag chart" aria-label={`Move chart ${index + 1}`} onPointerDown={(event) => beginDossierEdit(event, item, "move")} onKeyDown={(event) => { if (event.key === "ArrowRight") setDossierItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, x: Math.min(100 - (entry.width || 100), (entry.x || 0) + 2) } : entry)); if (event.key === "ArrowLeft") setDossierItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, x: Math.max(0, (entry.x || 0) - 2) } : entry)); }}>⠿</span><h2><input style={{ fontSize: `${Math.max(10, Math.min(17, 17 * 24 / Math.max(String(item.title || "").length, 24)))}px` }} aria-label={`Chart ${index + 1} title`} value={item.title} onChange={(event) => setDossierItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, title: event.target.value } : entry))} /></h2><button type="button" className="vrd-dossier-width-toggle" aria-label={`${(item.width || 100) >= 80 ? "Make" : "Expand"} ${item.title} ${(item.width || 100) >= 80 ? "half width" : "full width"}`} onClick={() => toggleDossierChartWidth(item)}>{(item.width || 100) >= 80 ? "Half width" : "Full width"}</button><label className="vrd-dossier-size-control"><span>Content</span><select aria-label={`Chart ${index + 1} crop or fit`} value={item.visual === "scatter" ? "fit" : item.fit || "fit"} onChange={(event) => setDossierItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, fit: event.target.value } : entry))}><option value="fit">Fit</option>{item.visual !== "scatter" && <option value="crop">Crop</option>}</select></label><button type="button" aria-label={`Remove ${item.title} from dossier`} onClick={() => setDossierItems((current) => current.filter((entry) => entry.id !== item.id))}>Remove</button></div><DossierChartViewport fit={item.visual === "scatter" ? "fit" : item.fit || "fit"} onAspect={(aspect) => setDossierItems((current) => { const existing = current.find((entry) => entry.id === item.id); if (!existing || existing.aspect) return current; const canvasWidth = dossierCanvasRef.current?.clientWidth || 900; const widthPx = canvasWidth * (existing.width || 100) / 100; return current.map((entry) => entry.id === item.id ? { ...entry, aspect, height: Math.max(220, widthPx / aspect + 52) } : entry); })}>{renderPlayerChart(item)}</DossierChartViewport>{["nw", "ne", "sw", "se"].map((corner) => <span key={corner} className={`vrd-dossier-resize-handle ${corner}`} role="button" tabIndex="0" aria-label={`Resize chart ${index + 1} from ${corner === "nw" ? "top left" : corner === "ne" ? "top right" : corner === "sw" ? "bottom left" : "bottom right"}`} onPointerDown={(event) => beginDossierEdit(event, item, "resize", corner)} onPointerMove={updateDossierEdit} onPointerUp={endDossierEdit} onPointerCancel={endDossierEdit} />)}</section>) : <div className="vrd-empty">Choose a chart in the Data panel and select “Add current chart to dossier”.</div>}</div>
           </div> : <><div className="vrd-page-heading"><div className="vrd-page-heading-copy"><div className="vrd-page-kicker">{isTeam ? "TEAM ANALYSIS" : isPlayerData ? "PLAYER SCOUT REPORT" : "SCOUT REPORTS"}</div><h1>{heading || (isPlayerData ? selectedDataPlayer : isTeam ? "Team Analysis" : "Scout Report")}</h1>{subheading && <p className="vrd-subheading">{subheading}</p>}</div></div>
