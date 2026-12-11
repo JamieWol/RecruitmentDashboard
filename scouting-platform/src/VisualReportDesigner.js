@@ -708,7 +708,17 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   }, [rows, playerSearch]);
   const middleTeams = useMemo(() => getMiddleTeams(filteredRows, teamKey, [metricX, metricY, metricZ], threshold), [filteredRows, teamKey, metricX, metricY, metricZ, threshold]);
   const pizzaMetricOptions = useMemo(() => metrics.filter((metric) => rows.some((row) => numberValue(row[metric]) !== null) && (mode !== "player-data" || (!/^(id|age|dob|birth|year|number|shirt|minutes played)$/i.test(metric) && !/name|team|club|position|nationality|competition|league|country|photo|url/i.test(metric)))), [metrics, mode, rows]);
-  useEffect(() => { if (!pizzaMetrics.length && pizzaMetricOptions.length) setPizzaMetrics(pizzaMetricOptions.slice(0, 8)); }, [pizzaMetricOptions, pizzaMetrics.length]);
+  useEffect(() => {
+    if (!pizzaMetricOptions.length) return;
+    setPizzaMetrics((current) => {
+      const currentSelection = Array.isArray(current) ? current : [];
+      const availableSelection = currentSelection.filter((metric) => pizzaMetricOptions.includes(metric)).slice(0, 15);
+      if (availableSelection.length) {
+        return availableSelection.length === currentSelection.length ? current : availableSelection;
+      }
+      return pizzaMetricOptions.slice(0, Math.min(8, pizzaMetricOptions.length));
+    });
+  }, [pizzaMetricOptions]);
   useEffect(() => {
     if (!rows.length) return;
     const names = rows.map(dataPlayerName);
@@ -720,11 +730,12 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     });
   }, [rows, selectedDataPlayer]);
   const togglePizzaMetric = (metric) => setPizzaMetrics((current) => {
-    if (current.includes(metric)) return current.filter((item) => item !== metric);
-    if (current.length >= 15) return current;
-    return [...current, metric];
+    const availableSelection = (Array.isArray(current) ? current : []).filter((item) => pizzaMetricOptions.includes(item));
+    if (availableSelection.includes(metric)) return availableSelection.filter((item) => item !== metric);
+    if (availableSelection.length >= 15) return availableSelection;
+    return [...availableSelection, metric];
   });
-  const renderMetricPicker = (title) => <div className="vrd-pizza-metric-picker"><strong>{title}</strong><small>{pizzaMetrics.length} of 15 selected. Choose up to 15 metrics.</small>{pizzaMetricOptions.map((metric) => { const checked = pizzaMetrics.includes(metric); return <button type="button" role="checkbox" aria-checked={checked} className={checked ? "is-selected" : ""} key={metric} onClick={() => togglePizzaMetric(metric)}><span className="vrd-metric-checkmark" aria-hidden="true">{checked ? "✓" : ""}</span><span>{metric}</span></button>; })}</div>;
+  const renderMetricPicker = (title) => <div className="vrd-pizza-metric-picker"><strong>{title}</strong><small>{pizzaMetrics.filter((metric) => pizzaMetricOptions.includes(metric)).length} of 15 selected. Choose up to 15 metrics.</small>{pizzaMetricOptions.map((metric) => <label key={metric}><input type="checkbox" checked={pizzaMetrics.includes(metric)} onChange={() => togglePizzaMetric(metric)} /><span>{metric}</span></label>)}</div>;
   const filteredReports = useMemo(() => {
     const q = search.trim().toLowerCase();
     return reports.filter((report) => !q || [playerName(report), playerClub(report), report.position, report.report?.conclusion].join(" ").toLowerCase().includes(q));
