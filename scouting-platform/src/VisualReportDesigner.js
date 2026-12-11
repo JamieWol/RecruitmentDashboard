@@ -1243,6 +1243,10 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             card.style.minHeight = "0";
             card.style.padding = "10px";
             card.style.overflow = "hidden";
+            // Draw the dossier card frames as PDF vectors after the page image
+            // and chart overlays. html-to-image intermittently drops the right
+            // border when cards are positioned at fractional scaled pixels.
+            card.style.borderColor = "transparent";
             card.style.gridTemplateRows = "44px minmax(0, 1fr)";
             const body = card.querySelector(".vrd-dossier-chart-body");
             const content = card.querySelector(".vrd-dossier-content-frame");
@@ -1280,6 +1284,10 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         });
         await new Promise((resolve) => requestAnimationFrame(resolve));
         const previewRect = preview.getBoundingClientRect();
+        const frameRects = cards.map((card) => {
+          const rect = card.getBoundingClientRect();
+          return { x: rect.left - previewRect.left, y: rect.top - previewRect.top, width: rect.width, height: rect.height };
+        });
         const chartRects = chartBodies.map((body) => {
           if (!body) return null;
           const rect = body.getBoundingClientRect();
@@ -1332,6 +1340,22 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           const y = rect.y + (rect.height - drawHeight) / 2;
           pdf.addImage(chart.dataUrl, "PNG", x * pageWidth / slideWidth, y * pageHeight / slideHeight, drawWidth * pageWidth / slideWidth, drawHeight * pageHeight / slideHeight, undefined, "FAST");
         });
+        const frameColor = String(palette.line || "#d7deea").replace("#", "");
+        if (/^[0-9a-f]{6}$/i.test(frameColor)) {
+          const rgb = [0, 2, 4].map((offset) => parseInt(frameColor.slice(offset, offset + 2), 16));
+          const pxToPdf = pageWidth / slideWidth;
+          pdf.setDrawColor(...rgb);
+          pdf.setLineWidth(Math.max(0.1, pxToPdf));
+          frameRects.forEach((rect) => {
+            if (!rect?.width || !rect?.height) return;
+            const x = rect.x * pxToPdf;
+            const y = rect.y * pageHeight / slideHeight;
+            const width = rect.width * pxToPdf;
+            const height = rect.height * pageHeight / slideHeight;
+            const radius = Math.min(6 * pxToPdf, width / 2, height / 2);
+            pdf.roundedRect(x, y, width, height, radius, radius, "S");
+          });
+        }
         const dossierExportName = dossierName || selectedDataPlayer || "player-dossier";
         pdf.save(`${dossierExportName.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "player-dossier"}.pdf`);
         setNotice("Dossier PDF downloaded on one portrait page with space around the charts.");
