@@ -43,7 +43,9 @@ const readScoutReportFilters = (storageKey = "scoutReportFilters") => {
 function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   const navigate = useNavigate();
   const { profile, appState, updateAppState, user, entitlement, workspaceEntitlement } = useAuth();
+  const uploadedDataStorageKey = `scoutReportUploadedData:${user?.id || "anonymous"}`;
   const selectedPlayerStorageKey = `scoutReportSelectedPlayer:${user?.id || "anonymous"}`;
+  const visualDesignerOpenStorageKey = `scoutReportVisualDesignerOpen:${user?.id || "anonymous"}`;
   const filtersStorageKey = `scoutReportFilters:${user?.id || "anonymous"}`;
   const canUseFullTools = hasFullToolAccess(profile, entitlement, workspaceEntitlement);
   const [players, setPlayers] = useState([]);
@@ -62,6 +64,10 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   const [selectedShortlist, setSelectedShortlist] = useState("");
   const [selectedPosition, setSelectedPosition] = useState("CF-0");
   const [visualDesignerOpen, setVisualDesignerOpen] = useState(false);
+  useEffect(() => {
+    if (!user?.id) return;
+    try { if (sessionStorage.getItem(visualDesignerOpenStorageKey) === "true") setVisualDesignerOpen(true); } catch {}
+  }, [user?.id, visualDesignerOpenStorageKey]);
   useEffect(() => {
     if (!profile?.club) return;
     let reportsQuery = supabase.from("club_reports").select("player,report,status,scout,completed_at").eq("club", profile.club).eq("status", "Published");
@@ -651,6 +657,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
 
     const normalized = normalizeRows(parsed);
     const serializedData = JSON.stringify(normalized);
+    try { sessionStorage.setItem(uploadedDataStorageKey, serializedData); } catch {}
     let dataHash = 2166136261;
     for (let index = 0; index < serializedData.length; index += 1) {
       dataHash ^= serializedData.charCodeAt(index);
@@ -702,6 +709,18 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     setSelectedPlayer(restoredPlayer || filteredRanked[0] || null);
   };
 
+  useEffect(() => {
+    if (!user?.id || players.length) return;
+    try {
+      const sessionData = sessionStorage.getItem(uploadedDataStorageKey);
+      if (sessionData) processRows(JSON.parse(sessionData), { preserveSelection: true, preserveFilters: true });
+    } catch {
+      try { sessionStorage.removeItem(uploadedDataStorageKey); } catch {}
+    }
+  // Restore only data uploaded in this browser tab's current session.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id, uploadedDataStorageKey, players.length]);
+
   const openSelectedPlayerProfile = () => {
     if (!selectedPlayer) return;
     const name = String(selectedPlayer["Player Name"] || selectedPlayer["Full Player Name"] || "").trim();
@@ -752,17 +771,14 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
 
   const closeVisualDesigner = () => {
     setVisualDesignerOpen(false);
-    setPlayers([]);
-    setUploadedDataVersion("");
-    setFilteredPlayers([]);
-    setMetrics([]);
-    setCompetitions([]);
-    setSelectedPlayer(null);
-    setScatterMetrics({ x: "", y: "" });
+    try { sessionStorage.removeItem(visualDesignerOpenStorageKey); } catch {}
   };
 
   const openVisualDesigner = () => {
-    if (players.length) setVisualDesignerOpen(true);
+    if (players.length) {
+      setVisualDesignerOpen(true);
+      try { sessionStorage.setItem(visualDesignerOpenStorageKey, "true"); } catch {}
+    }
   };
 
   const applyFilters = () => {

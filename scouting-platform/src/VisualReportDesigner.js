@@ -1206,6 +1206,10 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         });
         await new Promise((resolve) => requestAnimationFrame(resolve));
         const previewRect = preview.getBoundingClientRect();
+        const chartFrameRects = cards.map((card) => {
+          const rect = card.getBoundingClientRect();
+          return { x: rect.left - previewRect.left, y: rect.top - previewRect.top, width: rect.width, height: rect.height };
+        });
         const chartRects = chartBodies.map((body) => {
           if (!body) return null;
           const rect = body.getBoundingClientRect();
@@ -1258,6 +1262,17 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           const y = rect.y + (rect.height - drawHeight) / 2;
           pdf.addImage(chart.dataUrl, "PNG", x * pageWidth / slideWidth, y * pageHeight / slideHeight, drawWidth * pageWidth / slideWidth, drawHeight * pageHeight / slideHeight, undefined, "FAST");
         });
+        // Chart PNG overlays can cover the CSS card stroke at the edges. Redraw
+        // each frame last so every card has a complete, clean outline in the PDF.
+        const frameHex = String(palette.line || "#b7d5c0").match(/^#?([\da-f]{6})$/i)?.[1];
+        if (frameHex) {
+          pdf.setDrawColor(parseInt(frameHex.slice(0, 2), 16), parseInt(frameHex.slice(2, 4), 16), parseInt(frameHex.slice(4, 6), 16));
+          pdf.setLineWidth(0.35);
+          chartFrameRects.forEach((rect) => {
+            if (!rect.width || !rect.height) return;
+            pdf.roundedRect(rect.x * pageWidth / slideWidth, rect.y * pageHeight / slideHeight, rect.width * pageWidth / slideWidth, rect.height * pageHeight / slideHeight, 2, 2, "S");
+          });
+        }
         const dossierExportName = dossierName || selectedDataPlayer || "player-dossier";
         pdf.save(`${dossierExportName.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "player-dossier"}.pdf`);
         setNotice("Dossier PDF downloaded on one portrait page with space around the charts.");
