@@ -58,11 +58,13 @@
 .vrd-pizza-legend i{width:10px;height:10px;border-radius:2px}
 .vrd-pizza-legend span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .vrd-pizza-legend b{color:var(--vrd-muted)}
-.vrd-pizza-metric-picker{display:grid;gap:5px;max-height:220px;overflow:auto;margin:0 0 17px;padding:9px;border:1px solid #d7dee8;border-radius:7px}
+.vrd-pizza-metric-picker{display:grid;gap:5px;max-height:none;overflow:visible;margin:0 0 17px;padding:9px;border:1px solid #d7dee8;border-radius:7px}
 .vrd-pizza-metric-picker>strong{position:sticky;top:-9px;padding:3px 0 7px;background:#fff;color:#35435a;font-size:12px}
-.vrd-pizza-metric-picker label{display:grid;grid-template-columns:16px minmax(0,1fr);align-items:center;gap:8px;margin:0;color:#36465d;font-size:12px}
-.vrd-sidebar .vrd-pizza-metric-picker input[type=checkbox]{width:16px;min-height:16px;margin:0;accent-color:#1a4d8f}
-.vrd-pizza-metric-picker label span{overflow-wrap:anywhere}
+.vrd-pizza-metric-picker>button{display:grid;grid-template-columns:20px minmax(0,1fr);align-items:center;gap:8px;width:100%;min-height:34px;margin:0;padding:3px 0;border:0;border-radius:4px;background:transparent;color:#36465d;font:inherit;font-size:13px;text-align:left;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.vrd-pizza-metric-picker>button:hover{background:#edf3fa}
+.vrd-pizza-metric-picker>button>span:last-child{overflow-wrap:anywhere}
+.vrd-metric-checkmark{display:grid;place-items:center;box-sizing:border-box;width:18px;height:18px;border:1.5px solid #8896a8;border-radius:4px;background:#fff;color:#fff;font-size:13px;font-weight:800;line-height:1}
+.vrd-pizza-metric-picker>button.is-selected .vrd-metric-checkmark{border-color:#1a4d8f;background:#1a4d8f}
 @media(max-width:680px){.vrd-pizza-legend{grid-template-columns:1fr}.vrd-pizza-center{width:78px;height:78px}.vrd-pizza-center img{width:48px;height:48px}}
 .vrd-radar-svg{display:block;width:100%;height:auto;max-height:510px;margin:8px auto;overflow:visible}
 .vrd-player-bars{display:grid;gap:16px;max-width:980px;margin:22px auto}
