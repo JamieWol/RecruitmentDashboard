@@ -244,17 +244,21 @@ function PizzaChart({ subject, badge, badgePlayer, uploadedPlayerPhotos, scores,
     const categoryEnd = -Math.PI / 2 + step * (memberIndexes[memberIndexes.length - 1] + 1);
     const categorySpan = categoryEnd - categoryStart;
     const groupMid = (categoryStart + categoryEnd) / 2;
-    // Let the group name follow the chart perimeter instead of rotating it as
-    // a straight label. Reverse the lower arcs so their text stays upright.
-    const arcSpan = Math.min(categorySpan, Math.PI * 2 - .08);
-    const arcStart = groupMid - arcSpan / 2;
-    const arcEnd = groupMid + arcSpan / 2;
-    const point = (angle) => [centerX + Math.cos(angle) * 286, centerY + Math.sin(angle) * 286];
-    const [x1, y1] = point(Math.sin(groupMid) > 0 ? arcEnd : arcStart);
-    const [x2, y2] = point(Math.sin(groupMid) > 0 ? arcStart : arcEnd);
-    const largeArc = arcSpan > Math.PI ? 1 : 0;
-    const sweep = Math.sin(groupMid) > 0 ? 0 : 1;
-    return { category, path: `M ${x1} ${y1} A 286 286 0 ${largeArc} ${sweep} ${x2} ${y2}` };
+    // Put the curved caption in a nearby slice gap, as before, but follow a
+    // short section of the rim so it stays close to the chart and clear of
+    // the metric values. Reverse lower arcs to keep their text upright.
+    const nearestGap = Math.round((groupMid + Math.PI / 2) / step);
+    const angle = -Math.PI / 2 + nearestGap * step;
+    const arcSpan = Math.min(categorySpan, Math.max(.16, category.length * .025));
+    const arcStart = angle - arcSpan / 2;
+    const arcEnd = angle + arcSpan / 2;
+    const radius = 258;
+    const point = (value) => [centerX + Math.cos(value) * radius, centerY + Math.sin(value) * radius];
+    const lowerHalf = Math.sin(angle) > 0;
+    const [x1, y1] = point(lowerHalf ? arcEnd : arcStart);
+    const [x2, y2] = point(lowerHalf ? arcStart : arcEnd);
+    const sweep = lowerHalf ? 0 : 1;
+    return { category, path: `M ${x1} ${y1} A ${radius} ${radius} 0 0 ${sweep} ${x2} ${y2}` };
   }).filter(Boolean);
   return <div className="vrd-pizza-wrap">
     <div className="vrd-pizza-graphic"><svg className="vrd-pizza-svg" viewBox="0 0 900 650" role="img" aria-label={`${subject} radial pizza chart with metric slices`}>
@@ -1098,7 +1102,6 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
 
         let slideWidth = 1000;
         let slideHeight = 0;
-        let exportChartFrameRects = [];
         const restoreDossierNodes = () => {
           dossierStyleSnapshots.forEach(([element, style]) => {
             if (style === null) element.removeAttribute("style");
@@ -1188,7 +1191,6 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             card.style.minWidth = "0";
             card.style.minHeight = "0";
             card.style.padding = "10px";
-            card.style.border = "0";
             card.style.overflow = "hidden";
             card.style.gridTemplateRows = "44px minmax(0, 1fr)";
             const body = card.querySelector(".vrd-dossier-chart-body");
@@ -1206,15 +1208,6 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
               content.style.transformOrigin = "top left";
             }
           });
-          // Store frame geometry in the export's 1000px design coordinate
-          // space, avoiding viewport zoom from getBoundingClientRect().
-          const canvasOffsetX = pagePad + (dossierWidth - canvasWidth) / 2;
-          exportChartFrameRects = cards.map((card) => ({
-            x: canvasOffsetX + (parseFloat(card.style.left) || 0),
-            y: chartTop + (parseFloat(card.style.top) || 0),
-            width: parseFloat(card.style.width) || 0,
-            height: parseFloat(card.style.height) || 0,
-          }));
         };
         prepareSlide();
         pdf = new jsPDF("p", "mm", [210, 210 * slideHeight / slideWidth]);
@@ -1288,17 +1281,6 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           const y = rect.y + (rect.height - drawHeight) / 2;
           pdf.addImage(chart.dataUrl, "PNG", x * pageWidth / slideWidth, y * pageHeight / slideHeight, drawWidth * pageWidth / slideWidth, drawHeight * pageHeight / slideHeight, undefined, "FAST");
         });
-        // Chart PNG overlays can cover the CSS card stroke at the edges. Redraw
-        // each frame last so every card has a complete, clean outline in the PDF.
-        const frameHex = String(palette.line || "#b7d5c0").match(/^#?([\da-f]{6})$/i)?.[1];
-        if (frameHex) {
-          pdf.setDrawColor(parseInt(frameHex.slice(0, 2), 16), parseInt(frameHex.slice(2, 4), 16), parseInt(frameHex.slice(4, 6), 16));
-          pdf.setLineWidth(0.35);
-          exportChartFrameRects.forEach((rect) => {
-            if (!rect.width || !rect.height) return;
-            pdf.roundedRect(rect.x * pageWidth / slideWidth, rect.y * pageHeight / slideHeight, rect.width * pageWidth / slideWidth, rect.height * pageHeight / slideHeight, 2, 2, "S");
-          });
-        }
         const dossierExportName = dossierName || selectedDataPlayer || "player-dossier";
         pdf.save(`${dossierExportName.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "player-dossier"}.pdf`);
         setNotice("Dossier PDF downloaded on one portrait page with space around the charts.");
