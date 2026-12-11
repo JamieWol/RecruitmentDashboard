@@ -249,7 +249,10 @@ function PizzaChart({ subject, badge, badgePlayer, uploadedPlayerPhotos, scores,
     // the metric values. Reverse lower arcs to keep their text upright.
     const nearestGap = Math.round((groupMid + Math.PI / 2) / step);
     const angle = -Math.PI / 2 + nearestGap * step;
-    const arcSpan = Math.min(categorySpan, Math.max(.16, category.length * .025));
+    // Text paths clip the first and last glyph when their arc is too short.
+    // Reserve a little more rim length for each category while staying in its
+    // own metric group.
+    const arcSpan = Math.min(categorySpan, Math.max(.18, category.length * .04));
     const arcStart = angle - arcSpan / 2;
     const arcEnd = angle + arcSpan / 2;
     const radius = 258;
@@ -1324,6 +1327,16 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           text.style.overflowWrap = "anywhere";
           text.style.whiteSpace = field.tagName === "TEXTAREA" ? "pre-wrap" : "normal";
           text.style.resize = "none";
+          if (field.matches(".vrd-dossier-chart-heading input")) {
+            text.className = "vrd-dossier-chart-title-export";
+            text.style.display = "block";
+            text.style.boxSizing = "border-box";
+            text.style.maxWidth = "100%";
+            text.style.whiteSpace = "nowrap";
+            text.style.overflow = "hidden";
+            text.style.textOverflow = "ellipsis";
+            text.style.overflowWrap = "normal";
+          }
           text.textContent = value || field.getAttribute("placeholder") || "";
           field.replaceWith(text);
           dossierPrintableSnapshots.push({ original: field, replacement: text });
