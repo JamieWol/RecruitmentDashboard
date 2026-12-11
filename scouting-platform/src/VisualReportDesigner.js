@@ -1033,17 +1033,30 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         preview.classList.add("vrd-dossier-slide-export");
         dossierSlideClassAdded = true;
 
-        // Capture each chart in its current editor state. Capturing a widened
-        // clone introduced large empty areas inside the chart images, making
-        // the actual plots look tiny when placed over the PDF frames.
+        // Capture each chart at its natural 900px design width. The editor's
+        // fit/crop transform is only for the live viewport; including it here
+        // would scale the chart once for the app frame and a second time for
+        // the PDF frame.
+        dossierChartExportHost = document.createElement("div");
+        dossierChartExportHost.className = "vrd-page-preview vrd-layout-wide vrd-dossier-preview vrd-export-chart-source";
+        Object.assign(dossierChartExportHost.style, { position: "fixed", left: "0", top: "0", width: "900px", height: "auto", minHeight: "0", maxWidth: "none", padding: "0", overflow: "visible", zIndex: "-1", pointerEvents: "none" });
+        ["--vrd-page", "--vrd-ink", "--vrd-muted", "--vrd-accent", "--vrd-banner-ink", "--vrd-soft", "--vrd-line"].forEach((name) => dossierChartExportHost.style.setProperty(name, getComputedStyle(preview).getPropertyValue(name)));
+        document.body.appendChild(dossierChartExportHost);
         const chartImages = await Promise.all(chartContents.map(async (sourceContent) => {
           if (!sourceContent) return null;
-          const rect = sourceContent.getBoundingClientRect();
-          const width = Math.max(1, rect.width);
-          const height = Math.max(1, rect.height);
-          const dataUrl = await toPng(sourceContent, { pixelRatio: 2, cacheBust: true, backgroundColor: palette.page });
+          const clone = sourceContent.cloneNode(true);
+          Object.assign(clone.style, { position: "relative", inset: "auto", display: "block", left: "0", top: "0", width: "900px", height: "auto", minHeight: "0", maxHeight: "none", overflow: "visible", visibility: "visible", transform: "none", zoom: "1", transformOrigin: "top left", margin: "0" });
+          dossierChartExportHost.appendChild(clone);
+          await new Promise((resolve) => requestAnimationFrame(resolve));
+          const width = Math.max(1, clone.scrollWidth || clone.getBoundingClientRect().width || 900);
+          const height = Math.max(1, clone.scrollHeight || clone.getBoundingClientRect().height || 600);
+          clone.style.height = `${height}px`;
+          const dataUrl = await toPng(clone, { pixelRatio: 2, width, height, cacheBust: true, backgroundColor: palette.page, style: { position: "relative", left: "0px", top: "0px", width: `${width}px`, height: `${height}px`, overflow: "visible", transform: "none", zoom: "1" } });
+          clone.remove();
           return { dataUrl, width, height };
         }));
+        dossierChartExportHost.remove();
+        dossierChartExportHost = null;
 
         const restoreDossierNodes = () => {
           dossierStyleSnapshots.forEach(([element, style]) => {
