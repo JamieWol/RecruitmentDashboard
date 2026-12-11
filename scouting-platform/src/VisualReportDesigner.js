@@ -77,7 +77,7 @@ const metricScoreLabel = (row, metric) => {
   return value === null ? String(raw).trim() : value.toFixed(2);
 };
 const lowerIsBetter = (metric) => /against|conceded|fouls?|turnovers?|loss(?:es)?|errors?|miscontrol|dispossessed|yellow cards?|red cards?/i.test(String(metric));
-const metricCategory = (metric) => /xg\s*assisted|deep progressions?/i.test(String(metric)) ? "Attacking" : /pass|cross|assist|key ball|chance creat|through ball|long ball|switch|progression|build.?up|possession/i.test(String(metric)) ? "Passing" : /tackl|interception|defen|duel|aerial|block|clearance|recover|pressure|pressing|foul|dispossess/i.test(String(metric)) ? "Defending" : "Attacking";
+const metricCategory = (metric) => /xg\s*assisted|deep progressions?|goals?|shots?|finishing|scoring|npxg/i.test(String(metric)) ? "Attacking" : /successful dribbles?|dribble|carry|on the ball|ball retention|ball control|possession|\bobv\b|xg.?buildup/i.test(String(metric)) ? "On The Ball" : /pass|cross|assist|key ball|chance creat|through ball|long ball|switch|progression|build.?up/i.test(String(metric)) ? "Passing" : /tackl|interception|defen|duel|aerial|block|clearance|recover|pressure|pressing|foul|dispossess/i.test(String(metric)) ? "Defending" : "Attacking";
 const vennCutoff = (rows, metric, threshold) => {
   const values = rows.map((row) => numberValue(row[metric])).filter((value) => value !== null).sort((a, b) => a - b);
   const cutoffIndex = Math.min(values.length - 1, Math.max(0, lowerIsBetter(metric)
@@ -221,7 +221,7 @@ function PizzaChart({ subject, badge, badgePlayer, uploadedPlayerPhotos, scores,
     const large = end - start > Math.PI ? 1 : 0;
     return `M ${osx} ${osy} A ${outer} ${outer} 0 ${large} 1 ${oex} ${oey} L ${iex} ${iey} A ${inner} ${inner} 0 ${large} 0 ${isx} ${isy} Z`;
   };
-  const categoryOrder = { Attacking: 0, Passing: 1, Defending: 2 };
+  const categoryOrder = { Attacking: 0, "On The Ball": 1, Passing: 2, Defending: 3 };
   const orderedScores = [...scores].sort((a, b) => categoryOrder[metricCategory(a.metric)] - categoryOrder[metricCategory(b.metric)] || String(a.metric).localeCompare(String(b.metric)));
   const step = (Math.PI * 2) / orderedScores.length;
   const gap = Math.min(.035, step * .12);
@@ -237,24 +237,24 @@ function PizzaChart({ subject, badge, badgePlayer, uploadedPlayerPhotos, scores,
     return { ...item, category: metricCategory(item.metric), backgroundPath: arcPath(start, end, innerRadius, outerRadius), averagePath: arcPath(start, end, innerRadius, Math.max(innerRadius + 1, avgRadius)), path: arcPath(start, end, innerRadius, Math.max(innerRadius + 1, radius)), color: pizzaColor, lx: centerX + Math.cos(mid) * labelRadius, ly: centerY + Math.sin(mid) * labelRadius, tx: centerX + Math.cos(mid) * (radius + 13), ty: centerY + Math.sin(mid) * (radius + 13), atx: centerX + Math.cos(mid) * avgLabelRadius - Math.sin(mid) * avgLabelOffset, aty: centerY + Math.sin(mid) * avgLabelRadius + Math.cos(mid) * avgLabelOffset, angle: mid, anchor: Math.cos(mid) > .2 ? "start" : Math.cos(mid) < -.2 ? "end" : "middle" };
   });
   const rings = [25, 50, 75, 100].map((score) => innerRadius + (outerRadius - innerRadius) * score / 100);
-  const categoryLabels = ["Attacking", "Passing", "Defending"].map((category) => {
+  const categoryLabels = ["Attacking", "On The Ball", "Passing", "Defending"].map((category) => {
     const memberIndexes = slices.map((slice, index) => slice.category === category ? index : -1).filter((index) => index >= 0);
     if (!memberIndexes.length) return null;
-    const groupStart = -Math.PI / 2 + step * memberIndexes[0];
-    const groupEnd = -Math.PI / 2 + step * (memberIndexes[memberIndexes.length - 1] + 1);
-    const groupMid = (groupStart + groupEnd) / 2;
-    // Place each caption at the nearest separator between the group's slices,
-    // so it sits in a gap instead of over one metric's sector.
-    const nearestGap = Math.round((groupMid + Math.PI / 2) / step);
-    let angle = -Math.PI / 2 + nearestGap * step;
-    // Passing can otherwise land at the exact leftmost point and read as a
-    // vertical caption sticking out from the chart. Use its adjacent gap.
-    if (category === "Passing" && Math.abs(Math.sin(angle)) < .25) angle -= step;
-    let rotation = angle * 180 / Math.PI + 90;
-    while (rotation > 90) rotation -= 180;
-    while (rotation < -90) rotation += 180;
-    rotation = Math.max(-55, Math.min(55, rotation));
-    return { category, x: centerX + Math.cos(angle) * 258, y: centerY + Math.sin(angle) * 258, rotation };
+    const categoryStart = -Math.PI / 2 + step * memberIndexes[0];
+    const categoryEnd = -Math.PI / 2 + step * (memberIndexes[memberIndexes.length - 1] + 1);
+    const categorySpan = categoryEnd - categoryStart;
+    const groupMid = (categoryStart + categoryEnd) / 2;
+    // Let the group name follow the chart perimeter instead of rotating it as
+    // a straight label. Reverse the lower arcs so their text stays upright.
+    const arcSpan = Math.min(categorySpan, Math.PI * 2 - .08);
+    const arcStart = groupMid - arcSpan / 2;
+    const arcEnd = groupMid + arcSpan / 2;
+    const point = (angle) => [centerX + Math.cos(angle) * 258, centerY + Math.sin(angle) * 258];
+    const [x1, y1] = point(Math.sin(groupMid) > 0 ? arcEnd : arcStart);
+    const [x2, y2] = point(Math.sin(groupMid) > 0 ? arcStart : arcEnd);
+    const largeArc = arcSpan > Math.PI ? 1 : 0;
+    const sweep = Math.sin(groupMid) > 0 ? 0 : 1;
+    return { category, path: `M ${x1} ${y1} A 258 258 0 ${largeArc} ${sweep} ${x2} ${y2}` };
   }).filter(Boolean);
   return <div className="vrd-pizza-wrap">
     <div className="vrd-pizza-graphic"><svg className="vrd-pizza-svg" viewBox="0 0 900 650" role="img" aria-label={`${subject} radial pizza chart with metric slices`}>
@@ -266,7 +266,8 @@ function PizzaChart({ subject, badge, badgePlayer, uploadedPlayerPhotos, scores,
       {showAverage && slices.map((slice) => <g key={`avg-label-${slice.metric}`}><rect x={slice.atx - 20} y={slice.aty - 9} width="40" height="18" rx="5" fill={palette.page} stroke={averageColor} strokeWidth="1.5"/><text x={slice.atx} y={slice.aty + 3.5} textAnchor="middle" fill={palette.ink} fontSize="9" fontWeight="700">{slice.averageScore}%</text></g>)}
       {slices.map((slice) => <g key={`score-${slice.metric}`}><rect x={slice.tx - 17} y={slice.ty - 9} width="34" height="18" rx="5" fill={palette.page} stroke={pizzaColor} strokeWidth="1.5"/><text x={slice.tx} y={slice.ty + 3.5} textAnchor="middle" fill={palette.ink} fontSize="9" fontWeight="700">{slice.score}%</text></g>)}
       {slices.map((slice) => <text key={`label-${slice.metric}`} x={slice.lx} y={slice.ly} textAnchor={slice.anchor} dominantBaseline="middle" fill={palette.ink} fillOpacity=".78" fontSize="9.5">{slice.metric.length > 22 ? `${slice.metric.slice(0, 21)}…` : slice.metric}</text>)}
-      {categoryLabels.map((label) => <text key={`category-${label.category}`} x={label.x} y={label.y} transform={`rotate(${label.rotation} ${label.x} ${label.y})`} textAnchor="middle" dominantBaseline="middle" fill={palette.muted} fillOpacity=".72" fontSize="10" fontWeight="700" letterSpacing=".75">{label.category.toUpperCase()}</text>)}
+      <defs>{categoryLabels.map((label) => <path key={`category-path-${label.category}`} id={`vrd-pizza-category-${label.category.toLowerCase().replace(/\s+/g, "-")}`} d={label.path} fill="none" />)}</defs>
+      {categoryLabels.map((label) => <text key={`category-${label.category}`} textAnchor="middle" dominantBaseline="middle" fill={palette.muted} fillOpacity=".72" fontSize="10" fontWeight="700" letterSpacing=".75"><textPath href={`#vrd-pizza-category-${label.category.toLowerCase().replace(/\s+/g, "-")}`} startOffset="50%">{label.category.toUpperCase()}</textPath></text>)}
     </svg><div className="vrd-pizza-center">{badgePlayer ? <PlayerVisualAvatar player={badgePlayer} size={72} uploadedPlayerPhotos={uploadedPlayerPhotos}/> : <ClubBadge club={badge} size={72}/>}</div></div>
     <div className="vrd-pizza-heading">{badgePlayer ? <PlayerVisualAvatar player={badgePlayer} size={27} uploadedPlayerPhotos={uploadedPlayerPhotos}/> : <ClubBadge club={badge} size={25}/>}<strong>{subject}</strong><span>Percentile profile</span></div>
     {showAverage && <div className="vrd-pizza-key"><span><i style={{ background: pizzaColor }} />{subject}</span><span><i style={{ background: averageColor }} />League average</span></div>}
@@ -507,13 +508,15 @@ function PlayerDataScatter({ rows, metricX, metricY, selectedName, uploadedPlaye
     const width = Math.min(190, Math.max(50, point.name.length * 5.1));
     const height = 15;
     const options = [];
-    for (const distance of [7, 19, 31, 43, 57, 71, 85, 99]) options.push(
-      { side: "right", vertical: "above", x: pointX + 17 + distance, y: pointY - height - 4 },
-      { side: "right", vertical: "below", x: pointX + 17 + distance, y: pointY + 4 },
-      { side: "left", vertical: "above", x: pointX - width - 17 - distance, y: pointY - height - 4 },
-      { side: "left", vertical: "below", x: pointX - width - 17 - distance, y: pointY + 4 },
-      { side: "center", vertical: "above", x: pointX - width / 2, y: pointY - height - 14 - distance },
-      { side: "center", vertical: "below", x: pointX - width / 2, y: pointY + 14 + distance },
+    for (const distance of [0, 8, 18, 32, 48, 66, 86]) options.push(
+      { side: "right", vertical: "center", x: pointX + 16 + distance, y: pointY - height / 2 },
+      { side: "left", vertical: "center", x: pointX - width - 16 - distance, y: pointY - height / 2 },
+      { side: "center", vertical: "above", x: pointX - width / 2, y: pointY - height - 16 - distance },
+      { side: "center", vertical: "below", x: pointX - width / 2, y: pointY + 16 + distance },
+      { side: "right", vertical: "above", x: pointX + 14 + distance, y: pointY - height - 13 },
+      { side: "right", vertical: "below", x: pointX + 14 + distance, y: pointY + 13 },
+      { side: "left", vertical: "above", x: pointX - width - 14 - distance, y: pointY - height - 13 },
+      { side: "left", vertical: "below", x: pointX - width - 14 - distance, y: pointY + 13 },
     );
     let best = null;
     options.forEach((option) => {
@@ -1079,6 +1082,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
 
         let slideWidth = 1000;
         let slideHeight = 0;
+        let exportChartFrameRects = [];
         const restoreDossierNodes = () => {
           dossierStyleSnapshots.forEach(([element, style]) => {
             if (style === null) element.removeAttribute("style");
@@ -1168,6 +1172,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             card.style.minWidth = "0";
             card.style.minHeight = "0";
             card.style.padding = "10px";
+            card.style.borderColor = "transparent";
             card.style.overflow = "hidden";
             card.style.gridTemplateRows = "44px minmax(0, 1fr)";
             const body = card.querySelector(".vrd-dossier-chart-body");
@@ -1185,6 +1190,15 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
               content.style.transformOrigin = "top left";
             }
           });
+          // Store frame geometry in the export's 1000px design coordinate
+          // space, avoiding viewport zoom from getBoundingClientRect().
+          const canvasOffsetX = pagePad + (dossierWidth - canvasWidth) / 2;
+          exportChartFrameRects = cards.map((card) => ({
+            x: canvasOffsetX + (parseFloat(card.style.left) || 0),
+            y: chartTop + (parseFloat(card.style.top) || 0),
+            width: parseFloat(card.style.width) || 0,
+            height: parseFloat(card.style.height) || 0,
+          }));
         };
         prepareSlide();
         pdf = new jsPDF("p", "mm", [210, 210 * slideHeight / slideWidth]);
@@ -1206,10 +1220,6 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         });
         await new Promise((resolve) => requestAnimationFrame(resolve));
         const previewRect = preview.getBoundingClientRect();
-        const chartFrameRects = cards.map((card) => {
-          const rect = card.getBoundingClientRect();
-          return { x: rect.left - previewRect.left, y: rect.top - previewRect.top, width: rect.width, height: rect.height };
-        });
         const chartRects = chartBodies.map((body) => {
           if (!body) return null;
           const rect = body.getBoundingClientRect();
@@ -1268,7 +1278,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         if (frameHex) {
           pdf.setDrawColor(parseInt(frameHex.slice(0, 2), 16), parseInt(frameHex.slice(2, 4), 16), parseInt(frameHex.slice(4, 6), 16));
           pdf.setLineWidth(0.35);
-          chartFrameRects.forEach((rect) => {
+          exportChartFrameRects.forEach((rect) => {
             if (!rect.width || !rect.height) return;
             pdf.roundedRect(rect.x * pageWidth / slideWidth, rect.y * pageHeight / slideHeight, rect.width * pageWidth / slideWidth, rect.height * pageHeight / slideHeight, 2, 2, "S");
           });
