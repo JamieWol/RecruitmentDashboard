@@ -1054,7 +1054,9 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           // width so their proportions stay consistent.
           const dossierWidth = Math.round(slideWidth * 0.58);
           const bannerHeight = 238;
-          const editorialHeight = 128;
+          const bulletRows = Math.max(dossierStrengths.length, dossierWeaknesses.length);
+          const summaryLines = String(dossierSummary || "").split("\n").length;
+          const editorialHeight = Math.min(300, 198 + Math.max(0, bulletRows - 3) * 18 + Math.max(0, summaryLines - 2) * 12);
           const chartTop = bannerHeight + editorialHeight + 30;
           const chartHeight = slideHeight - chartTop - pagePad;
           const canvasWidth = dossierWidth - pagePad * 2;
