@@ -185,6 +185,11 @@
 .vrd-exporting .vrd-dossier-note-heading button,.vrd-exporting .vrd-dossier-note-card li>button,.vrd-exporting .vrd-dossier-layout-actions{display:none!important}.vrd-exporting .vrd-dossier-note-card li>input,.vrd-exporting .vrd-dossier-summary textarea{border-color:transparent!important;outline:0!important}
 .vrd-dossier-chart{min-width:0!important;will-change:left,top,width,height}.vrd-dossier-chart-body{overflow:hidden!important}.vrd-dossier-content-frame{transform-origin:top left!important;will-change:transform,left,top}
 @media(max-width:760px){.vrd-dossier-editorial{grid-template-columns:minmax(0,1fr)}.vrd-dossier-editorial>.vrd-dossier-summary{grid-column:auto}.vrd-dossier-layout-actions{justify-content:stretch}.vrd-dossier-layout-actions button{width:100%}}
+/* Keep PDF banner sizing in sync with its export grid; reserve a clear top edge. */
+.vrd-dossier-slide-export .vrd-dossier-banner{display:grid!important;grid-template-rows:250px 110px!important;height:360px!important;min-height:360px!important;overflow:visible!important}
+.vrd-dossier-slide-export .vrd-dossier-banner-main{box-sizing:border-box!important;height:250px!important;min-height:250px!important;align-items:center!important;padding:22px 36px!important;gap:20px!important;overflow:visible!important}
+.vrd-dossier-slide-export .vrd-dossier-stats{box-sizing:border-box!important;min-height:110px!important;padding:8px 36px 12px!important}
+.vrd-dossier-slide-export .vrd-dossier-editorial{align-self:start!important;gap:10px!important;overflow:visible!important}
 .vrd-dossier-slide-export .vrd-dossier-banner{height:360px!important;grid-template-rows:250px auto!important}
 .vrd-dossier-slide-export .vrd-dossier-banner-main{height:250px!important;padding:18px 36px!important;gap:20px!important}
 .vrd-dossier-slide-export .vrd-dossier-photo{width:96px!important;height:96px!important}

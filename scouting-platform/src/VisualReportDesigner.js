@@ -1081,13 +1081,14 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           restoreDossierNodes();
           slideWidth = 1000;
           const pagePad = 32;
+          const pageTop = 26;
           const dossierWidth = slideWidth - pagePad * 2;
           const bannerHeight = 360;
           const bulletRows = Math.max(dossierStrengths.length, dossierWeaknesses.length);
           const summaryLines = String(dossierSummary || "").split("\n").length;
-          const editorialHeight = Math.max(250, 250 + Math.max(0, bulletRows - 3) * 18 + Math.max(0, summaryLines - 2) * 12);
-          const sectionGap = 22;
-          const chartTop = bannerHeight + editorialHeight + sectionGap * 2;
+          const editorialHeight = Math.max(210, 210 + Math.max(0, bulletRows - 3) * 18 + Math.max(0, summaryLines - 2) * 12);
+          const sectionGap = 12;
+          const chartTop = pageTop + bannerHeight + editorialHeight + sectionGap * 2;
           const canvasWidth = dossierWidth - 32;
           const sourceWidth = Math.max(1, sourceCanvasRect?.width || canvas?.clientWidth || canvasWidth);
           const sourceHeight = Math.max(1, sourceCanvasRect?.height || canvas?.clientHeight || 720);
@@ -1104,7 +1105,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           preview.style.maxWidth = "none";
           preview.style.height = `${slideHeight}px`;
           preview.style.minHeight = `${slideHeight}px`;
-          preview.style.padding = "0";
+          preview.style.padding = `${pageTop}px 0 0`;
           preview.style.overflow = "hidden";
           preview.style.boxShadow = "none";
           preview.style.boxSizing = "border-box";
@@ -1115,7 +1116,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             dossierRoot.style.width = `${dossierWidth}px`;
             dossierRoot.style.maxWidth = `${dossierWidth}px`;
             dossierRoot.style.margin = "0 auto";
-            dossierRoot.style.height = `${slideHeight - pagePad}px`;
+            dossierRoot.style.height = `${slideHeight - pageTop - pagePad}px`;
             dossierRoot.style.gridTemplateColumns = "minmax(0, 1fr)";
             dossierRoot.style.gridTemplateRows = `${bannerHeight}px ${editorialHeight}px ${scaledCanvasHeight}px`;
             dossierRoot.style.gap = `${sectionGap}px`;
