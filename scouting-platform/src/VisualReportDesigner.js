@@ -1016,13 +1016,11 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       preview.style.overflow = "visible";
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const landscape = layout === "Wide";
-      // Dossiers export as one landscape document page, while other reports
-      // continue to use the selected A4 page layout.
-      const pdf = showDossier
-        ? new jsPDF("landscape", "mm", "a4")
-        : new jsPDF(landscape ? "landscape" : "portrait", "mm", "a4");
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
+      // Dossiers use a portrait page whose height follows the chart layout.
+      // Other reports keep their selected A4 orientation.
+      let pdf = showDossier ? null : new jsPDF(landscape ? "landscape" : "portrait", "mm", "a4");
+      let pageWidth = pdf ? pdf.internal.pageSize.getWidth() : 0;
+      let pageHeight = pdf ? pdf.internal.pageSize.getHeight() : 0;
       const margin = showDossier ? 0 : 7;
       const printableWidth = pageWidth - margin * 2;
       const printableHeight = pageHeight - margin * 2;
@@ -1069,6 +1067,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         dossierChartExportHost.remove();
         dossierChartExportHost = null;
 
+        let slideWidth = 1000;
+        let slideHeight = 0;
         const restoreDossierNodes = () => {
           dossierStyleSnapshots.forEach(([element, style]) => {
             if (style === null) element.removeAttribute("style");
@@ -1079,28 +1079,27 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         };
         const prepareSlide = () => {
           restoreDossierNodes();
-          const slideWidth = 1400;
-          const slideHeight = 990;
-          const pagePad = 28;
-          // Keep the PDF sheet landscape, but size the dossier like the
-          // centered preview card in the app instead of stretching it edge to
-          // edge. This also keeps the chart canvas and banner on one shared
-          // width so their proportions stay consistent.
-          const dossierWidth = Math.round(slideWidth * 0.52);
-          const bannerHeight = 238;
+          slideWidth = 1000;
+          const pagePad = 32;
+          const dossierWidth = slideWidth - pagePad * 2;
+          const bannerHeight = 360;
           const bulletRows = Math.max(dossierStrengths.length, dossierWeaknesses.length);
           const summaryLines = String(dossierSummary || "").split("\n").length;
-          const editorialHeight = Math.min(300, 198 + Math.max(0, bulletRows - 3) * 18 + Math.max(0, summaryLines - 2) * 12);
-          const chartTop = bannerHeight + editorialHeight + 30;
-          const chartHeight = slideHeight - chartTop - pagePad;
-          const canvasWidth = dossierWidth - pagePad * 2;
+          const editorialHeight = Math.max(250, 250 + Math.max(0, bulletRows - 3) * 18 + Math.max(0, summaryLines - 2) * 12);
+          const sectionGap = 22;
+          const chartTop = bannerHeight + editorialHeight + sectionGap * 2;
+          const canvasWidth = dossierWidth - 32;
           const sourceWidth = Math.max(1, sourceCanvasRect?.width || canvas?.clientWidth || canvasWidth);
-          const sourceHeight = Math.max(1, sourceCanvasRect?.height || canvas?.clientHeight || chartHeight);
-          const chartScale = Math.min(canvasWidth / sourceWidth, chartHeight / sourceHeight);
+          const sourceHeight = Math.max(1, sourceCanvasRect?.height || canvas?.clientHeight || 720);
+          // Scale to the full page width and let the page grow vertically. A
+          // short landscape sheet was shrinking multi-row charts until they
+          // were unreadable.
+          const chartScale = canvasWidth / sourceWidth;
           const scaledCanvasWidth = sourceWidth * chartScale;
           const scaledCanvasHeight = sourceHeight * chartScale;
           const chartOffsetX = (canvasWidth - scaledCanvasWidth) / 2;
-          const chartOffsetY = (chartHeight - scaledCanvasHeight) / 2;
+          const chartOffsetY = 0;
+          slideHeight = chartTop + scaledCanvasHeight + pagePad;
           preview.style.width = `${slideWidth}px`;
           preview.style.maxWidth = "none";
           preview.style.height = `${slideHeight}px`;
@@ -1116,10 +1115,10 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             dossierRoot.style.width = `${dossierWidth}px`;
             dossierRoot.style.maxWidth = `${dossierWidth}px`;
             dossierRoot.style.margin = "0 auto";
-            dossierRoot.style.height = "100%";
+            dossierRoot.style.height = `${slideHeight - pagePad}px`;
             dossierRoot.style.gridTemplateColumns = "minmax(0, 1fr)";
-            dossierRoot.style.gridTemplateRows = `${bannerHeight}px ${editorialHeight}px minmax(0, 1fr)`;
-            dossierRoot.style.gap = "12px";
+            dossierRoot.style.gridTemplateRows = `${bannerHeight}px ${editorialHeight}px ${scaledCanvasHeight}px`;
+            dossierRoot.style.gap = `${sectionGap}px`;
             dossierRoot.style.overflow = "hidden";
           }
           if (banner) {
@@ -1148,7 +1147,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             const left = chartOffsetX + ((sourceRect?.left || 0) - (sourceCanvasRect?.left || 0)) * chartScale;
             const top = chartOffsetY + ((sourceRect?.top || 0) - (sourceCanvasRect?.top || 0)) * chartScale;
             const width = (sourceRect?.width || canvasWidth) * chartScale;
-            const height = (sourceRect?.height || chartHeight) * chartScale;
+            const height = (sourceRect?.height || sourceHeight) * chartScale;
             card.style.display = "grid";
             card.style.position = "absolute";
             card.style.left = `${left}px`;
@@ -1177,6 +1176,9 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           });
         };
         prepareSlide();
+        pdf = new jsPDF("p", "mm", [210, 210 * slideHeight / slideWidth]);
+        pageWidth = pdf.internal.pageSize.getWidth();
+        pageHeight = pdf.internal.pageSize.getHeight();
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(resolve))));
         // Recalculate each inner chart's fit after the export grid has settled.
         // A uniform scale keeps circles, axes, labels, and pitch proportions intact.
@@ -1229,11 +1231,11 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           text.style.overflowWrap = "anywhere";
           text.style.whiteSpace = field.tagName === "TEXTAREA" ? "pre-wrap" : "normal";
           text.style.resize = "none";
-          text.textContent = value;
+          text.textContent = value || field.getAttribute("placeholder") || "";
           field.replaceWith(text);
           dossierPrintableSnapshots.push({ original: field, replacement: text });
         });
-        const png = await toPng(preview, { pixelRatio: 2, backgroundColor: palette.page, width: 1400, height: 990, cacheBust: true });
+        const png = await toPng(preview, { pixelRatio: 2, backgroundColor: palette.page, width: slideWidth, height: slideHeight, cacheBust: true });
         pdf.addImage(png, "PNG", 0, 0, pageWidth, pageHeight, undefined, "FAST");
         chartImages.forEach((chart, index) => {
           const rect = chartRects[index];
@@ -1243,11 +1245,11 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
           const drawHeight = chart.height * containScale;
           const x = rect.x + (rect.width - drawWidth) / 2;
           const y = rect.y + (rect.height - drawHeight) / 2;
-          pdf.addImage(chart.dataUrl, "PNG", x * pageWidth / 1400, y * pageHeight / 990, drawWidth * pageWidth / 1400, drawHeight * pageHeight / 990, undefined, "FAST");
+          pdf.addImage(chart.dataUrl, "PNG", x * pageWidth / slideWidth, y * pageHeight / slideHeight, drawWidth * pageWidth / slideWidth, drawHeight * pageHeight / slideHeight, undefined, "FAST");
         });
         const dossierExportName = dossierName || selectedDataPlayer || "player-dossier";
         pdf.save(`${dossierExportName.trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "player-dossier"}.pdf`);
-        setNotice("Dossier PDF downloaded as one landscape page with charts fitted proportionally.");
+        setNotice("Dossier PDF downloaded on one portrait page with space around the charts.");
         return;
       }
       const width = Math.max(preview.scrollWidth, preview.clientWidth);
