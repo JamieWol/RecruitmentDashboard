@@ -678,6 +678,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [notice, setNotice] = useState("");
   const [dossierItems, setDossierItems] = useState(saved.dossierItems || []);
   const [dossierPlayer, setDossierPlayer] = useState(saved.dossierPlayer || "");
+  const [dossierSourceRows, setDossierSourceRows] = useState(saved.dossierSourceRows || null);
+  const [dossierSourceMetrics, setDossierSourceMetrics] = useState(saved.dossierSourceMetrics || null);
   const [dossierSummary, setDossierSummary] = useState(saved.dossierSummary || "");
   const [dossierStrengths, setDossierStrengths] = useState(saved.dossierStrengths || []);
   const [dossierWeaknesses, setDossierWeaknesses] = useState(saved.dossierWeaknesses || []);
@@ -687,7 +689,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [savedDossiers, setSavedDossiers] = useState(() => {
     try { const value = JSON.parse(localStorage.getItem(savedDossiersKey) || "[]"); return Array.isArray(value) ? value : []; } catch { return []; }
   });
-  const [selectedSavedDossier, setSelectedSavedDossier] = useState("");
+  const [selectedSavedDossier, setSelectedSavedDossier] = useState(saved.activeSavedDossierId || "");
   const [showDossier, setShowDossier] = useState(Boolean(saved.showDossier));
   const [dossierPhotoUnavailable, setDossierPhotoUnavailable] = useState(false);
   useEffect(() => { if (resetPlayerSelection) onPlayerSelectionReset?.(); }, [resetPlayerSelection, onPlayerSelectionReset]);
@@ -699,8 +701,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     if (previousFooter && /analysis$/i.test(previousFooter) && !/scoutpro/i.test(previousFooter)) setFooter(`${nextPlayer} Analysis`);
   };
   useEffect(() => {
-    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, defaultTitleContext: defaultTitle, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, defaultPlayerContext: defaultPlayer, headToHeadPlayers, uploadedPlayerPhotos, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier })); } catch {}
-  }, [persistKey, defaultPlayer, defaultTitle, activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, headToHeadPlayers, uploadedPlayerPhotos, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier]);
+    try { localStorage.setItem(persistKey, JSON.stringify({ activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, defaultTitleContext: defaultTitle, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, defaultPlayerContext: defaultPlayer, headToHeadPlayers, uploadedPlayerPhotos, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, activeSavedDossierId: selectedSavedDossier, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier })); } catch {}
+  }, [persistKey, defaultPlayer, defaultTitle, activePanel, visual, theme, layout, backgroundStyle, accent, vennColors, highlightVennCenter, outlineSelectedPlayer, heading, subheading, scatterTitle, footer, labels, metricX, metricY, metricZ, threshold, highlightedTeam, highlightedMiddleTeam, selectedDataPlayer, headToHeadPlayers, uploadedPlayerPhotos, pizzaMetrics, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, search, selectedReportId, secondReportId, dossierItems, dossierPlayer, selectedSavedDossier, dossierSummary, dossierStrengths, dossierWeaknesses, dossierStats, dossierScoutRating, showDossier]);
   const palette = { ...PALETTES[theme], accent };
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -763,9 +765,12 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     if (selected[1] !== metricY) setMetricY(selected[1] || "");
     if (selected[2] !== metricZ) setMetricZ(selected[2] || "");
   }, [isPlayerData, visual, pizzaMetricOptions, metricX, metricY, metricZ]);
-  const selectedPlayerRow = rows.find((row) => dataPlayerName(row) === selectedDataPlayer) || {};
+  const activeSavedDossier = savedDossiers.find((item) => item.id === selectedSavedDossier);
+  const dossierDataRows = activeSavedDossier?.rows || dossierSourceRows || rows;
+  const dossierDataMetrics = activeSavedDossier?.metrics || dossierSourceMetrics || metrics;
+  const selectedPlayerRow = dossierDataRows.find((row) => dataPlayerName(row) === selectedDataPlayer) || {};
   const selectedPlayerPhoto = uploadedPlayerPhotos[selectedDataPlayer] || dataPlayerPhoto(selectedPlayerRow) || `https://syjsmvvsvvprxibqoizw.supabase.co/storage/v1/object/public/player-photos/player-photos/${playerPhotoPath(selectedDataPlayer)}.png`;
-  const dossierRow = rows.find((row) => dataPlayerName(row) === dossierPlayer) || selectedPlayerRow;
+  const dossierRow = dossierDataRows.find((row) => dataPlayerName(row) === dossierPlayer) || selectedPlayerRow;
   const dossierName = dossierPlayer || selectedDataPlayer;
   const dossierPhoto = uploadedPlayerPhotos[dossierName] || dataPlayerPhoto(dossierRow) || `https://syjsmvvsvvprxibqoizw.supabase.co/storage/v1/object/public/player-photos/player-photos/${playerPhotoPath(dossierName)}.png`;
   const dossierDetails = [["Position", ["Primary Position", "Position", "Display Position", "Role"]], ["Age", ["Age"]], ["Nationality", ["Nationality", "Nationalities"]], ["Preferred foot", ["Preferred Foot", "Preferred foot", "Foot", "foot"]], ["Height", ["Height", "Height (cm)"]], ["Minutes", ["Minutes Played", "Minutes", "Min"]], ["Competition", ["Competition Name", "Competition", "League"]]]
@@ -839,6 +844,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     const priorRow = dossierItems.slice(Math.max(0, dossierItems.length - columns));
     const nextY = dossierItems.length === 0 || column > 0 ? (priorRow[0]?.y || 0) : Math.max(...priorRow.map((existing) => (existing.y || 0) + (existing.height || 460))) + 18;
     const item = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, visual, player: selectedDataPlayer, title: currentChartTitle, metricX, metricY, metricZ, pizzaMetrics: [...pizzaMetrics], headToHeadPlayers: [...headToHeadPlayers], threshold, pizzaColor, averageColor, showAverage, showFindingBoxes, redThreshold, amberThreshold, pizzaCaption, vennColors: { ...vennColors }, highlightVennCenter, outlineSelectedPlayer, footer, x: columns === 2 ? column * 50 : 0, y: nextY, width: columns === 2 ? 50 : 100, height: 460, fit: "fit" };
+    if (!dossierSourceRows) { setDossierSourceRows(rows); setDossierSourceMetrics(metrics); }
     setDossierItems((current) => [...current, item]);
     setDossierPlayer(selectedDataPlayer);
     setNotice(`${currentChartTitle} added to the dossier.`);
@@ -881,17 +887,16 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       return { ...entry, x: width === 100 ? 0 : Math.min(entry.x || 0, 50), width, height };
     }));
   };
-  const startNewDossier = () => { setDossierItems([]); setDossierPlayer(selectedDataPlayer); setDossierSummary(""); setDossierStrengths([]); setDossierWeaknesses([]); setShowDossier(true); setNotice(`Started a dossier for ${selectedDataPlayer}.`); };
+  const startNewDossier = () => { setDossierItems([]); setDossierPlayer(selectedDataPlayer); setDossierSourceRows(rows); setDossierSourceMetrics(metrics); setDossierSummary(""); setDossierStrengths([]); setDossierWeaknesses([]); setShowDossier(true); setSelectedSavedDossier(""); setNotice(`Started a dossier for ${selectedDataPlayer}.`); };
   const saveCurrentDossier = () => {
     const proposedName = `${dossierPlayer || selectedDataPlayer || "Player"} dossier`;
     const name = window.prompt("Name this dossier so you can reopen it later:", proposedName)?.trim();
     if (!name) return;
-    const savedDossier = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name, player: dossierPlayer || selectedDataPlayer, items: dossierItems, summary: dossierSummary, strengths: dossierStrengths, weaknesses: dossierWeaknesses, stats: dossierStats, scoutRating: dossierScoutRating, savedAt: new Date().toISOString() };
-    setSavedDossiers((current) => {
-      const updated = [savedDossier, ...current.filter((item) => item.name.toLowerCase() !== name.toLowerCase())];
-      try { localStorage.setItem(savedDossiersKey, JSON.stringify(updated)); } catch {}
-      return updated;
-    });
+    const savedDossier = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name, player: dossierPlayer || selectedDataPlayer, rows: dossierSourceRows || activeSavedDossier?.rows || rows, metrics: dossierSourceMetrics || activeSavedDossier?.metrics || metrics, items: dossierItems, summary: dossierSummary, strengths: dossierStrengths, weaknesses: dossierWeaknesses, stats: dossierStats, scoutRating: dossierScoutRating, savedAt: new Date().toISOString() };
+    const updated = [savedDossier, ...savedDossiers.filter((item) => item.name.toLowerCase() !== name.toLowerCase())];
+    try { localStorage.setItem(savedDossiersKey, JSON.stringify(updated)); }
+    catch { setNotice("Could not save this dossier because browser storage is full. Remove old saved dossiers or use a smaller dataset."); return; }
+    setSavedDossiers(updated);
     setSelectedSavedDossier(savedDossier.id);
     setNotice(`Saved “${name}”.`);
   };
@@ -900,22 +905,28 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     if (!savedDossier) return;
     setDossierItems(savedDossier.items || []);
     setDossierPlayer(savedDossier.player || "");
+    setDossierSourceRows(Array.isArray(savedDossier.rows) ? savedDossier.rows : rows);
+    setDossierSourceMetrics(Array.isArray(savedDossier.metrics) ? savedDossier.metrics : metrics);
     setDossierSummary(savedDossier.summary || "");
     setDossierStrengths(savedDossier.strengths || []);
     setDossierWeaknesses(savedDossier.weaknesses || []);
     setDossierStats(savedDossier.stats || []);
     setDossierScoutRating(savedDossier.scoutRating || { now: { stars: 0, tier: "", note: "" }, potential: { stars: 0, tier: "", note: "" } });
-    if (rows.some((row) => dataPlayerName(row) === savedDossier.player)) handleDataPlayerChange(savedDossier.player);
+    setSelectedSavedDossier(savedDossier.id);
+    if ((savedDossier.rows || rows).some((row) => dataPlayerName(row) === savedDossier.player)) {
+      setSelectedDataPlayer(savedDossier.player);
+      setHeading(savedDossier.player);
+    }
     setShowDossier(true);
     setNotice(`Opened “${savedDossier.name}”.`);
   };
   const renderPlayerChart = (config) => {
-    const props = { rows, metrics, selectedName: config.player, uploadedPlayerPhotos, palette };
+    const props = { rows: dossierDataRows, metrics: dossierDataMetrics, selectedName: config.player, uploadedPlayerPhotos, palette };
     if (config.visual === "pizza") return <PlayerDataPizza {...props} selectedMetrics={config.pizzaMetrics} pizzaColor={config.pizzaColor} averageColor={config.averageColor} showAverage={config.showAverage} caption={config.pizzaCaption} />;
     if (config.visual === "radar") return <PlayerDataRadar {...props} selectedMetrics={config.pizzaMetrics} showAverage={config.showAverage} averageColor={config.averageColor === "#253b70" ? palette.muted : config.averageColor} />;
     if (config.visual === "metric-bars") return <PlayerDataBars {...props} selectedMetrics={config.pizzaMetrics} redThreshold={config.redThreshold} amberThreshold={config.amberThreshold} />;
     if (config.visual === "head-to-head") return <PlayerHeadToHead {...props} selectedMetrics={config.pizzaMetrics} selectedPlayers={config.headToHeadPlayers} />;
-    if (config.visual === "scorecard") return <PlayerScorecard rows={rows} metrics={metrics} selectedMetrics={config.pizzaMetrics} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} redThreshold={config.redThreshold} amberThreshold={config.amberThreshold} />;
+    if (config.visual === "scorecard") return <PlayerScorecard rows={dossierDataRows} metrics={dossierDataMetrics} selectedMetrics={config.pizzaMetrics} uploadedPlayerPhotos={uploadedPlayerPhotos} palette={palette} redThreshold={config.redThreshold} amberThreshold={config.amberThreshold} />;
     if (config.visual === "venn") return <PlayerDataVenn {...props} selectedMetrics={[config.metricX, config.metricY, config.metricZ]} threshold={config.threshold} colors={config.vennColors} highlightCenter={config.highlightVennCenter} outlineSelected={config.outlineSelectedPlayer} />;
     if (config.visual === "player-ranking") return <PlayerRankingBars {...props} metric={config.metricX} />;
     return <PlayerDataScatter {...props} metricX={config.metricX} metricY={config.metricY} showFindingBoxes={config.showFindingBoxes} chartTitle={config.title} footer={config.footer} />;
