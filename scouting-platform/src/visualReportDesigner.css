@@ -190,6 +190,15 @@
 .vrd-dossier-slide-export .vrd-dossier-banner-main{box-sizing:border-box!important;height:250px!important;min-height:250px!important;align-items:center!important;padding:22px 36px!important;gap:20px!important;overflow:visible!important}
 .vrd-dossier-slide-export .vrd-dossier-stats{box-sizing:border-box!important;min-height:110px!important;padding:8px 36px 12px!important}
 .vrd-dossier-slide-export .vrd-dossier-editorial{align-self:start!important;gap:10px!important;overflow:visible!important}
+.vrd-saved-dossier-picker{position:relative;flex:0 1 240px;min-width:185px;max-width:260px}
+.vrd-saved-dossier-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;width:100%;min-height:38px;padding:7px 10px;border:1px solid var(--vrd-line)!important;border-radius:7px;background:var(--vrd-page)!important;color:var(--vrd-ink)!important;font:600 12px Arial,sans-serif!important;text-align:left;cursor:pointer}
+.vrd-saved-dossier-trigger span{flex:none;font-size:17px}
+.vrd-saved-dossier-menu{position:absolute;z-index:30;right:0;top:calc(100% + 4px);width:max(100%,260px);max-height:260px;overflow:auto;padding:5px;border:1px solid var(--vrd-line);border-radius:8px;background:var(--vrd-page);box-shadow:0 8px 22px #0002}
+.vrd-saved-dossier-option{display:flex;align-items:center;gap:5px;padding:2px;border-radius:5px}
+.vrd-saved-dossier-option:hover,.vrd-saved-dossier-option[aria-selected="true"]{background:var(--vrd-soft)}
+.vrd-saved-dossier-load{flex:1;min-width:0;padding:8px;border:0!important;background:transparent!important;color:var(--vrd-ink)!important;font:12px Arial,sans-serif!important;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.vrd-dossier-layout-actions .vrd-saved-dossier-delete{display:grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:0!important;border-radius:5px;background:transparent!important;color:#bd2d36!important;font:700 20px/1 Arial,sans-serif!important;cursor:pointer}
+.vrd-dossier-layout-actions .vrd-saved-dossier-delete:hover{background:#bd2d3615!important}
 .vrd-dossier-slide-export .vrd-dossier-banner{height:360px!important;grid-template-rows:250px auto!important}
 .vrd-dossier-slide-export .vrd-dossier-banner-main{height:250px!important;padding:18px 36px!important;gap:20px!important}
 .vrd-dossier-slide-export .vrd-dossier-photo{width:96px!important;height:96px!important}
