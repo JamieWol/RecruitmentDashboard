@@ -113,6 +113,9 @@
 .vrd-player-venn-item.has-outline{box-sizing:border-box;padding:3px 2px;border:1.5px solid #f2bf3d!important;border-radius:8px;background:color-mix(in srgb,#f2bf3d 12%,transparent)!important}
 .vrd-player-venn-item.has-outline small{font-weight:800}
 .vrd-player-venn-avatar>.vrd-player-visual-avatar{width:26px;height:26px}.vrd-player-venn-avatar>.vrd-player-visual-avatar>.vrd-player-visual-photo{object-fit:cover!important;padding:0!important;border:0!important}
+.vrd-player-venn-avatar>.vrd-player-visual-avatar{box-sizing:border-box!important;overflow:hidden!important}
+.vrd-player-venn-item .vrd-player-visual-avatar>img{box-sizing:border-box!important;width:100%!important;height:100%!important;padding:3px!important;border:0!important;border-radius:50%!important;background:#fff!important;object-fit:contain!important}
+.vrd-player-venn-item .vrd-player-visual-avatar>.vrd-player-badge-fallback{box-sizing:border-box!important;width:100%!important;height:100%!important;padding:1px!important;border-radius:50%!important;object-fit:contain!important}
 .vrd-player-venn-avatar>img:nth-child(2){position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover;border-radius:50%}
 .vrd-player-venn{margin-top:62px}
 .vrd-player-venn>.vrd-pizza-heading{position:absolute;z-index:3;top:-38px;right:0;left:0}
