@@ -213,7 +213,7 @@ function TeamVenn({ rows, teamKey, metrics, threshold, highlightedMiddleTeam, co
 
 function PizzaChart({ subject, badge, badgePlayer, uploadedPlayerPhotos, scores, palette, pizzaColor, averageColor, showAverage, caption }) {
   if (scores.length < 2) return <div className="vrd-empty">Choose at least two numeric measures for the pizza chart.</div>;
-  const centerX = 450; const centerY = 360; const innerRadius = 78; const outerRadius = 238;
+  const centerX = 450; const centerY = 350; const innerRadius = 78; const outerRadius = 238;
   const arcPath = (start, end, inner, outer) => {
     const polar = (radius, angle) => [centerX + Math.cos(angle) * radius, centerY + Math.sin(angle) * radius];
     const [osx, osy] = polar(outer, start); const [oex, oey] = polar(outer, end);
@@ -225,7 +225,7 @@ function PizzaChart({ subject, badge, badgePlayer, uploadedPlayerPhotos, scores,
   const orderedScores = [...scores].sort((a, b) => categoryOrder[metricCategory(a.metric)] - categoryOrder[metricCategory(b.metric)] || String(a.metric).localeCompare(String(b.metric)));
   const step = (Math.PI * 2) / orderedScores.length;
   const gap = Math.min(.035, step * .12);
-  const slices = orderedScores.slice(0, 15).map((item, index) => {
+  const slices = orderedScores.map((item, index) => {
     const start = -Math.PI / 2 + step * index + gap / 2;
     const end = -Math.PI / 2 + step * (index + 1) - gap / 2;
     const radius = innerRadius + (outerRadius - innerRadius) * Math.max(0, Math.min(100, item.score)) / 100;
@@ -249,12 +249,12 @@ function PizzaChart({ subject, badge, badgePlayer, uploadedPlayerPhotos, scores,
     const arcSpan = Math.min(categorySpan, Math.PI * 2 - .08);
     const arcStart = groupMid - arcSpan / 2;
     const arcEnd = groupMid + arcSpan / 2;
-    const point = (angle) => [centerX + Math.cos(angle) * 258, centerY + Math.sin(angle) * 258];
+    const point = (angle) => [centerX + Math.cos(angle) * 286, centerY + Math.sin(angle) * 286];
     const [x1, y1] = point(Math.sin(groupMid) > 0 ? arcEnd : arcStart);
     const [x2, y2] = point(Math.sin(groupMid) > 0 ? arcStart : arcEnd);
     const largeArc = arcSpan > Math.PI ? 1 : 0;
     const sweep = Math.sin(groupMid) > 0 ? 0 : 1;
-    return { category, path: `M ${x1} ${y1} A 258 258 0 ${largeArc} ${sweep} ${x2} ${y2}` };
+    return { category, path: `M ${x1} ${y1} A 286 286 0 ${largeArc} ${sweep} ${x2} ${y2}` };
   }).filter(Boolean);
   return <div className="vrd-pizza-wrap">
     <div className="vrd-pizza-graphic"><svg className="vrd-pizza-svg" viewBox="0 0 900 650" role="img" aria-label={`${subject} radial pizza chart with metric slices`}>
@@ -666,6 +666,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [photoUnavailable, setPhotoUnavailable] = useState(false);
   const photoInputRef = useRef(null);
   const [pizzaMetrics, setPizzaMetrics] = useState(saved.pizzaMetrics || metrics.slice(0, 8));
+  const metricSelectionInitialized = useRef(false);
   const [pizzaColor, setPizzaColor] = useState(saved.pizzaColor || "#d946ef");
   const [averageColor, setAverageColor] = useState(saved.averageColor || "#253b70");
   const [showAverage, setShowAverage] = useState(saved.showAverage || false);
@@ -725,11 +726,15 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     if (!pizzaMetricOptions.length) return;
     setPizzaMetrics((current) => {
       const currentSelection = Array.isArray(current) ? current : [];
-      const availableSelection = currentSelection.filter((metric) => pizzaMetricOptions.includes(metric)).slice(0, 15);
+      if (!metricSelectionInitialized.current) {
+        metricSelectionInitialized.current = true;
+        return [...pizzaMetricOptions];
+      }
+      const availableSelection = currentSelection.filter((metric) => pizzaMetricOptions.includes(metric));
       if (availableSelection.length) {
         return availableSelection.length === currentSelection.length ? current : availableSelection;
       }
-      return pizzaMetricOptions.slice(0, Math.min(8, pizzaMetricOptions.length));
+      return [...pizzaMetricOptions];
     });
   }, [pizzaMetricOptions]);
   useEffect(() => {
@@ -745,10 +750,10 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const togglePizzaMetric = (metric) => setPizzaMetrics((current) => {
     const availableSelection = (Array.isArray(current) ? current : []).filter((item) => pizzaMetricOptions.includes(item));
     if (availableSelection.includes(metric)) return availableSelection.filter((item) => item !== metric);
-    if (availableSelection.length >= 15) return availableSelection;
     return [...availableSelection, metric];
   });
-  const renderMetricPicker = (title) => <div className="vrd-pizza-metric-picker"><strong>{title}</strong><small>{pizzaMetrics.filter((metric) => pizzaMetricOptions.includes(metric)).length} of 15 selected. Choose up to 15 metrics.</small>{pizzaMetricOptions.map((metric) => <label key={metric}><input type="checkbox" checked={pizzaMetrics.includes(metric)} onChange={() => togglePizzaMetric(metric)} /><span>{metric}</span></label>)}</div>;
+  const allPizzaMetricsSelected = pizzaMetricOptions.length > 0 && pizzaMetricOptions.every((metric) => pizzaMetrics.includes(metric));
+  const renderMetricPicker = (title) => <div className="vrd-pizza-metric-picker"><div className="vrd-pizza-metric-toolbar"><strong>{title}</strong><button type="button" onClick={() => setPizzaMetrics(allPizzaMetricsSelected ? [] : [...pizzaMetricOptions])}>{allPizzaMetricsSelected ? "Clear all" : "Select all"}</button></div><small>{pizzaMetrics.filter((metric) => pizzaMetricOptions.includes(metric)).length} of {pizzaMetricOptions.length} selected.</small>{pizzaMetricOptions.map((metric) => <label key={metric}><input type="checkbox" checked={pizzaMetrics.includes(metric)} onChange={() => togglePizzaMetric(metric)} /><span>{metric}</span></label>)}</div>;
   const filteredReports = useMemo(() => {
     const q = search.trim().toLowerCase();
     return reports.filter((report) => !q || [playerName(report), playerClub(report), report.position, report.report?.conclusion].join(" ").toLowerCase().includes(q));
@@ -1067,14 +1072,25 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         const chartImages = await Promise.all(chartContents.map(async (sourceContent) => {
           if (!sourceContent) return null;
           const clone = sourceContent.cloneNode(true);
+          // Keep the dossier chart ancestors around the clone. Descendant
+          // rules (including scatter title hiding and chart width limits)
+          // depend on these classes and were missing from the previous PNG.
+          const exportCard = document.createElement("section");
+          exportCard.className = "vrd-dossier-chart";
+          Object.assign(exportCard.style, { position: "relative", display: "block", left: "0", top: "0", width: "900px", height: "auto", minWidth: "0", minHeight: "0", maxWidth: "none", padding: "0", border: "0", overflow: "visible", background: "transparent" });
+          const exportBody = document.createElement("div");
+          exportBody.className = "vrd-dossier-chart-body";
+          Object.assign(exportBody.style, { position: "relative", display: "block", inset: "auto", width: "900px", height: "auto", minHeight: "0", maxHeight: "none", overflow: "visible" });
           Object.assign(clone.style, { position: "relative", inset: "auto", display: "block", left: "0", top: "0", width: "900px", height: "auto", minHeight: "0", maxHeight: "none", overflow: "visible", visibility: "visible", transform: "none", zoom: "1", transformOrigin: "top left", margin: "0" });
-          dossierChartExportHost.appendChild(clone);
+          exportBody.appendChild(clone);
+          exportCard.appendChild(exportBody);
+          dossierChartExportHost.appendChild(exportCard);
           await new Promise((resolve) => requestAnimationFrame(resolve));
           const width = Math.max(1, clone.scrollWidth || clone.getBoundingClientRect().width || 900);
           const height = Math.max(1, clone.scrollHeight || clone.getBoundingClientRect().height || 600);
           clone.style.height = `${height}px`;
           const dataUrl = await toPng(clone, { pixelRatio: 2, width, height, cacheBust: true, backgroundColor: palette.page, style: { position: "relative", left: "0px", top: "0px", width: `${width}px`, height: `${height}px`, overflow: "visible", transform: "none", zoom: "1" } });
-          clone.remove();
+          exportCard.remove();
           return { dataUrl, width, height };
         }));
         dossierChartExportHost.remove();
@@ -1172,7 +1188,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             card.style.minWidth = "0";
             card.style.minHeight = "0";
             card.style.padding = "10px";
-            card.style.borderColor = "transparent";
+            card.style.border = "0";
             card.style.overflow = "hidden";
             card.style.gridTemplateRows = "44px minmax(0, 1fr)";
             const body = card.querySelector(".vrd-dossier-chart-body");

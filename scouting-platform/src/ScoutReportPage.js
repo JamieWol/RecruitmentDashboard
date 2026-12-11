@@ -30,11 +30,14 @@ import {
   Legend
 } from "recharts";
 
-const defaultScoutReportFilters = { minMinutes: 0, maxMinutes: 99999, competition: "All", positions: [] };
+const defaultScoutReportFilters = { minMinutes: "", maxMinutes: "", competition: "All", positions: [] };
 const readScoutReportFilters = (storageKey = "scoutReportFilters") => {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || sessionStorage.getItem("scoutReportFilters") || "null");
-    return { ...defaultScoutReportFilters, ...(saved || {}), positions: Array.isArray(saved?.positions) ? saved.positions : [] };
+    const filters = { ...defaultScoutReportFilters, ...(saved || {}), positions: Array.isArray(saved?.positions) ? saved.positions : [] };
+    if (filters.minMinutes === 0) filters.minMinutes = "";
+    if (filters.maxMinutes === 99999) filters.maxMinutes = "";
+    return filters;
   } catch {
     return { ...defaultScoutReportFilters };
   }
@@ -49,6 +52,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   const filtersStorageKey = `scoutReportFilters:${user?.id || "anonymous"}`;
   const canUseFullTools = hasFullToolAccess(profile, entitlement, workspaceEntitlement);
   const [players, setPlayers] = useState([]);
+  const [uploadedFileName, setUploadedFileName] = useState("");
   const [uploadedDataVersion, setUploadedDataVersion] = useState("");
   const [freshPlayerUpload, setFreshPlayerUpload] = useState(false);
   const [publishedReports, setPublishedReports] = useState([]);
@@ -646,7 +650,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   };
 
 
-  const processRows = (rows, { preserveSelection = false, preserveFilters = false, freshUpload = false } = {}) => {
+  const processRows = (rows, { preserveSelection = false, preserveFilters = false, freshUpload = false, fileName = "" } = {}) => {
     const parsed = (rows || []).map((p) => {
       const obj = {};
       Object.keys(p || {}).forEach((k) => {
@@ -657,7 +661,8 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
 
     const normalized = normalizeRows(parsed);
     const serializedData = JSON.stringify(normalized);
-    try { sessionStorage.setItem(uploadedDataStorageKey, serializedData); } catch {}
+    setUploadedFileName(fileName);
+    try { sessionStorage.setItem(uploadedDataStorageKey, JSON.stringify({ rows: normalized, fileName })); } catch {}
     let dataHash = 2166136261;
     for (let index = 0; index < serializedData.length; index += 1) {
       dataHash ^= serializedData.charCodeAt(index);
@@ -671,8 +676,8 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     const ranked = sortRowsByScore(normalized, detected);
     const activeFilters = preserveFilters ? readScoutReportFilters(filtersStorageKey) : { ...defaultScoutReportFilters };
     const filteredRanked = ranked.filter((player) =>
-      (activeFilters.minMinutes === 0 || (player["Minutes Played"] ?? 0) >= activeFilters.minMinutes) &&
-      (activeFilters.maxMinutes === 99999 || (player["Minutes Played"] ?? 0) <= activeFilters.maxMinutes) &&
+      (activeFilters.minMinutes === "" || (player["Minutes Played"] ?? 0) >= Number(activeFilters.minMinutes)) &&
+      (activeFilters.maxMinutes === "" || (player["Minutes Played"] ?? 0) <= Number(activeFilters.maxMinutes)) &&
       (activeFilters.competition === "All" || normalizeCompetitionValue(getCompetitionValue(player)) === normalizeCompetitionValue(activeFilters.competition)) &&
       (activeFilters.positions.length === 0 || activeFilters.positions.includes(String(player["Primary Position"] ?? "")))
     );
@@ -713,7 +718,11 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     if (!user?.id || players.length) return;
     try {
       const sessionData = sessionStorage.getItem(uploadedDataStorageKey);
-      if (sessionData) processRows(JSON.parse(sessionData), { preserveSelection: true, preserveFilters: true });
+      if (sessionData) {
+        const savedUpload = JSON.parse(sessionData);
+        const restoredRows = Array.isArray(savedUpload) ? savedUpload : savedUpload?.rows;
+        if (Array.isArray(restoredRows)) processRows(restoredRows, { preserveSelection: true, preserveFilters: true, fileName: savedUpload?.fileName || "" });
+      }
     } catch {
       try { sessionStorage.removeItem(uploadedDataStorageKey); } catch {}
     }
@@ -743,7 +752,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   const handleUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    e.target.value = "";
+    const fileNameForDisplay = file.name;
 
     const fileName = file.name.toLowerCase();
 
@@ -756,7 +765,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
       if (!sheet) return;
 
       const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: true });
-      processRows(rawRows, { freshUpload: true });
+      processRows(rawRows, { freshUpload: true, fileName: fileNameForDisplay });
       return;
     }
 
@@ -764,7 +773,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
       header: true,
       skipEmptyLines: true,
       complete: (res) => {
-        processRows(res.data, { freshUpload: true });
+        processRows(res.data, { freshUpload: true, fileName: fileNameForDisplay });
       },
     });
   };
@@ -783,8 +792,8 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
 
   const applyFilters = () => {
     const f = players.filter((p) =>
-      (filters.minMinutes === 0 || (p["Minutes Played"] ?? 0) >= filters.minMinutes) &&
-      (filters.maxMinutes === 99999 || (p["Minutes Played"] ?? 0) <= filters.maxMinutes) &&
+      (filters.minMinutes === "" || (p["Minutes Played"] ?? 0) >= Number(filters.minMinutes)) &&
+      (filters.maxMinutes === "" || (p["Minutes Played"] ?? 0) <= Number(filters.maxMinutes)) &&
       (filters.competition === "All" ? true : normalizeCompetitionValue(getCompetitionValue(p)) === normalizeCompetitionValue(filters.competition)) &&
       (filters.positions.length === 0 ? true : filters.positions.includes(String(p["Primary Position"] ?? "")))
     );
@@ -1070,7 +1079,8 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
     }}>
       <h1 style={{ color: "#1f77b4", textAlign:"center" }}>Create Scouting & Analysis Reports</h1>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 10, margin: "10px auto 18px" }}>
-        <input aria-label="Upload player data" type="file" accept=".csv,.xlsx,.xls" onChange={handleUpload} />
+        <input aria-label="Upload player data" type="file" accept=".csv,.xlsx,.xls" onClick={e => { e.currentTarget.value = ""; }} onChange={handleUpload} />
+        {uploadedFileName && <span role="status" style={{ fontSize: 12, color: "#245b48", fontWeight: 600 }}>Loaded: {uploadedFileName}</span>}
         <button type="button" disabled={!players.length} onClick={openVisualDesigner} style={{ background: players.length ? "#1f77b4" : "#8ea4b8", color: "#fff", border: 0, borderRadius: 8, padding: "11px 16px", fontWeight: 700, cursor: players.length ? "pointer" : "not-allowed" }}>Design player visuals</button>
       </div>
 
@@ -1080,8 +1090,8 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
         <div className="sr-scout-filter-panel" style={{ background:"rgba(255,255,255,0.95)", padding:16, borderRadius:12, boxShadow:"0 4px 12px rgba(0,0,0,0.08)", height:"fit-content" }}>
           <h3 style={{ marginTop:0, marginBottom:12, color:"#1f77b4" }}>Filters</h3>
           <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
-            <div><label style={{ fontSize:12, fontWeight:600 }}>Min Minutes</label><input type="number" value={filters.minMinutes} onChange={e => setFilters({...filters, minMinutes:Number(e.target.value)})} /></div>
-            <div><label style={{ fontSize:12, fontWeight:600 }}>Max Minutes</label><input type="number" value={filters.maxMinutes} onChange={e => setFilters({...filters, maxMinutes:Number(e.target.value)})} /></div>
+            <div><label style={{ fontSize:12, fontWeight:600 }}>Min Minutes</label><input type="number" value={filters.minMinutes} onChange={e => setFilters({...filters, minMinutes:e.target.value})} /></div>
+            <div><label style={{ fontSize:12, fontWeight:600 }}>Max Minutes</label><input type="number" value={filters.maxMinutes} onChange={e => setFilters({...filters, maxMinutes:e.target.value})} /></div>
             <div><label style={{ fontSize:12, fontWeight:600 }}>Competition</label>
               <select value={filters.competition} onChange={e=>setFilters({...filters, competition:e.target.value})} style={{ width: "100%", maxWidth: "100%", boxSizing: "border-box" }}>
 
