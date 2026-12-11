@@ -649,6 +649,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [amberThreshold, setAmberThreshold] = useState(saved.amberThreshold ?? 75);
   const [pizzaCaption, setPizzaCaption] = useState(saved.pizzaCaption || "");
   const [search, setSearch] = useState(saved.search || "");
+  const [playerDropdownOpen, setPlayerDropdownOpen] = useState(false);
+  const [playerSearch, setPlayerSearch] = useState("");
   const [selectedReportId, setSelectedReportId] = useState(saved.selectedReportId || String(reports[0]?.id || reports[0]?.assignment_id || ""));
   const [secondReportId, setSecondReportId] = useState(saved.secondReportId || String(reports[1]?.id || reports[1]?.assignment_id || ""));
   const [notice, setNotice] = useState("");
@@ -678,12 +680,10 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       return !q || String(searchableValue || "").toLowerCase().includes(q);
     });
   }, [rows, search, teamKey, mode]);
-  const playerOptions = useMemo(() => {
-    const selectedRow = rows.find((row) => dataPlayerName(row) === selectedDataPlayer);
-    return selectedRow && !filteredRows.some((row) => dataPlayerName(row) === selectedDataPlayer)
-      ? [selectedRow, ...filteredRows]
-      : filteredRows;
-  }, [rows, filteredRows, selectedDataPlayer]);
+  const matchingPlayerRows = useMemo(() => {
+    const query = playerSearch.trim().toLowerCase();
+    return rows.filter((row) => !query || dataPlayerName(row).toLowerCase().includes(query));
+  }, [rows, playerSearch]);
   const middleTeams = useMemo(() => getMiddleTeams(filteredRows, teamKey, [metricX, metricY, metricZ], threshold), [filteredRows, teamKey, metricX, metricY, metricZ, threshold]);
   const pizzaMetricOptions = useMemo(() => metrics.filter((metric) => rows.some((row) => numberValue(row[metric]) !== null) && (mode !== "player-data" || (!/^(id|age|dob|birth|year|number|shirt|minutes played)$/i.test(metric) && !/name|team|club|position|nationality|competition|league|country|photo|url/i.test(metric)))), [metrics, mode, rows]);
   useEffect(() => { if (!pizzaMetrics.length && pizzaMetricOptions.length) setPizzaMetrics(pizzaMetricOptions.slice(0, 8)); }, [pizzaMetricOptions, pizzaMetrics.length]);
@@ -1205,8 +1205,12 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             </>}
             <label><span>Team labels</span><select value={labels} onChange={(event) => setLabels(event.target.value)}><option>Standouts</option><option>All</option><option>Selected only</option></select></label>
           </> : isPlayerData ? <>
-            <label><span>Search players</span><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Type a player name" /></label>
-            <label><span>Player</span><select value={selectedDataPlayer} onChange={(event) => handleDataPlayerChange(event.target.value)}>{playerOptions.map((row, index) => <option key={`${dataPlayerName(row)}-${index}`}>{dataPlayerName(row)}</option>)}</select></label>
+            <label><span>Player</span><div className={`vrd-player-combobox${playerDropdownOpen ? " is-open" : ""}`}>
+              <button type="button" className="vrd-player-combobox-trigger" aria-haspopup="listbox" aria-expanded={playerDropdownOpen} onClick={() => { setPlayerDropdownOpen((open) => !open); setPlayerSearch(""); }}><span>{selectedDataPlayer || "Select player"}</span><i aria-hidden="true">⌄</i></button>
+              {playerDropdownOpen && <div className="vrd-player-combobox-menu"><input autoFocus aria-label="Search players" value={playerSearch} onChange={(event) => setPlayerSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") { setPlayerDropdownOpen(false); setPlayerSearch(""); } }} placeholder="Type a player name" />
+                <div className="vrd-player-combobox-options" role="listbox" aria-label="Players">{matchingPlayerRows.length ? matchingPlayerRows.map((row, index) => { const name = dataPlayerName(row); return <button type="button" role="option" aria-selected={name === selectedDataPlayer} key={`${name}-${index}`} onClick={() => { handleDataPlayerChange(name); setPlayerDropdownOpen(false); setPlayerSearch(""); }}>{name}</button>; }) : <p>No players found.</p>}</div>
+              </div>}
+            </div></label>
             {visual === "scatter" ? <>
               <label><span>Horizontal measure</span><select value={metricX} onChange={(event) => { const nextMetric = event.target.value; setMetricX(nextMetric); setScatterTitle(`${metricY} vs ${nextMetric}`); }}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
               <label><span>Vertical measure</span><select value={metricY} onChange={(event) => { const nextMetric = event.target.value; setMetricY(nextMetric); setScatterTitle(`${nextMetric} vs ${metricX}`); }}>{metrics.map((metric) => <option key={metric}>{metric}</option>)}</select></label>
