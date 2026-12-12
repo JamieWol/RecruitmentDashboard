@@ -199,7 +199,7 @@ function TeamGraphic({ type, rows, teamKey, metricX, metricY, metricZ, threshold
   if (type === "pizza") return <TeamPizza rows={rows} teamKey={teamKey} metrics={metrics} selectedTeam={highlighted} selectedMetrics={pizzaMetrics} pizzaColor={pizzaColor} averageColor={averageColor} showAverage={showAverage} caption={pizzaCaption} palette={palette} />;
   const values = rows.map((row) => ({ name: String(row[teamKey] || "Team"), x: numberValue(row[metricX]), y: numberValue(row[metricY]) })).filter((row) => row.x !== null && row.y !== null);
   if (!values.length) return <div className="vrd-empty">Choose two numeric measures to preview the chart.</div>;
-  if (type === "venn") return <TeamVenn rows={rows} teamKey={teamKey} metrics={[metricX, metricY, metricZ]} threshold={threshold} highlightedMiddleTeam={highlightedMiddleTeam} colors={vennColors} highlightCenter={highlightVennCenter} palette={palette} />;
+  if (type === "venn") return <TeamVenn rows={rows} teamKey={teamKey} metrics={[metricX, metricY, metricZ]} threshold={threshold} highlightedTeam={highlighted} highlightedMiddleTeam={highlightedMiddleTeam} colors={vennColors} highlightCenter={highlightVennCenter} palette={palette} />;
   if (type === "ranking") {
     const ranked = [...values].sort((a, b) => (b.y ?? 0) - (a.y ?? 0)).slice(0, 10);
     const max = Math.max(1, ...ranked.map((row) => row.y));
@@ -272,7 +272,7 @@ function VennPairwiseFills({ prefix, colors }) {
   </>;
 }
 
-function TeamVenn({ rows, teamKey, metrics, threshold, highlightedMiddleTeam, colors, highlightCenter, palette }) {
+function TeamVenn({ rows, teamKey, metrics, threshold, highlightedTeam, highlightedMiddleTeam, colors, highlightCenter, palette }) {
   const validMetrics = metrics.filter(Boolean);
   if (validMetrics.length < 3) return <div className="vrd-empty">Choose three numeric measures for the Venn diagram.</div>;
   const distinctMetrics = [...new Set(validMetrics)];
@@ -288,7 +288,7 @@ function TeamVenn({ rows, teamKey, metrics, threshold, highlightedMiddleTeam, co
   });
   const regions = [["a", 27, 42], ["b", 73, 42], ["c", 50, 87], ["ab", 50, 23], ["ac", 39, 65], ["bc", 61, 65], ["abc", 50, 49]];
   return <div className="vrd-venn-wrap"><svg className="vrd-venn-svg" viewBox="0 0 800 440" role="img" aria-label="Teams meeting three metric criteria"><defs><path id="vrd-team-arc-a" d="M 138 190 A 162 162 0 0 1 300 28"/><path id="vrd-team-arc-b" d="M 500 28 A 162 162 0 0 1 662 190"/><path id="vrd-team-arc-c" d="M 238 290 A 162 162 0 0 0 562 290"/></defs><circle cx="300" cy="190" r="150" fill={colors.a || "#68aa5d"} fillOpacity=".12" stroke={colors.a || "#68aa5d"} strokeOpacity=".8" strokeWidth="2"/><circle cx="500" cy="190" r="150" fill={colors.b || "#df82aa"} fillOpacity=".12" stroke={colors.b || "#df82aa"} strokeOpacity=".8" strokeWidth="2"/><circle cx="400" cy="290" r="150" fill={colors.c || "#6ab5a1"} fillOpacity=".12" stroke={colors.c || "#6ab5a1"} strokeOpacity=".8" strokeWidth="2"/><VennPairwiseFills prefix="vrd-team" colors={colors}/>{highlightCenter && groups.abc.length > 0 && <path d="M 443.54 146.46 A 150 150 0 0 1 400 301.80 A 150 150 0 0 1 356.46 146.46 A 150 150 0 0 1 443.54 146.46 Z" fill={colors.center || "#e93697"} fillOpacity=".92" stroke={palette.page} strokeWidth="1.5"/>}<VennArcCaption pathId="vrd-team-arc-a" metric={distinctMetrics[0]} threshold={threshold}/><VennArcCaption pathId="vrd-team-arc-b" metric={distinctMetrics[1]} threshold={threshold}/><VennArcCaption pathId="vrd-team-arc-c" metric={distinctMetrics[2]} threshold={threshold}/></svg>
-    {regions.map(([key, left, top]) => <div className={`vrd-venn-region vrd-venn-region-${key}`} style={{ left: `${left}%`, top: `${top}%` }} key={key}><div>{groups[key].map((club, index) => <span className={`vrd-venn-team-item${key === "abc" && club === highlightedMiddleTeam ? " is-selected" : ""}`} title={club} key={`${club}-${index}`}><ClubBadge club={club} size={23}/><small>{club}</small></span>)}</div></div>)}
+    {regions.map(([key, left, top]) => <div className={`vrd-venn-region vrd-venn-region-${key}`} style={{ left: `${left}%`, top: `${top}%` }} key={key}><div>{groups[key].map((club, index) => { const matches = (candidate) => candidate && String(candidate).trim().toLocaleLowerCase() === String(club).trim().toLocaleLowerCase(); const isSelected = matches(highlightedTeam); const isMiddleHighlight = key === "abc" && matches(highlightedMiddleTeam); return <span className={`vrd-venn-team-item${isSelected ? " is-selected" : ""}${isMiddleHighlight ? " is-middle-highlight" : ""}`} title={club} key={`${club}-${index}`}><ClubBadge club={club} size={23}/><small>{club}</small></span>; })}</div></div>)}
     <p className="vrd-venn-note">Teams qualify when they meet the {threshold.toLowerCase()} threshold for each selected measure.</p>
   </div>;
 }

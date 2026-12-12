@@ -482,3 +482,7 @@
 .vrd-team-dossier-banner .vrd-dossier-stats>label{border-top:0;padding-top:0}
 @media(max-width:760px){.vrd-team-dossier-banner .vrd-dossier-stats{padding:10px 16px 14px!important}}
 .vrd-dossier-slide-export .vrd-team-dossier-banner .vrd-dossier-stats{padding:10px 30px 10px!important}
+.vrd-venn-team-item.is-selected{position:relative;z-index:6}
+.vrd-venn-team-item.is-selected img{outline:3px solid var(--vrd-accent)!important;outline-offset:2px;box-shadow:0 0 0 2px var(--vrd-page),0 2px 7px #0006}
+.vrd-venn-team-item.is-selected small{font-weight:800;text-decoration:underline;text-decoration-color:var(--vrd-accent);text-underline-offset:2px}
+.vrd-venn-team-item.is-middle-highlight img{outline:2px solid #f2bf3d!important;outline-offset:2px}
