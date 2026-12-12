@@ -4,6 +4,7 @@ import jsPDF from "jspdf";
 import { ClubBadge } from "./ClubBadge";
 import { clubBadgePathFor } from "./clubBadgePaths";
 import { supabase } from "./supabaseClient";
+import { useAuth } from "./AuthContext";
 import "./visualReportDesigner.css";
 
 const PALETTES = {
@@ -680,6 +681,7 @@ function ScoutGraphic({ type, reports, selectedId, secondId, palette }) {
 }
 
 export default function VisualReportDesigner({ mode, rows = [], reports = [], teamKey = "Team", metrics = [], selectedTeam = "", defaultTitle = "Visual report", defaultPlayer = "", resetPlayerSelection = false, onPlayerSelectionReset, persistKey = `scoutpro-visual-designer:${mode}`, onClose }) {
+  const { user, refreshAppState } = useAuth();
   const saved = useMemo(() => {
     try {
       const current = localStorage.getItem(persistKey);
@@ -781,13 +783,52 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [savedDossiers, setSavedDossiers] = useState(() => {
     try { const value = JSON.parse(localStorage.getItem(savedDossiersKey) || "[]"); return Array.isArray(value) ? value : []; } catch { return []; }
   });
+  const [savedDossiersLocalKey, setSavedDossiersLocalKey] = useState(savedDossiersKey);
+  const [savedDossiersCloudScope, setSavedDossiersCloudScope] = useState("");
+  const savedDossierCloudQueue = useRef(Promise.resolve());
   const [selectedSavedDossier, setSelectedSavedDossier] = useState(saved.activeSavedDossierId || "");
   const initialSavedDossierId = useRef(saved.activeSavedDossierId || "").current;
   const [savedDossierMenuOpen, setSavedDossierMenuOpen] = useState(false);
   const [showDossier, setShowDossier] = useState(Boolean(saved.showDossier));
   const [dossierPhotoUnavailable, setDossierPhotoUnavailable] = useState(false);
   useEffect(() => { if (resetPlayerSelection) onPlayerSelectionReset?.(); }, [resetPlayerSelection, onPlayerSelectionReset]);
-  useEffect(() => { try { localStorage.setItem(savedDossiersKey, JSON.stringify(savedDossiers)); } catch {} }, [savedDossiersKey, savedDossiers]);
+  useEffect(() => {
+    setSavedDossiersLocalKey(savedDossiersKey);
+    try { const value = JSON.parse(localStorage.getItem(savedDossiersKey) || "[]"); setSavedDossiers(Array.isArray(value) ? value : []); } catch { setSavedDossiers([]); }
+  }, [savedDossiersKey]);
+  useEffect(() => { if (savedDossiersLocalKey !== savedDossiersKey) return; try { localStorage.setItem(savedDossiersKey, JSON.stringify(savedDossiers)); } catch {} }, [savedDossiersKey, savedDossiersLocalKey, savedDossiers]);
+  useEffect(() => {
+    if (!user?.id) { setSavedDossiersCloudScope(""); return undefined; }
+    let active = true;
+    setSavedDossiersCloudScope("");
+    (async () => {
+      const { data, error } = await supabase.from("user_app_state").select("playerSummaries").eq("user_id", user.id).maybeSingle();
+      if (error) { console.error("Could not load saved dossiers from this account", error); return; }
+      if (!active) return;
+      const cloudDossiers = data?.playerSummaries?.__visualReportDossiers || [];
+      const localDossiers = (() => { try { const value = JSON.parse(localStorage.getItem(savedDossiersKey) || "[]"); return Array.isArray(value) ? value : []; } catch { return []; } })();
+      const matchingCloud = Array.isArray(cloudDossiers) ? cloudDossiers.filter((item) => item?.designerKey === persistKey) : [];
+      const merged = new Map(matchingCloud.map((item) => [String(item.id), item]));
+      localDossiers.forEach((item) => { if (item?.id && !merged.has(String(item.id))) merged.set(String(item.id), { ...item, designerKey: persistKey }); });
+      setSavedDossiers([...merged.values()].sort((a, b) => String(b.updatedAt || b.id).localeCompare(String(a.updatedAt || a.id))));
+      setSavedDossiersCloudScope(`${user.id}:${persistKey}`);
+    })().catch((error) => console.error("Could not load saved dossiers from this account", error));
+    return () => { active = false; };
+  }, [user?.id, persistKey, savedDossiersKey]);
+  useEffect(() => {
+    if (!user?.id || savedDossiersCloudScope !== `${user.id}:${persistKey}`) return;
+    const currentDossiers = savedDossiers.map((item) => ({ ...item, designerKey: persistKey }));
+    savedDossierCloudQueue.current = savedDossierCloudQueue.current.catch(() => {}).then(async () => {
+      const { data, error: readError } = await supabase.from("user_app_state").select("playerSummaries").eq("user_id", user.id).maybeSingle();
+      if (readError) throw readError;
+      const playerSummaries = data?.playerSummaries || {};
+      const allDossiers = Array.isArray(playerSummaries.__visualReportDossiers) ? playerSummaries.__visualReportDossiers : [];
+      const mergedDossiers = [...allDossiers.filter((item) => item?.designerKey !== persistKey), ...currentDossiers];
+      const { error: writeError } = await supabase.from("user_app_state").upsert({ user_id: user.id, playerSummaries: { ...playerSummaries, __visualReportDossiers: mergedDossiers }, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+      if (writeError) throw writeError;
+      await refreshAppState?.();
+    }).catch((error) => console.error("Could not sync saved dossiers to this account", error));
+  }, [savedDossiers, savedDossiersCloudScope, user?.id, persistKey, refreshAppState]);
   const handleDataPlayerChange = (nextPlayer) => {
     const previousFooter = String(footer || "").trim();
     setSelectedDataPlayer(nextPlayer);
@@ -1010,6 +1051,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     const savedDossier = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       name,
+      updatedAt: new Date().toISOString(),
+      designerKey: persistKey,
       entityType: isTeam ? "team" : "player",
       player: dossierPlayer || selectedDataPlayer,
       team: isTeam ? dossierPlayer || highlightedTeam : undefined,
