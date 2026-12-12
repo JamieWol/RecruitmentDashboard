@@ -76,6 +76,14 @@ const teamDossierStats = (stats = []) => TEAM_DOSSIER_STAT_LABELS.map((label) =>
   const match = stats.find((stat) => aliases.includes(String(stat?.label || "").trim().toLowerCase()));
   return { label, value: match?.value || "" };
 });
+const teamDossierStatsWithGoalDifference = (stats = []) => {
+  const goals = String(stats[0]?.value ?? "").trim();
+  const conceded = String(stats[1]?.value ?? "").trim();
+  const goalsValue = goals ? numberValue(goals) : null;
+  const concededValue = conceded ? numberValue(conceded) : null;
+  const difference = goalsValue === null || concededValue === null ? "" : String(goalsValue - concededValue);
+  return stats.map((stat, index) => index === 2 ? { ...stat, value: difference } : stat);
+};
 const metricScoreLabel = (row, metric) => {
   const raw = row?.[metric];
   if (raw === null || raw === undefined || String(raw).trim() === "") return "—";
@@ -872,6 +880,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   }, [initialSavedDossierId, savedDossiers]);
   const dossierDataRows = activeSavedDossier?.rows || dossierSourceRows || rows;
   const dossierDataMetrics = activeSavedDossier?.metrics || dossierSourceMetrics || metrics;
+  const dossierStatsForDisplay = isTeam ? teamDossierStatsWithGoalDifference(dossierStats) : dossierStats;
   const dossierTeamRow = dossierDataRows.find((row) => String(row?.[teamKey] || "") === (dossierPlayer || highlightedTeam)) || {};
   const selectedPlayerRow = dossierDataRows.find((row) => dataPlayerName(row) === selectedDataPlayer) || {};
   const selectedPlayerPhoto = uploadedPlayerPhotos[selectedDataPlayer] || dataPlayerPhoto(selectedPlayerRow) || `https://syjsmvvsvvprxibqoizw.supabase.co/storage/v1/object/public/player-photos/player-photos/${playerPhotoPath(selectedDataPlayer)}.png`;
@@ -1010,7 +1019,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       summary: dossierSummary,
       strengths: dossierStrengths,
       weaknesses: dossierWeaknesses,
-      stats: dossierStats,
+      stats: isTeam ? teamDossierStatsWithGoalDifference(dossierStats) : dossierStats,
       scoutRating: dossierScoutRating,
       appearance: {
         theme,
@@ -1577,7 +1586,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             {photoUploadMessage && <span className="vrd-player-photo-status">{photoUploadMessage}</span>}
           </div>}
           {showDossier && isTeam ? <div className="vrd-player-dossier vrd-team-dossier">
-            <header className="vrd-dossier-banner vrd-team-dossier-banner"><div className="vrd-dossier-banner-main"><div className="vrd-dossier-club-badge"><PlayerClubBadge player={dossierTeamRow} size={68}/></div><div className="vrd-team-dossier-heading"><span>TEAM DOSSIER</span><h1>{dossierPlayer || highlightedTeam || "Team"}</h1><small>{dossierDataRows.length} teams · {dossierDataMetrics.length} measures in comparison group</small></div></div><div className="vrd-dossier-stats">{dossierStats.slice(0, 5).map((stat, index) => <label key={index}><input aria-label={`Team statistic ${index + 1} label`} value={stat.label} onChange={(event) => setDossierStats((current) => current.map((entry, i) => i === index ? { ...entry, label: event.target.value } : entry))}/><input aria-label={`${stat.label || `Team statistic ${index + 1}`} value`} inputMode="decimal" placeholder="Add value" value={stat.value} onChange={(event) => setDossierStats((current) => current.map((entry, i) => i === index ? { ...entry, value: event.target.value } : entry))}/></label>)}</div></header>
+            <header className="vrd-dossier-banner vrd-team-dossier-banner"><div className="vrd-dossier-banner-main"><div className="vrd-dossier-club-badge"><PlayerClubBadge player={dossierTeamRow} size={68}/></div><div className="vrd-team-dossier-heading"><span>TEAM DOSSIER</span><h1>{dossierPlayer || highlightedTeam || "Team"}</h1><small>{dossierDataRows.length} teams · {dossierDataMetrics.length} measures in comparison group</small></div></div><div className="vrd-dossier-stats">{dossierStatsForDisplay.slice(0, 5).map((stat, index) => <label key={index}><input aria-label={`Team statistic ${index + 1} label`} value={stat.label} onChange={(event) => setDossierStats((current) => current.map((entry, i) => i === index ? { ...entry, label: event.target.value } : entry))}/><input aria-label={`${stat.label || `Team statistic ${index + 1}`} value`} inputMode="decimal" placeholder={isTeam && index === 2 ? "Calculated from goals" : "Add value"} value={stat.value} readOnly={isTeam && index === 2} onChange={(event) => setDossierStats((current) => current.map((entry, i) => i === index ? { ...entry, value: event.target.value } : entry))}/></label>)}</div></header>
             <div className="vrd-dossier-editorial">{[["Strengths", dossierStrengths, "strengths", setDossierStrengths], ["Weaknesses", dossierWeaknesses, "weaknesses", setDossierWeaknesses]].map(([title, points, kind, setter]) => <section className={`vrd-dossier-note-card vrd-dossier-note-${kind}`} key={kind}><div className="vrd-dossier-note-heading"><h2>{title}</h2><button type="button" onClick={() => setter((current) => [...current, ""])}>+ Add point</button></div><ul>{points.length ? points.map((point, index) => <li key={`${kind}-${index}`}><input aria-label={`${title} point ${index + 1}`} placeholder="Add a bullet point" value={point} onChange={(event) => updateDossierBullet(kind, index, event.target.value)} /><button type="button" aria-label={`Remove ${title.toLowerCase()} point ${index + 1}`} onClick={() => removeDossierBullet(kind, index)}>×</button></li>) : <li className="vrd-dossier-note-empty">Use “Add point” to write bullet points.</li>}</ul></section>)}<section className="vrd-dossier-summary"><label htmlFor="vrd-team-dossier-summary">Summary</label><textarea id="vrd-team-dossier-summary" value={dossierSummary} onChange={(event) => setDossierSummary(event.target.value)} placeholder="Add a summary of this team’s overall view." /></section></div>
             <div className="vrd-dossier-layout-actions"><button type="button" onClick={arrangeDossierCharts}>Arrange charts side by side</button><button type="button" onClick={saveCurrentDossier}>Save dossier</button>{savedDossiers.length > 0 && <div className={`vrd-saved-dossier-picker${savedDossierMenuOpen ? " is-open" : ""}`}><button type="button" className="vrd-saved-dossier-trigger" aria-haspopup="listbox" aria-expanded={savedDossierMenuOpen} onClick={() => setSavedDossierMenuOpen((open) => !open)}>{savedDossiers.find((item) => item.id === selectedSavedDossier)?.name || "Choose a saved dossier…"}<span aria-hidden="true">⌄</span></button>{savedDossierMenuOpen && <div className="vrd-saved-dossier-menu" role="listbox" aria-label="Saved team dossiers">{savedDossiers.map((item) => <div className="vrd-saved-dossier-option" role="option" aria-selected={item.id === selectedSavedDossier} key={item.id}><button type="button" className="vrd-saved-dossier-load" onClick={() => { setSelectedSavedDossier(item.id); setSavedDossierMenuOpen(false); openSavedDossier(item.id); }}>{item.name}</button><button type="button" className="vrd-saved-dossier-delete" aria-label={`Delete ${item.name}`} onClick={(event) => deleteSavedDossier(event, item.id)}>×</button></div>)}</div>}</div>}</div>
             <div className="vrd-dossier-charts vrd-team-dossier-charts" ref={dossierCanvasRef} style={{ minHeight: dossierCanvasHeight }}>{dossierItems.length ? dossierItems.map(renderTeamDossierChart) : <div className="vrd-empty">Choose a team visual and select “Add current chart to dossier”.</div>}</div>
