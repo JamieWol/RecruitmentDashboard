@@ -197,6 +197,22 @@
 .vrd-dossier-slide-export .vrd-dossier-banner{display:grid!important;grid-template-rows:250px 110px!important;height:360px!important;min-height:360px!important;overflow:visible!important}
 .vrd-dossier-slide-export .vrd-dossier-banner-main{box-sizing:border-box!important;height:250px!important;min-height:250px!important;align-items:center!important;padding:22px 36px!important;gap:20px!important;overflow:visible!important}
 .vrd-dossier-slide-export .vrd-dossier-stats{box-sizing:border-box!important;min-height:110px!important;padding:8px 36px 12px!important}
+.vrd-team-dossier-banner{display:grid!important;grid-template-rows:auto auto;gap:0;padding:0!important}
+.vrd-team-dossier-banner .vrd-dossier-banner-main{box-sizing:border-box;display:flex;align-items:center;gap:18px;padding:20px var(--vrd-content-gutter,48px) 14px}
+.vrd-team-dossier-banner .vrd-dossier-club-badge{margin:0;flex:none;width:74px;height:74px}
+.vrd-team-dossier-banner .vrd-dossier-club-badge img,.vrd-team-dossier-banner .vrd-dossier-club-badge .vrd-player-badge-fallback{box-sizing:border-box;width:68px!important;height:68px!important;padding:3px;border:1px solid #dce3ed;border-radius:50%;background:#fff;object-fit:contain}
+.vrd-team-dossier-heading{display:grid;gap:5px;min-width:0}
+.vrd-team-dossier-heading>span{font-size:10px;font-weight:800;letter-spacing:.15em;opacity:.82}
+.vrd-team-dossier-heading h1{font-size:clamp(27px,3vw,40px);overflow-wrap:anywhere}
+.vrd-team-dossier-heading small{font-size:12px;opacity:.85}
+.vrd-team-dossier .vrd-dossier-stats{box-sizing:border-box;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 var(--vrd-content-gutter,48px)!important;padding:10px 0 16px!important;border-top:1px solid #ffffff65}
+.vrd-team-dossier .vrd-dossier-stats>label{display:grid;gap:3px;min-width:0;text-align:center}
+.vrd-team-dossier .vrd-dossier-stats>label input:first-child{font-size:10px!important;font-weight:700!important;text-transform:uppercase;letter-spacing:.05em;opacity:.8}
+.vrd-team-dossier .vrd-dossier-stats>label input:last-child{font-size:20px!important;font-weight:700!important;line-height:1.1}
+.vrd-team-dossier .vrd-team-dossier-charts{position:relative;display:block;width:100%;min-width:0;overflow:visible}
+.vrd-team-dossier .vrd-team-dossier-chart{position:absolute;display:block;box-sizing:border-box;min-width:280px;min-height:220px;margin:0;padding:12px;border:1px solid var(--vrd-line);border-radius:9px;background:var(--vrd-page);overflow:hidden;touch-action:none}
+.vrd-team-dossier .vrd-dossier-chart-body>.vrd-team-ranks{box-sizing:border-box;width:100%;max-width:100%;margin:0}
+@media(max-width:760px){.vrd-team-dossier-banner .vrd-dossier-banner-main{padding:16px var(--vrd-content-gutter,16px) 12px;gap:12px}.vrd-team-dossier-banner .vrd-dossier-club-badge{width:56px;height:56px}.vrd-team-dossier-banner .vrd-dossier-club-badge img,.vrd-team-dossier-banner .vrd-dossier-club-badge .vrd-player-badge-fallback{width:52px!important;height:52px!important}.vrd-team-dossier .vrd-dossier-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 16px!important}.vrd-team-dossier .vrd-team-dossier-chart{min-width:0}.vrd-team-dossier .vrd-dossier-chart-heading{flex-wrap:wrap;height:auto;min-height:42px}.vrd-team-dossier .vrd-dossier-chart-heading h2{flex-basis:calc(100% - 38px)}}
 .vrd-dossier-slide-export .vrd-dossier-editorial{align-self:start!important;gap:10px!important;overflow:visible!important}
 .vrd-saved-dossier-picker{position:relative;flex:0 1 240px;min-width:185px;max-width:260px}
 .vrd-saved-dossier-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;width:100%;min-height:38px;padding:7px 10px;border:1px solid var(--vrd-line)!important;border-radius:7px;background:var(--vrd-page)!important;color:var(--vrd-ink)!important;font:600 12px Arial,sans-serif!important;text-align:left;cursor:pointer}
