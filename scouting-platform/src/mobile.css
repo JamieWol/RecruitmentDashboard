@@ -1602,3 +1602,42 @@
   .sr-profile-view-tabs button, .sr-summary-actions button, .sr-summary-section-title button { min-height: 42px; }
   .sr-summary-actions { flex-wrap: wrap; }
 }
+
+/* Team Analysis dashboard should scroll as a page on phones, with no fixed-height chart column. */
+@media (max-width: 768px) {
+  .sr-team-analysis-page {
+    min-height: calc(100dvh - 64px - env(safe-area-inset-top)) !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 24px 14px calc(36px + env(safe-area-inset-bottom)) !important;
+  }
+  .sr-team-analysis-page > div {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  .sr-team-analysis-header {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .sr-team-analysis-header > div:first-child { width: 100%; min-width: 0; }
+  .sr-team-analysis-header h1 {
+    max-width: 100%;
+    font-size: clamp(30px, 9vw, 42px) !important;
+    line-height: 1.02;
+    overflow-wrap: anywhere;
+  }
+  .sr-team-analysis-header p { line-height: 1.45; }
+  .sr-team-analysis-more { width: 100%; margin: 0; }
+  .sr-team-analysis-more-trigger { justify-content: space-between; width: 100%; min-height: 44px; }
+  .sr-team-analysis-more-menu { left: 0; right: 0; }
+  .sr-team-analysis-page section,
+  .sr-team-analysis-page article { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .sr-team-analysis-page input,
+  .sr-team-analysis-page select,
+  .sr-team-analysis-page button { max-width: 100%; box-sizing: border-box; }
+  .sr-team-analysis-page svg,
+  .sr-team-analysis-page canvas { max-width: 100%; }
+}

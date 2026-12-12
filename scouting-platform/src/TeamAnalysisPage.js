@@ -2583,7 +2583,7 @@ export default function TeamAnalysisPage() {
   };
 
   if (tacticalPadOpen) {
-    return <main style={pageStyle}>
+    return <main className="sr-team-analysis-page" style={pageStyle}>
       <div style={{ maxWidth: 1400, margin: "0 auto" }}>
         {pageHeader("Tactical Pad", "Set up a shape, move players and draw runs or passes.", true)}
         <TacticalPad storageKey={`scoutpro-tactical-board:${user?.id || "anonymous"}`} homeTeamName={selectedTeamName} oppositionName={comparisonTeamName} />
@@ -2605,7 +2605,7 @@ export default function TeamAnalysisPage() {
   }
 
   return (
-    <main style={pageStyle}>
+      <main className="sr-team-analysis-page" style={pageStyle}>
       <style>{`[data-old-metric-section]{display:none!important}[data-grouped-metrics]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;order:3!important}[data-grouped-metrics] span{color:#fff!important}section[style*="order: 3"]{order:2!important}section[style*="order: 4"]{display:none!important}@media(max-width:800px){[data-grouped-metrics]{grid-template-columns:1fr}}`}</style>
       <div style={{ maxWidth: 1400, margin: "0 auto" }}>
         {pageHeader("Team Analysis", "Upload league team data to compare performance across every available playing metric.")}
