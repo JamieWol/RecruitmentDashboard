@@ -70,6 +70,12 @@ const dataPlayerPhoto = (player) => ["Photo", "photo", "_photoUrl", "photoUrl", 
 const playerPhotoPath = (name) => String(name || "").trim().split(/\s+/).filter(Boolean).map((part) => part.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase()).join("_");
 const playerClub = (report) => String(report?.player_club || report?.playerClub || report?.report?.player_club || report?.report?.playerClub || report?.team || report?.Team || report?.club || "Club not added").trim();
 const metricDisplay = (value) => value === null ? "—" : Number.isInteger(value) ? String(value) : value.toFixed(1);
+const TEAM_DOSSIER_STAT_LABELS = ["Goals", "Goals Conceded", "Goal Difference", "Points", "League Position"];
+const teamDossierStats = (stats = []) => TEAM_DOSSIER_STAT_LABELS.map((label) => {
+  const aliases = label === "Goals" ? ["goals", "goals for"] : label === "Goals Conceded" ? ["goals conceded", "goals against"] : label === "Goal Difference" ? ["goal difference", "goal diff"] : label === "League Position" ? ["league position", "position"] : [label.toLowerCase()];
+  const match = stats.find((stat) => aliases.includes(String(stat?.label || "").trim().toLowerCase()));
+  return { label, value: match?.value || "" };
+});
 const metricScoreLabel = (row, metric) => {
   const raw = row?.[metric];
   if (raw === null || raw === undefined || String(raw).trim() === "") return "—";
@@ -761,7 +767,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   const [dossierSummary, setDossierSummary] = useState(saved.dossierSummary || "");
   const [dossierStrengths, setDossierStrengths] = useState(saved.dossierStrengths || []);
   const [dossierWeaknesses, setDossierWeaknesses] = useState(saved.dossierWeaknesses || []);
-  const [dossierStats, setDossierStats] = useState(saved.dossierStats || (mode === "team" ? [{ label: "Matches", value: "" }, { label: "Wins", value: "" }, { label: "Goals For", value: "" }, { label: "Goals Against", value: "" }, { label: "Points", value: "" }] : [{ label: "Goals", value: "" }, { label: "Assists", value: "" }, { label: "Appearances", value: "" }, { label: "Minutes", value: "" }, { label: "Rating", value: "" }]));
+  const [dossierStats, setDossierStats] = useState(mode === "team" ? teamDossierStats(saved.dossierStats || []) : saved.dossierStats || [{ label: "Goals", value: "" }, { label: "Assists", value: "" }, { label: "Appearances", value: "" }, { label: "Minutes", value: "" }, { label: "Rating", value: "" }]);
   const [dossierScoutRating, setDossierScoutRating] = useState(saved.dossierScoutRating || { now: { stars: 0, tier: "", note: "" }, potential: { stars: 0, tier: "", note: "" } });
   const savedDossiersKey = `${persistKey}:saved-dossiers`;
   const [savedDossiers, setSavedDossiers] = useState(() => {
@@ -987,7 +993,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       return { ...entry, x: width === 100 ? 0 : Math.min(entry.x || 0, 50), width, height };
     }));
   };
-  const startNewDossier = () => { const entityName = isTeam ? highlightedTeam : selectedDataPlayer; setDossierItems([]); setDossierPlayer(entityName); setDossierSourceRows(rows); setDossierSourceMetrics(metrics); setDossierSummary(""); setDossierStrengths([]); setDossierWeaknesses([]); setShowDossier(true); setSelectedSavedDossier(""); setNotice(`Started a dossier for ${entityName || (isTeam ? "team" : "player")}.`); };
+  const startNewDossier = () => { const entityName = isTeam ? highlightedTeam : selectedDataPlayer; setDossierItems([]); setDossierPlayer(entityName); setDossierSourceRows(rows); setDossierSourceMetrics(metrics); setDossierSummary(""); setDossierStrengths([]); setDossierWeaknesses([]); if (isTeam) setDossierStats(teamDossierStats()); setShowDossier(true); setSelectedSavedDossier(""); setNotice(`Started a dossier for ${entityName || (isTeam ? "team" : "player")}.`); };
   const saveCurrentDossier = () => {
     const proposedName = `${dossierPlayer || selectedDataPlayer || "Player"} dossier`;
     const name = window.prompt("Name this dossier so you can reopen it later:", proposedName)?.trim();
@@ -1035,7 +1041,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     setDossierSummary(savedDossier.summary || "");
     setDossierStrengths(savedDossier.strengths || []);
     setDossierWeaknesses(savedDossier.weaknesses || []);
-    setDossierStats(savedDossier.stats || []);
+    setDossierStats(savedDossier.entityType === "team" ? teamDossierStats(savedDossier.stats || []) : savedDossier.stats || []);
     setDossierScoutRating(savedDossier.scoutRating || { now: { stars: 0, tier: "", note: "" }, potential: { stars: 0, tier: "", note: "" } });
     const appearance = savedDossier.appearance;
     if (appearance) {
