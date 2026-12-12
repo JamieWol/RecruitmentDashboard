@@ -77,7 +77,16 @@ const metricScoreLabel = (row, metric) => {
   return value === null ? String(raw).trim() : value.toFixed(2);
 };
 const lowerIsBetter = (metric) => /against|conceded|fouls?|turnovers?|loss(?:es)?|errors?|miscontrol|dispossessed|yellow cards?|red cards?/i.test(String(metric));
-const metricCategory = (metric) => /set.?pieces?|corners?|free.?kicks?|penalt(?:y|ies)|throw.?ins?/i.test(String(metric)) ? "Set-pieces" : /xg\s*assisted|deep progressions?|goals?|shots?|finishing|scoring|npxg/i.test(String(metric)) ? "Attacking" : /successful dribbles?|dribble|carry|on the ball|ball retention|ball control|possession|\bobv\b|xg.?buildup/i.test(String(metric)) ? "On The Ball" : /pass|cross|assist|key ball|chance creat|through ball|long ball|switch|progression|build.?up/i.test(String(metric)) ? "Passing" : /tackl|interception|defen|duel|aerial|block|clearance|recover|pressure|pressing|foul|dispossess/i.test(String(metric)) ? "Defending" : "Attacking";
+const metricCategory = (metric) => {
+  // Non-penalty metrics are open-play metrics; remove that qualifier before testing for penalty/set-piece terms.
+  const name = String(metric).replace(/\bnon[\s-]*penalt(?:y|ies)\b/gi, "");
+  if (/\b(?:d|i)fks?\b|set.?pieces?|dead.?balls?|corners?|free.?kicks?|penalt(?:y|ies)|throw.?ins?/i.test(name)) return "Set-pieces";
+  if (/xg\s*assisted|deep progressions?|goals?|shots?|finishing|scoring|npxg/i.test(name)) return "Attacking";
+  if (/successful dribbles?|dribble|carry|on the ball|ball retention|ball control|possession|\bobv\b|xg.?buildup/i.test(name)) return "On The Ball";
+  if (/pass|cross|assist|key ball|chance creat|through ball|long ball|switch|progression|build.?up/i.test(name)) return "Passing";
+  if (/\bppda\b|aggressive actions?|defensive actions?|tackl|interception|defen|duel|aerial|block|clearance|recover|pressure|pressing|foul|dispossess/i.test(name)) return "Defending";
+  return "Attacking";
+};
 const vennCutoff = (rows, metric, threshold) => {
   const values = rows.map((row) => numberValue(row[metric])).filter((value) => value !== null).sort((a, b) => a - b);
   const cutoffIndex = Math.min(values.length - 1, Math.max(0, lowerIsBetter(metric)
