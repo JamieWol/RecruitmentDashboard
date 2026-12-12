@@ -457,3 +457,23 @@
 .vrd-dossier-slide-export .vrd-dossier-player-info{align-self:flex-start!important;padding-top:2px!important}
 .vrd-dossier-slide-export .vrd-dossier-photo,.vrd-dossier-slide-export .vrd-dossier-pitch-map{align-self:flex-start!important;margin-top:0!important}
 .vrd-dossier-slide-export .vrd-dossier-stats{box-sizing:border-box!important;min-height:110px!important;padding:8px 36px 12px!important}
+
+/* Team dossier banner: compact badge-and-title header that stays inside the accent panel. */
+.vrd-team-dossier-banner{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:0!important;min-height:0!important;padding:0!important;overflow:hidden}
+.vrd-team-dossier-banner .vrd-dossier-banner-main{box-sizing:border-box!important;display:flex!important;align-items:center!important;min-width:0;padding:24px var(--vrd-content-gutter,48px) 18px!important;gap:18px!important;overflow:hidden}
+.vrd-team-dossier-banner .vrd-dossier-club-badge{box-sizing:border-box;display:grid;place-items:center;flex:0 0 76px;width:76px;height:76px;margin:0;border:2px solid #ffffffb8;border-radius:50%;background:#fff;box-shadow:0 3px 10px #0002;overflow:hidden}
+.vrd-team-dossier-banner .vrd-dossier-club-badge img,.vrd-team-dossier-banner .vrd-dossier-club-badge .vrd-player-badge-fallback{box-sizing:border-box;width:68px!important;height:68px!important;padding:3px;border:0;border-radius:50%;background:#fff;object-fit:contain}
+.vrd-team-dossier-banner .vrd-team-dossier-heading{display:grid;gap:5px;flex:1;min-width:0;align-content:center}
+.vrd-team-dossier-banner .vrd-team-dossier-heading>span{font-size:10px;font-weight:800;letter-spacing:.16em;line-height:1.2;opacity:.82}
+.vrd-team-dossier-banner .vrd-team-dossier-heading h1{max-width:100%;min-width:0;margin:0;color:inherit;font-size:clamp(28px,3.1vw,46px);line-height:1.06;overflow-wrap:anywhere;text-wrap:balance}
+.vrd-team-dossier-banner .vrd-team-dossier-heading small{font-size:12px;line-height:1.35;opacity:.86}
+.vrd-team-dossier-banner .vrd-dossier-stats{box-sizing:border-box;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:0 var(--vrd-content-gutter,48px) 18px!important;margin:0!important}
+.vrd-team-dossier-banner .vrd-dossier-stats>label{box-sizing:border-box;min-width:0;display:grid;gap:4px;padding-top:8px;border-top:1px solid #ffffff65}
+.vrd-team-dossier-banner .vrd-dossier-stats input{box-sizing:border-box;width:100%;min-width:0;padding:2px 0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;text-align:center}
+.vrd-team-dossier-banner .vrd-dossier-stats input:first-child{font-size:10px;font-weight:700;opacity:.82}
+.vrd-team-dossier-banner .vrd-dossier-stats input:last-child{font-size:19px;font-weight:800}
+@media(max-width:760px){.vrd-team-dossier-banner .vrd-dossier-banner-main{padding:18px 16px 14px!important;gap:12px!important}.vrd-team-dossier-banner .vrd-dossier-club-badge{flex-basis:58px;width:58px;height:58px}.vrd-team-dossier-banner .vrd-dossier-club-badge img,.vrd-team-dossier-banner .vrd-dossier-club-badge .vrd-player-badge-fallback{width:52px!important;height:52px!important}.vrd-team-dossier-banner .vrd-team-dossier-heading h1{font-size:clamp(24px,6vw,34px)}.vrd-team-dossier-banner .vrd-dossier-stats{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 16px 14px!important}.vrd-team-dossier-banner .vrd-dossier-stats>label:last-child:nth-child(odd){grid-column:1/-1}}
+.vrd-dossier-slide-export .vrd-team-dossier-banner{grid-template-rows:170px 90px!important;height:260px!important;min-height:260px!important;overflow:hidden!important}
+.vrd-dossier-slide-export .vrd-team-dossier-banner .vrd-dossier-banner-main{height:170px!important;min-height:0!important;padding:20px 30px!important;align-items:center!important;overflow:hidden!important}
+.vrd-dossier-slide-export .vrd-team-dossier-banner .vrd-team-dossier-heading h1{font-size:clamp(28px,3.1vw,46px)!important;line-height:1.06!important}
+.vrd-dossier-slide-export .vrd-team-dossier-banner .vrd-dossier-stats{min-height:90px!important;padding:4px 30px 10px!important}
