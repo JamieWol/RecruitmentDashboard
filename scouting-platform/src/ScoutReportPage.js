@@ -784,10 +784,8 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
   };
 
   const openVisualDesigner = () => {
-    if (players.length) {
-      setVisualDesignerOpen(true);
-      try { sessionStorage.setItem(visualDesignerOpenStorageKey, "true"); } catch {}
-    }
+    setVisualDesignerOpen(true);
+    try { sessionStorage.setItem(visualDesignerOpenStorageKey, "true"); } catch {}
   };
 
   const applyFilters = () => {

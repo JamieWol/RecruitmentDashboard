@@ -1113,7 +1113,9 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
       setVennColors(appearance.vennColors || { a: "#68aa5d", b: "#df82aa", c: "#6ab5a1", center: "#e93697" });
     }
     setSelectedSavedDossier(savedDossier.id);
-    if (savedDossier.entityType === "team" && (savedDossier.rows || rows).some((row) => String(row[teamKey] || "") === (savedDossier.team || savedDossier.player))) {
+    const savedRows = Array.isArray(savedDossier.rows) ? savedDossier.rows : rows;
+    const savedTeamKey = findTeamColumn(savedRows, teamKey);
+    if (savedDossier.entityType === "team" && savedRows.some((row) => String(row[savedTeamKey] || "") === (savedDossier.team || savedDossier.player))) {
       setHighlightedTeam(savedDossier.team || savedDossier.player);
       setHeading(savedDossier.team || savedDossier.player);
     } else if ((savedDossier.rows || rows).some((row) => dataPlayerName(row) === savedDossier.player)) {
