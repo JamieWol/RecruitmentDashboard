@@ -543,6 +543,27 @@
   .vrd-dossier-chart-body,.vrd-team-dossier .vrd-dossier-chart-body{box-sizing:border-box;width:100%!important;height:clamp(280px,82vw,340px)!important;min-height:280px!important;max-height:340px!important;overflow:hidden!important}
   .vrd-dossier-content-frame{transform-origin:top left}
 }
+
+/* Compact mobile dossier headers and keep native pinch zoom available. */
+@media(max-width:680px){
+  .vrd-dossier-banner-main,
+  .vrd-team-dossier-banner .vrd-dossier-banner-main{padding:10px 12px!important;gap:8px!important}
+  .vrd-dossier-photo{width:48px!important;height:48px!important;border-width:2px}
+  .vrd-dossier-club-badge,.vrd-team-dossier-banner .vrd-dossier-club-badge{width:42px!important;height:42px!important;flex-basis:42px!important}
+  .vrd-dossier-club-badge img,.vrd-team-dossier-banner .vrd-dossier-club-badge img,
+  .vrd-dossier-club-badge .vrd-player-badge-fallback,.vrd-team-dossier-banner .vrd-dossier-club-badge .vrd-player-badge-fallback{width:38px!important;height:38px!important}
+  .vrd-dossier-player-info h1,.vrd-team-dossier-heading h1{font-size:clamp(20px,6vw,27px)!important;line-height:1.08!important}
+  .vrd-dossier-player-info>span,.vrd-team-dossier-heading small{font-size:11px!important;line-height:1.25}
+  .vrd-dossier-details{gap:4px 8px!important;margin-top:5px!important}
+  .vrd-dossier-details>span{font-size:10px!important}
+  .vrd-dossier-details b{font-size:8px!important}
+  .vrd-dossier-stats,.vrd-team-dossier .vrd-dossier-stats{padding:7px 8px 9px!important;gap:5px!important}
+  .vrd-dossier-stats>label{padding:4px 2px!important}
+  .vrd-dossier-stats>label input:first-child{font-size:9px!important}
+  .vrd-dossier-stats>label input:last-child{font-size:17px!important}
+  .vrd-dossier-chart,.vrd-team-dossier .vrd-team-dossier-chart,
+  .vrd-dossier-chart-body,.vrd-team-dossier .vrd-dossier-chart-body{touch-action:pan-x pan-y pinch-zoom!important}
+}
 .vrd-venn-team-item.is-selected{position:relative;z-index:6}
 .vrd-venn-team-item.is-selected img{outline:3px solid var(--vrd-accent)!important;outline-offset:2px;box-shadow:0 0 0 2px var(--vrd-page),0 2px 7px #0006}
 .vrd-venn-team-item.is-selected small{font-weight:800;text-decoration:underline;text-decoration-color:var(--vrd-accent);text-underline-offset:2px}
