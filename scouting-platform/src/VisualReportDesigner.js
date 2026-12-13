@@ -70,6 +70,11 @@ const dataPlayerPhoto = (player) => ["Photo", "photo", "_photoUrl", "photoUrl", 
   .map((key) => player?.[key]).find((value) => typeof value === "string" && value.trim()) || "";
 const playerPhotoPath = (name) => String(name || "").trim().split(/\s+/).filter(Boolean).map((part) => part.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "").toLowerCase()).join("_");
 const playerClub = (report) => String(report?.player_club || report?.playerClub || report?.report?.player_club || report?.report?.playerClub || report?.team || report?.Team || report?.club || "Club not added").trim();
+const reportBullets = (report, key) => {
+  const value = reportValue(report, key);
+  if (value === "—") return [];
+  return String(value).split(/\r?\n|•|\s+[;|]\s+/).map((item) => item.replace(/^\s*[-*•]+\s*/, "").trim()).filter(Boolean);
+};
 const metricDisplay = (value) => value === null ? "—" : Number.isInteger(value) ? String(value) : value.toFixed(1);
 const TEAM_DOSSIER_STAT_LABELS = ["Goals", "Goals Conceded", "Goal Difference", "Points", "League Position"];
 const findTeamColumn = (rows, fallback = "Team") => {
@@ -575,6 +580,26 @@ function PlayerVisualAvatar({ player, size = 28 }) {
   </span>;
 }
 
+function ReportPlayerPhoto({ report, size = 64 }) {
+  const name = playerName(report);
+  const source = dataPlayerPhoto(report) || dataPlayerPhoto(report?.report) || `https://syjsmvvsvvprxibqoizw.supabase.co/storage/v1/object/public/player-photos/player-photos/${playerPhotoPath(name)}.png`;
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  const [failed, setFailed] = useState(false);
+  return <span className="vrd-report-player-photo" style={{ width: size, height: size }} aria-label={`${name} photo`}>
+    {!failed && <img src={source} alt={name} loading="lazy" onError={() => setFailed(true)} />}
+    {failed && <b aria-hidden="true">{initials || "P"}</b>}
+  </span>;
+}
+
+function ReportObservationBoxes({ report }) {
+  const strengths = reportBullets(report, "strengths");
+  const weaknesses = reportBullets(report, "weaknesses");
+  return <div className="vrd-report-observations">
+    <section className="vrd-report-observation-strengths"><h3>Strengths</h3>{strengths.length ? <ul>{strengths.map((text, index) => <li key={`strength-${index}`}>{text}</li>)}</ul> : <p>No strengths recorded.</p>}</section>
+    <section className="vrd-report-observation-weaknesses"><h3>Weaknesses</h3>{weaknesses.length ? <ul>{weaknesses.map((text, index) => <li key={`weakness-${index}`}>{text}</li>)}</ul> : <p>No weaknesses recorded.</p>}</section>
+  </div>;
+}
+
 function PlayerDataScatter({ rows, metricX, metricY, selectedName, uploadedPlayerPhotos, palette, showFindingBoxes, chartTitle, footer }) {
   const points = rows.map((row) => ({ row, name: dataPlayerName(row), x: numberValue(row[metricX]), y: numberValue(row[metricY]) })).filter((item) => item.x !== null && item.y !== null);
   if (points.length < 2) return <div className="vrd-empty">Choose two measures with numeric data to make the player scatter chart.</div>;
@@ -680,8 +705,8 @@ function ScoutGraphic({ type, reports, selectedId, secondId, palette }) {
     const lines = [["Club", playerClub(first), second ? playerClub(second) : "—"], ["Position", reportValue(first, "position", "playedPosition"), second ? reportValue(second, "position", "playedPosition") : "—"], ["Performance", reportValue(first.report, "performance", "Performance"), second ? reportValue(second.report, "performance", "Performance") : "—"], ["Potential", reportValue(first.report, "potential", "Potential"), second ? reportValue(second.report, "potential", "Potential") : "—"]];
     return <div className="vrd-player-compare"><strong>{playerName(first)}</strong><strong>{second ? playerName(second) : "Choose another player"}</strong>{lines.map(([label, a, b]) => <React.Fragment key={label}><span>{label}</span><span>{label === "Club" ? <span className="vrd-club-line"><ClubBadge club={a} size={20}/>{a}</span> : a}</span><span>{label === "Club" && second ? <span className="vrd-club-line"><ClubBadge club={b} size={20}/>{b}</span> : b}</span></React.Fragment>)}</div>;
   }
-  if (type === "report-list") return <div className="vrd-report-list">{reports.slice(0, 8).map((report, i) => <article key={report.id || report.assignment_id || i}><div><b>{playerName(report)}</b><span className="vrd-club-line"><ClubBadge club={playerClub(report)} size={18}/>{playerClub(report)} · {report.position || report.report?.playedPosition || "Position not added"}</span></div><div className="vrd-list-grades"><small>Potential <strong>{reportValue(report, "potential")}</strong></small><small>Performance <strong>{reportValue(report, "performance")}/5</strong></small></div></article>)}</div>;
-  return <div className="vrd-player-card"><div className="vrd-player-card-kicker">PLAYER REPORT</div><h2>{playerName(first)}</h2><p className="vrd-club-line"><ClubBadge club={playerClub(first)} size={22}/>{playerClub(first)} · {reportValue(first, "position", "playedPosition")}</p><div className="vrd-player-card-grades"><div><small>Potential</small><strong>{reportValue(first, "potential")}</strong></div><div><small>Performance</small><strong>{reportValue(first, "performance")}/5</strong></div></div><div className="vrd-player-card-fixture"><small>FIXTURE</small><b>{reportValue(first, "game", "fixture_summary", "fixture")}</b><span>{reportValue(first, "date", "completed_at")}</span></div><blockquote>{reportValue(first.report, "conclusion", "Conclusion")}</blockquote></div>;
+  if (type === "report-list") return <div className="vrd-report-list">{reports.slice(0, 8).map((report, i) => <article key={report.id || report.assignment_id || i}><div className="vrd-report-list-person"><ReportPlayerPhoto report={report} size={44}/><div><b>{playerName(report)}</b><span className="vrd-club-line"><ClubBadge club={playerClub(report)} size={18}/>{playerClub(report)} · {report.position || report.report?.playedPosition || "Position not added"}</span></div></div><div className="vrd-list-grades"><small>Potential <strong>{reportValue(report, "potential")}</strong></small><small>Performance <strong>{reportValue(report, "performance")}/5</strong></small></div><ReportObservationBoxes report={report}/></article>)}</div>;
+  return <div className="vrd-player-card"><div className="vrd-player-card-header"><ReportPlayerPhoto report={first} size={82}/><div><div className="vrd-player-card-kicker">PLAYER REPORT</div><h2>{playerName(first)}</h2><p className="vrd-club-line"><ClubBadge club={playerClub(first)} size={22}/>{playerClub(first)} · {reportValue(first, "position", "playedPosition")}</p></div></div><div className="vrd-player-card-grades"><div><small>Potential</small><strong>{reportValue(first, "potential")}</strong></div><div><small>Performance</small><strong>{reportValue(first, "performance")}/5</strong></div></div><div className="vrd-player-card-fixture"><small>FIXTURE</small><b>{reportValue(first, "game", "fixture_summary", "fixture")}</b><span>{reportValue(first, "date", "completed_at")}</span></div><blockquote>{reportValue(first.report, "conclusion", "Conclusion")}</blockquote><ReportObservationBoxes report={first}/></div>;
 }
 
 export default function VisualReportDesigner({ mode, rows = [], reports = [], teamKey = "Team", metrics = [], selectedTeam = "", defaultTitle = "Visual report", defaultPlayer = "", resetPlayerSelection = false, onPlayerSelectionReset, persistKey = `scoutpro-visual-designer:${mode}`, onClose }) {

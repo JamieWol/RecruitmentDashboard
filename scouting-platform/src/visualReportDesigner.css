@@ -609,3 +609,29 @@
 .vrd-venn-team-item.is-selected img{outline:3px solid var(--vrd-accent)!important;outline-offset:2px;box-shadow:0 0 0 2px var(--vrd-page),0 2px 7px #0006}
 .vrd-venn-team-item.is-selected small{font-weight:800;text-decoration:underline;text-decoration-color:var(--vrd-accent);text-underline-offset:2px}
 .vrd-venn-team-item.is-middle-highlight img{outline:2px solid #f2bf3d!important;outline-offset:2px}
+
+/* Report and assignment visual cards include the report photo and paired observations. */
+.vrd-report-player-photo{box-sizing:border-box;display:grid;place-items:center;flex:none;overflow:hidden;border:2px solid var(--vrd-line);border-radius:50%;background:var(--vrd-page);color:var(--vrd-accent);box-shadow:0 2px 7px #0002}
+.vrd-report-player-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 24%}
+.vrd-report-player-photo b{font-size:24px;font-weight:800}
+.vrd-player-card-header{display:flex;align-items:center;gap:16px;min-width:0}
+.vrd-player-card-header>div{min-width:0}
+.vrd-player-card-header h2{margin:6px 0 5px}
+.vrd-player-card-header .vrd-club-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.vrd-report-observations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.vrd-report-observations>section{box-sizing:border-box;min-width:0;padding:12px 14px;border:2px solid;border-radius:9px;background:var(--vrd-soft);color:var(--vrd-ink)}
+.vrd-report-observation-strengths{border-color:#218c51!important}
+.vrd-report-observation-weaknesses{border-color:#d83b45!important}
+.vrd-report-observations h3{margin:0 0 7px;font-size:14px}
+.vrd-report-observation-strengths h3{color:#218c51}
+.vrd-report-observation-weaknesses h3{color:#d83b45}
+.vrd-report-observations ul{margin:0;padding-left:19px}
+.vrd-report-observations li,.vrd-report-observations p{margin:3px 0;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.vrd-report-observation-strengths li::marker{color:#218c51}
+.vrd-report-observation-weaknesses li::marker{color:#d83b45}
+.vrd-report-list article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px}
+.vrd-report-list-person{display:flex;align-items:center;gap:10px;min-width:0}
+.vrd-report-list-person>div{display:grid;gap:5px;min-width:0}
+.vrd-report-list-person>div>b{overflow-wrap:anywhere}
+.vrd-report-list article>.vrd-report-observations{grid-column:1/-1;margin-top:0}
+@media(max-width:680px){.vrd-report-observations{grid-template-columns:minmax(0,1fr)}.vrd-player-card-header{align-items:flex-start;gap:11px}.vrd-player-card-header .vrd-report-player-photo{width:58px!important;height:58px!important}.vrd-player-card-header h2{font-size:22px}.vrd-report-list article{grid-template-columns:minmax(0,1fr)}.vrd-report-list article>.vrd-report-observations{grid-column:1}}
