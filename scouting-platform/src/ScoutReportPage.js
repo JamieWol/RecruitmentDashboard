@@ -1081,7 +1081,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 10, margin: "10px auto 18px" }}>
         <input aria-label="Upload player data" type="file" accept=".csv,.xlsx,.xls" onClick={e => { e.currentTarget.value = ""; }} onChange={handleUpload} />
         {uploadedFileName && <span role="status" style={{ fontSize: 12, color: "#245b48", fontWeight: 600 }}>Loaded: {uploadedFileName}</span>}
-        <button type="button" disabled={!players.length} onClick={openVisualDesigner} style={{ background: players.length ? "#1f77b4" : "#8ea4b8", color: "#fff", border: 0, borderRadius: 8, padding: "11px 16px", fontWeight: 700, cursor: players.length ? "pointer" : "not-allowed" }}>Design player visuals</button>
+        <button type="button" onClick={openVisualDesigner} style={{ background: "#1f77b4", color: "#fff", border: 0, borderRadius: 8, padding: "11px 16px", fontWeight: 700, cursor: "pointer" }}>{players.length ? "Design player visuals" : "Open visuals & saved dossiers"}</button>
       </div>
 
       {/* Filters + Right Column */}

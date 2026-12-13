@@ -2559,7 +2559,7 @@ export default function TeamAnalysisPage() {
       <button type="button" className="sr-team-analysis-more-trigger" aria-haspopup="menu" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>More <span aria-hidden="true">▾</span></button>
       {moreOpen && <div className="sr-team-analysis-more-menu" role="menu">
         <button type="button" role="menuitem" onClick={() => { setTacticalPadOpen((open) => !open); setMoreOpen(false); }}>{tacticalPadOpen ? "Team Analysis" : "Tactical Pad"}</button>
-        <button type="button" role="menuitem" disabled={!teamRows.length} onClick={() => { openVisualDesigner(); setMoreOpen(false); }}>Visual Report Designer</button>
+        <button type="button" role="menuitem" onClick={() => { openVisualDesigner(); setMoreOpen(false); }}>{teamRows.length ? "Visual Report Designer" : "Open saved team dossiers"}</button>
       </div>}
     </div>
   );
