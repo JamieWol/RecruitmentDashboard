@@ -100,11 +100,12 @@ const metricScoreLabel = (row, metric) => {
   const value = numberValue(raw);
   return value === null ? String(raw).trim() : value.toFixed(2);
 };
-const lowerIsBetter = (metric) => /against|conceded|fouls?|turnovers?|loss(?:es)?|errors?|miscontrol|dispossessed|yellow cards?|red cards?/i.test(String(metric));
+const lowerIsBetter = (metric) => /against|conceded|\bshots?\s+faced\b|fouls?|turnovers?|loss(?:es)?|errors?|miscontrol|dispossessed|yellow cards?|red cards?/i.test(String(metric));
 const metricCategory = (metric) => {
   // Non-penalty metrics are open-play metrics; remove that qualifier before testing for penalty/set-piece terms.
   const name = String(metric).replace(/\bnon[\s-]*penalt(?:y|ies)\b/gi, "");
   if (/\b(?:d|i)fks?\b|set.?pieces?|dead.?balls?|corners?|free.?kicks?|penalt(?:y|ies)|throw.?ins?/i.test(name)) return "Set-pieces";
+  if (/\bshots?\s+(?:faced|against|conceded)\b/i.test(name)) return "Defending";
   if (/xg\s*assisted|deep progressions?|goals?|shots?|finishing|scoring|npxg/i.test(name)) return "Attacking";
   if (/successful dribbles?|dribble|carry|on the ball|ball retention|ball control|possession|\bobv\b|xg.?buildup/i.test(name)) return "On The Ball";
   if (/pass|cross|assist|key ball|chance creat|through ball|long ball|switch|progression|build.?up/i.test(name)) return "Passing";
