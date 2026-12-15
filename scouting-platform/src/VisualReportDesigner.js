@@ -100,7 +100,7 @@ const metricScoreLabel = (row, metric) => {
   const value = numberValue(raw);
   return value === null ? String(raw).trim() : value.toFixed(2);
 };
-const lowerIsBetter = (metric) => /against|conceded|\bshots?\s+faced\b|fouls?|turnovers?|loss(?:es)?|errors?|miscontrol|dispossessed|yellow cards?|red cards?/i.test(String(metric));
+const lowerIsBetter = (metric) => /against|conceded|fouls?|turnovers?|loss(?:es)?|errors?|miscontrol|dispossessed|yellow cards?|red cards?/i.test(String(metric));
 const metricCategory = (metric) => {
   // Non-penalty metrics are open-play metrics; remove that qualifier before testing for penalty/set-piece terms.
   const name = String(metric).replace(/\bnon[\s-]*penalt(?:y|ies)\b/gi, "");
