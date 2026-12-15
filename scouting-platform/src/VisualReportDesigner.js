@@ -48,6 +48,12 @@ const reportValue = (report, ...keys) => {
 };
 const playerName = (report) => String(report?.player || report?.Name || report?.name || "Player").trim();
 const dataPlayerName = (player) => String(player?.["Player Name"] || player?.["Full Player Name"] || player?.["Display Name"] || player?.Player || player?.name || "Player").trim();
+// Keep a detached copy so replacing the uploaded comparison data cannot mutate
+// the rows captured by a saved dossier.
+const cloneDossierSnapshot = (value) => {
+  if (!Array.isArray(value)) return [];
+  try { return JSON.parse(JSON.stringify(value)); } catch { return value.map((item) => ({ ...item })); }
+};
 const dataPlayerClub = (player) => {
   if (!player) return "";
   const excluded = /league|competition|opponent|opposition|previous|former|next|country|nationality/i;
@@ -1080,15 +1086,17 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     const name = window.prompt("Name this dossier so you can reopen it later:", proposedName)?.trim();
     if (!name) return;
     const savedDossier = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      id: activeSavedDossier?.id || `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       name,
       updatedAt: new Date().toISOString(),
       designerKey: persistKey,
       entityType: isTeam ? "team" : "player",
       player: dossierPlayer || selectedDataPlayer,
       team: isTeam ? dossierPlayer || highlightedTeam : undefined,
-      rows: dossierSourceRows || activeSavedDossier?.rows || rows,
-      metrics: dossierSourceMetrics || activeSavedDossier?.metrics || metrics,
+      // An open saved dossier owns its original data snapshot. Current upload
+      // rows are only used when creating a brand-new dossier.
+      rows: cloneDossierSnapshot(activeSavedDossier?.rows || dossierSourceRows || rows),
+      metrics: [...(activeSavedDossier?.metrics || dossierSourceMetrics || metrics)],
       items: dossierItems,
       summary: dossierSummary,
       strengths: dossierStrengths,
@@ -1105,9 +1113,9 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
         averageColor,
         vennColors: { ...vennColors },
       },
-      savedAt: new Date().toISOString(),
+      savedAt: activeSavedDossier?.savedAt || new Date().toISOString(),
     };
-    const updated = [savedDossier, ...savedDossiers.filter((item) => item.name.toLowerCase() !== name.toLowerCase())];
+    const updated = [savedDossier, ...savedDossiers.filter((item) => item.id !== savedDossier.id && item.name.toLowerCase() !== name.toLowerCase())];
     try { localStorage.setItem(savedDossiersKey, JSON.stringify(updated)); }
     catch { setNotice("Could not save this dossier because browser storage is full. Remove old saved dossiers or use a smaller dataset."); return; }
     setSavedDossiers(updated);
@@ -1119,8 +1127,8 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
     if (!savedDossier) return;
     setDossierItems(savedDossier.items || []);
     setDossierPlayer(savedDossier.player || "");
-    setDossierSourceRows(Array.isArray(savedDossier.rows) ? savedDossier.rows : rows);
-    setDossierSourceMetrics(Array.isArray(savedDossier.metrics) ? savedDossier.metrics : metrics);
+    setDossierSourceRows(Array.isArray(savedDossier.rows) ? cloneDossierSnapshot(savedDossier.rows) : cloneDossierSnapshot(rows));
+    setDossierSourceMetrics(Array.isArray(savedDossier.metrics) ? [...savedDossier.metrics] : [...metrics]);
     setDossierSummary(savedDossier.summary || "");
     setDossierStrengths(savedDossier.strengths || []);
     setDossierWeaknesses(savedDossier.weaknesses || []);
