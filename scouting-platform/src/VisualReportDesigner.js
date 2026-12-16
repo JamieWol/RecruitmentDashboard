@@ -112,6 +112,7 @@ const metricCategory = (metric) => {
   const name = String(metric).replace(/\bnon[\s-]*penalt(?:y|ies)\b/gi, "");
   if (/\b(?:d|i)fks?\b|set.?pieces?|dead.?balls?|corners?|free.?kicks?|penalt(?:y|ies)|throw.?ins?/i.test(name)) return "Set-pieces";
   if (/\bshots?\s+(?:faced|against|conceded)\b/i.test(name)) return "Defending";
+  if (/dribbles?.*(?:successfully\s+)?defen(?:ded|ding)|(?:successfully\s+)?defen(?:ded|ding).*dribbles?/i.test(name)) return "Defending";
   if (/xg\s*assisted|deep progressions?|goals?|shots?|finishing|scoring|npxg/i.test(name)) return "Attacking";
   if (/successful dribbles?|dribble|carry|on the ball|ball retention|ball control|possession|\bobv\b|xg.?buildup/i.test(name)) return "On The Ball";
   if (/pass|cross|assist|key ball|chance creat|through ball|long ball|switch|progression|build.?up/i.test(name)) return "Passing";
@@ -370,7 +371,7 @@ function PizzaChart({ subject, badge, badgePlayer, uploadedPlayerPhotos, scores,
       <circle cx={centerX} cy={centerY} r={innerRadius + 3} fill={palette.page} stroke={palette.line} strokeWidth="1.5" pointerEvents="none"/>
       {showAverage && slices.map((slice) => <g key={`avg-label-${slice.metric}`}><rect x={slice.atx - 20} y={slice.aty - 9} width="40" height="18" rx="5" fill={palette.page} stroke={averageColor} strokeWidth="1.5"/><text x={slice.atx} y={slice.aty + 3.5} textAnchor="middle" fill={palette.ink} fontSize="9" fontWeight="700">{slice.averageScore}%</text></g>)}
       {slices.map((slice) => <g key={`score-${slice.metric}`}><rect x={slice.tx - 17} y={slice.ty - 9} width="34" height="18" rx="5" fill={palette.page} stroke={pizzaColor} strokeWidth="1.5"/><text x={slice.tx} y={slice.ty + 3.5} textAnchor="middle" fill={palette.ink} fontSize="9" fontWeight="700">{slice.score}%</text></g>)}
-      {slices.map((slice) => <text key={`label-${slice.metric}`} x={slice.lx} y={slice.ly} textAnchor={slice.anchor} dominantBaseline="middle" fill={palette.ink} fillOpacity=".78" fontSize="9.5">{slice.metric.length > 22 ? `${slice.metric.slice(0, 21)}…` : slice.metric}</text>)}
+      {slices.map((slice) => <text key={`label-${slice.metric}`} x={slice.lx} y={slice.ly} textAnchor={slice.anchor} dominantBaseline="middle" fill={palette.ink} fillOpacity=".78" fontSize={Math.max(6, Math.min(9.5, 9.5 * 22 / slice.metric.length))}><title>{slice.metric}</title>{slice.metric}</text>)}
       <defs>{categoryLabels.map((label) => <path key={`category-path-${label.category}`} id={`vrd-pizza-category-${label.category.toLowerCase().replace(/\s+/g, "-")}`} d={label.path} fill="none" />)}</defs>
       {categoryLabels.map((label) => <text key={`category-${label.category}`} textAnchor="middle" dominantBaseline="middle" fill={palette.muted} fillOpacity=".72" fontSize="10" fontWeight="700" letterSpacing=".75"><textPath href={`#vrd-pizza-category-${label.category.toLowerCase().replace(/\s+/g, "-")}`} startOffset="50%">{label.category.toUpperCase()}</textPath></text>)}
     </svg><div className="vrd-pizza-center">{badgePlayer ? <PlayerVisualAvatar player={badgePlayer} size={72} uploadedPlayerPhotos={uploadedPlayerPhotos}/> : <ClubBadge club={badge} size={72}/>}</div></div>
