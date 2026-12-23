@@ -6,7 +6,7 @@ import { useAuth } from "./AuthContext";
 import { hasFullToolAccess } from "./planAccess";
 import { removeBackground } from "@imgly/background-removal";
 import ReportImportModal from "./ReportImportModal";
-import VisualReportDesigner from "./VisualReportDesigner";
+import VisualReportDesigner, { SavedPlayerDossierPreview } from "./VisualReportDesigner";
 import { normalizeImportedViewing, parseScoutNotesFile, scoutNotesFieldLabels, splitImportedFixtures } from "./reportImport";
 import { choosePlayerRecord, normalizePlayerName, playerNameMatchScore } from "./playerProfileMatching";
 import { createMasterPlayer } from "./playerDatabase";
@@ -1770,6 +1770,18 @@ export default function ScoutingReportsPageFinal() {
     const updateOverview = (key, value) => setGeneratedReportOverviewDraft((current) => ({ ...current, [key]: value }));
     const overviewRows = generatedReportOverviewDraft.reportRows || reportData.reports.map((item) => ({ date: item.completed_at || item.completedAt || item.date || "", playingFor: item.player_club || item.playerClub || item.club || reportData.club || "", against: item.fixture_summary || item.fixture || item.game || "", result: item.result || "", minutes: item.minutes_played || item.minutes || "" }));
     const careerRows = generatedReportOverviewDraft.careerRows || [{ season: "", team: "", minutes: "", goals: "", assists: "" }];
+    const playerIdentity = String(reportData.player || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+    const localSavedDossiers = Object.keys(localStorage).filter((key) => key.startsWith(`scoutpro-visual-designer:${user?.id || "anonymous"}:`) && key.endsWith(":saved-dossiers")).flatMap((key) => {
+      try { const value = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(value) ? value : []; } catch { return []; }
+    });
+    const dossierMap = new Map();
+    [...(appState?.playerSummaries?.__visualReportDossiers || []), ...localSavedDossiers].forEach((item) => {
+      const entity = String(item?.player || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+      if (item?.id && item.entityType !== "team" && entity === playerIdentity) dossierMap.set(String(item.id), item);
+    });
+    const savedPlayerDossiers = [...dossierMap.values()].sort((a, b) => String(b.updatedAt || b.savedAt || "").localeCompare(String(a.updatedAt || a.savedAt || "")));
+    const selectedDossierIds = generatedReportOverviewDraft.dossierIds || [];
+    const selectedPlayerDossiers = savedPlayerDossiers.filter((item) => selectedDossierIds.includes(String(item.id)));
     const backToProfile = () => {
       setGeneratedPlayerReportOpen(false);
       try { localStorage.setItem(`${generatedReportStorageKey}:open`, "false"); } catch {}
@@ -1779,7 +1791,7 @@ export default function ScoutingReportsPageFinal() {
       }
     };
     return <main className="sr-generated-report-preview">
-      <header className="sr-generated-report-toolbar"><button type="button" className="sr-outline" onClick={backToProfile}>‹ Back to player profile</button><div><strong>Generated player report</strong><span>{reportData.player} · {reportData.reports.length} published report{reportData.reports.length === 1 ? "" : "s"} used</span></div><button type="button" className="sr-cyan" onClick={() => window.print()}>Print / Save PDF</button></header>
+      <header className="sr-generated-report-toolbar"><button type="button" className="sr-outline" onClick={backToProfile}>‹ Back to player profile</button><div><strong>Generated player report</strong><span>{reportData.player} · {reportData.reports.length} published report{reportData.reports.length === 1 ? "" : "s"} used</span></div><button type="button" className="sr-cyan" onClick={() => window.print()}>Export PDF</button></header>
       <article className="sr-generated-report-page sr-generated-cover">
         <div className="sr-generated-cover-kicker">SCOUTPRO · PLAYER DOSSIER</div>
         <div className="sr-generated-cover-main"><div className="sr-generated-cover-photo"><img src={reportData.photo || playerPhotoFor({ ...(reportData.profile || {}), ...(reportData.playerData || {}), player: reportData.player })} alt={reportData.player} onError={(event) => retryPhoto(event, reportData.player)} /></div><div><p className="sr-generated-eyebrow">PLAYER REPORT</p><h1>{reportData.player}</h1><p className="sr-generated-cover-club"><ClubName club={reportData.club} size={28} /></p><span>{reportData.position}</span></div></div>
@@ -1806,11 +1818,12 @@ export default function ScoutingReportsPageFinal() {
         <footer className="sr-generated-page-footer"><span>ScoutPro · Internal analysis</span><span>01</span></footer>
       </article>
       <article className="sr-generated-report-page">
-        <header className="sr-generated-page-heading"><span>02 · PLAYER DATA</span><h2>Player data and charts</h2><p>Add a pizza chart or another visual from uploaded player metrics.</p></header>
-        <section className="sr-generated-chart-action"><div><h3>Build player charts</h3><p>Choose the player, select metrics, and add the finished chart to a visual dossier.</p></div><button type="button" className="sr-cyan" onClick={() => setGeneratedReportChartBuilderOpen(true)}>Open chart builder</button></section>
+        <header className="sr-generated-page-heading"><span>02 · PLAYER DATA</span><h2>Player data and saved visuals</h2><p>Choose a saved player dossier to include its charts in this report.</p></header>
+        <section className="sr-generated-saved-dossier-picker"><div className="sr-generated-saved-dossier-list">{savedPlayerDossiers.length ? savedPlayerDossiers.map((item) => <label key={item.id}><input type="checkbox" checked={selectedDossierIds.includes(String(item.id))} onChange={(event) => setGeneratedReportOverviewDraft((current) => ({ ...current, dossierIds: event.target.checked ? [...new Set([...(current.dossierIds || []), String(item.id)])] : (current.dossierIds || []).filter((id) => String(id) !== String(item.id)) }))} /><span><strong>{item.name || `${reportData.player} dossier`}</strong><small>{(item.items || []).length} chart{(item.items || []).length === 1 ? "" : "s"} · {item.updatedAt ? new Date(item.updatedAt).toLocaleDateString("en-GB") : "Saved dossier"}</small></span><b>{selectedDossierIds.includes(String(item.id)) ? "Added" : "Add"}</b></label>) : <p>No saved dossiers found for {reportData.player}. Create and save one in the player chart builder first.</p>}</div><button type="button" className="sr-outline" onClick={() => setGeneratedReportChartBuilderOpen(true)}>Create a new player dossier</button></section>
         <section className="sr-generated-data-facts">{[["Club", reportData.club], ["Position", reportData.position], ["Date of birth", reportData.dob], ["Age", reportData.age], ["Nationality", reportData.nationality], ["Preferred foot", reportData.foot], ["Height", reportData.height], ["Contract expiry", reportData.contractExpiry]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value || "—"}</strong></div>)}</section>
         <footer className="sr-generated-page-footer"><span>ScoutPro · Internal analysis</span><span>02</span></footer>
       </article>
+      {selectedPlayerDossiers.map((item, index) => <article className="sr-generated-report-page sr-generated-dossier-insert-page" key={item.id}><header className="sr-generated-page-heading"><span>{String(index + 3).padStart(2, "0")} · PLAYER DATA</span><h2>{item.name || `${reportData.player} dossier`}</h2><p>{reportData.player} · Saved visual dossier</p></header><SavedPlayerDossierPreview dossier={item}/><footer className="sr-generated-page-footer"><span>ScoutPro · Internal analysis</span><span>{String(index + 3).padStart(2, "0")}</span></footer></article>)}
     </main>;
   }
   if (profile)

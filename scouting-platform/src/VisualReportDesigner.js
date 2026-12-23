@@ -702,6 +702,30 @@ function PlayerDataVenn({ rows, metrics, selectedMetrics, selectedName, uploaded
   </div></div>;
 }
 
+export function SavedPlayerDossierPreview({ dossier }) {
+  if (!dossier) return null;
+  const rows = Array.isArray(dossier.rows) ? dossier.rows : [];
+  const metrics = Array.isArray(dossier.metrics) ? dossier.metrics : [];
+  const appearance = dossier.appearance || {};
+  const theme = PALETTES[appearance.theme] || PALETTES.Plain;
+  const palette = { ...theme, ...(appearance.palette || {}) };
+  const photos = {};
+  const charts = (dossier.items || []).map((item, index) => {
+    const selectedName = item.player || dossier.player || "";
+    let graphic;
+    if (item.visual === "pizza") graphic = <PlayerDataPizza rows={rows} metrics={metrics} selectedMetrics={item.pizzaMetrics || []} selectedName={selectedName} uploadedPlayerPhotos={photos} pizzaColor={item.pizzaColor || appearance.pizzaColor || palette.accent} averageColor={item.averageColor || appearance.averageColor || palette.muted} showAverage={item.showAverage !== false} caption={item.pizzaCaption || ""} palette={palette}/>;
+    else if (item.visual === "radar") graphic = <PlayerDataRadar rows={rows} metrics={metrics} selectedMetrics={item.pizzaMetrics || []} selectedName={selectedName} uploadedPlayerPhotos={photos} palette={palette} showAverage={item.showAverage !== false} averageColor={item.averageColor || palette.muted}/>;
+    else if (item.visual === "metric-bars") graphic = <PlayerDataBars rows={rows} metrics={metrics} selectedMetrics={item.pizzaMetrics || []} selectedName={selectedName} uploadedPlayerPhotos={photos} palette={palette} redThreshold={item.redThreshold} amberThreshold={item.amberThreshold}/>;
+    else if (item.visual === "head-to-head") graphic = <PlayerHeadToHead rows={rows} metrics={metrics} selectedMetrics={item.pizzaMetrics || []} selectedPlayers={item.headToHeadPlayers || [selectedName]} uploadedPlayerPhotos={photos} palette={palette}/>;
+    else if (item.visual === "scorecard") graphic = <PlayerScorecard rows={rows} metrics={metrics} selectedMetrics={item.pizzaMetrics || []} uploadedPlayerPhotos={photos} palette={palette} redThreshold={item.redThreshold} amberThreshold={item.amberThreshold}/>;
+    else if (item.visual === "venn") graphic = <PlayerDataVenn rows={rows} metrics={metrics} selectedMetrics={[item.metricX, item.metricY, item.metricZ]} selectedName={selectedName} uploadedPlayerPhotos={photos} threshold={item.threshold || "Top 50%"} palette={palette} colors={item.vennColors || {}} highlightCenter={item.highlightVennCenter} outlineSelected={item.outlineSelectedPlayer}/>;
+    else if (item.visual === "player-ranking") graphic = <PlayerRankingBars rows={rows} metric={item.metricX} selectedName={selectedName} uploadedPlayerPhotos={photos} palette={palette}/>;
+    else graphic = <PlayerDataScatter rows={rows} metricX={item.metricX} metricY={item.metricY} selectedName={selectedName} uploadedPlayerPhotos={photos} palette={palette} showFindingBoxes={item.showFindingBoxes} chartTitle={item.title} footer={item.footer || "ScoutPro · Internal analysis"}/>;
+    return <section className="vrd-saved-dossier-slide-chart" key={item.id || index}><h3>{item.title || "Player chart"}</h3>{graphic}</section>;
+  });
+  return <div className="vrd-saved-player-dossier-slide" style={{ "--saved-dossier-ink": palette.ink, "--saved-dossier-muted": palette.muted, "--saved-dossier-page": palette.page, "--saved-dossier-accent": palette.accent }}><header><strong>{dossier.name || `${dossier.player || "Player"} dossier`}</strong><span>{dossier.player || "Player"} · {charts.length} chart{charts.length === 1 ? "" : "s"}</span></header>{charts.length ? <div className="vrd-saved-dossier-slide-grid">{charts}</div> : <p>This saved dossier does not contain any charts.</p>}{dossier.summary && <p className="vrd-saved-dossier-slide-summary">{dossier.summary}</p>}</div>;
+}
+
 function ScoutGraphic({ type, reports, selectedId, secondId, palette }) {
   const first = reports.find((report) => String(report.id || report.assignment_id) === String(selectedId)) || reports[0];
   if (!first) return <div className="vrd-empty">No published reports are loaded yet.</div>;
