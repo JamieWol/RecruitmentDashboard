@@ -430,6 +430,9 @@ export default function ScoutingReportsPageFinal() {
   const [generatedReportSummaryDraft, setGeneratedReportSummaryDraft] = useState("");
   const [generatedReportStrengthsDraft, setGeneratedReportStrengthsDraft] = useState([]);
   const [generatedReportWeaknessesDraft, setGeneratedReportWeaknessesDraft] = useState([]);
+  const [generatedReportOpportunitiesDraft, setGeneratedReportOpportunitiesDraft] = useState([]);
+  const [generatedReportThreatsDraft, setGeneratedReportThreatsDraft] = useState([]);
+  const [generatedReportOverviewDraft, setGeneratedReportOverviewDraft] = useState({});
   const [generatedReportEditsKey, setGeneratedReportEditsKey] = useState("");
   useEffect(() => {
     if (!generatedPlayerReportData) return;
@@ -440,15 +443,18 @@ export default function ScoutingReportsPageFinal() {
     setGeneratedReportSummaryDraft(generatedPlayerReportData.summary || "");
     setGeneratedReportStrengthsDraft(toBullets(sections.strengths));
     setGeneratedReportWeaknessesDraft(toBullets(sections.weaknesses));
+    setGeneratedReportOpportunitiesDraft(toBullets(sections.opportunities));
+    setGeneratedReportThreatsDraft(toBullets(sections.threats));
+    setGeneratedReportOverviewDraft(generatedPlayerReportData.overview || {});
     setGeneratedReportEditsKey(editKey);
   }, [generatedPlayerReportData, generatedReportEditsKey]);
   useEffect(() => {
     if (!generatedPlayerReportData) return;
     try {
-      localStorage.setItem(generatedReportStorageKey, JSON.stringify({ ...generatedPlayerReportData, summary: generatedReportSummaryDraft, sections: { ...(generatedPlayerReportData.sections || {}), strengths: generatedReportStrengthsDraft.join("\n"), weaknesses: generatedReportWeaknessesDraft.join("\n") } }));
+      localStorage.setItem(generatedReportStorageKey, JSON.stringify({ ...generatedPlayerReportData, summary: generatedReportSummaryDraft, overview: generatedReportOverviewDraft, sections: { ...(generatedPlayerReportData.sections || {}), strengths: generatedReportStrengthsDraft.join("\n"), weaknesses: generatedReportWeaknessesDraft.join("\n"), opportunities: generatedReportOpportunitiesDraft.join("\n"), threats: generatedReportThreatsDraft.join("\n") } }));
       localStorage.setItem(`${generatedReportStorageKey}:open`, generatedPlayerReportOpen ? "true" : "false");
     } catch {}
-  }, [generatedPlayerReportData, generatedPlayerReportOpen, generatedReportSummaryDraft, generatedReportStrengthsDraft, generatedReportWeaknessesDraft, generatedReportStorageKey]);
+  }, [generatedPlayerReportData, generatedPlayerReportOpen, generatedReportSummaryDraft, generatedReportStrengthsDraft, generatedReportWeaknessesDraft, generatedReportOpportunitiesDraft, generatedReportThreatsDraft, generatedReportOverviewDraft, generatedReportStorageKey]);
   const [profileContentTab, setProfileContentTab] = useState(() => {
     const savedTab = localStorage.getItem(profileContentTabStorageKey) || sessionStorage.getItem(profileContentTabStorageKey) || sessionStorage.getItem("scoutingProfileContentTab");
     return savedTab === "summary" ? "summary" : "reports";
@@ -1761,10 +1767,13 @@ export default function ScoutingReportsPageFinal() {
     const reportStrengths = generatedReportStrengthsDraft;
     const reportWeaknesses = generatedReportWeaknessesDraft;
     const updateBullet = (kind, index, value) => {
-      const setter = kind === "strengths" ? setGeneratedReportStrengthsDraft : setGeneratedReportWeaknessesDraft;
+      const setter = { strengths: setGeneratedReportStrengthsDraft, weaknesses: setGeneratedReportWeaknessesDraft, opportunities: setGeneratedReportOpportunitiesDraft, threats: setGeneratedReportThreatsDraft }[kind];
       setter((current) => current.map((point, pointIndex) => pointIndex === index ? value : point));
     };
-    const renderBullets = (kind, title, points, setter) => <section className={`sr-generated-${kind}`}><div className="sr-generated-bullet-heading"><h3>{title}</h3><button type="button" onClick={() => setter((current) => [...current, ""])}>+ Add point</button></div><ul>{points.length ? points.map((point, index) => <li key={`${kind}-${index}`}><textarea aria-label={`${title} bullet ${index + 1}`} value={point} placeholder="Add a point" onChange={(event) => updateBullet(kind, index, event.target.value)} /><button type="button" aria-label={`Remove ${title} bullet ${index + 1}`} onClick={() => setter((current) => current.filter((_, pointIndex) => pointIndex !== index))}>×</button></li>) : <li className="sr-generated-empty">Add report observations as bullet points.</li>}</ul></section>;
+    const renderBullets = (kind, title, points, setter) => <section className={`sr-generated-${kind}`}><div className="sr-generated-bullet-heading"><h3>{title}</h3><button type="button" onClick={() => setter((current) => [...current, ""])}>+ Add point</button></div><ul>{points.length ? points.map((point, index) => <li key={`${kind}-${index}`}><textarea aria-label={`${title} bullet ${index + 1}`} value={point} placeholder="Add a point" onChange={(event) => updateBullet(kind, index, event.target.value)} /><button type="button" aria-label={`Remove ${title} bullet ${index + 1}`} onClick={() => setter((current) => current.filter((_, pointIndex) => pointIndex !== index))}>×</button></li>) : <li className="sr-generated-empty">Add a point.</li>}</ul></section>;
+    const updateOverview = (key, value) => setGeneratedReportOverviewDraft((current) => ({ ...current, [key]: value }));
+    const overviewRows = generatedReportOverviewDraft.reportRows || reportData.reports.map((item) => ({ date: item.completed_at || item.completedAt || item.date || "", playingFor: item.player_club || item.playerClub || item.club || reportData.club || "", against: item.fixture_summary || item.fixture || item.game || "", result: item.result || "", minutes: item.minutes_played || item.minutes || "" }));
+    const careerRows = generatedReportOverviewDraft.careerRows || [{ season: "", team: "", minutes: "", goals: "", assists: "" }];
     const backToProfile = () => {
       setGeneratedPlayerReportOpen(false);
       try { localStorage.setItem(`${generatedReportStorageKey}:open`, "false"); } catch {}
@@ -1780,6 +1789,18 @@ export default function ScoutingReportsPageFinal() {
         <div className="sr-generated-cover-main"><div className="sr-generated-cover-photo"><img src={reportData.photo || playerPhotoFor({ ...(reportData.profile || {}), ...(reportData.playerData || {}), player: reportData.player })} alt={reportData.player} onError={(event) => retryPhoto(event, reportData.player)} /></div><div><p className="sr-generated-eyebrow">PLAYER REPORT</p><h1>{reportData.player}</h1><p className="sr-generated-cover-club"><ClubName club={reportData.club} size={28} /></p><span>{reportData.position}</span></div></div>
         <div className="sr-generated-cover-facts">{[["Age", reportData.age], ["Nationality", reportData.nationality], ["Preferred foot", reportData.foot], ["Reports reviewed", reportData.reports.length]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value || "—"}</strong></div>)}</div>
         <div className="sr-generated-cover-footer"><span>Prepared {generatedAt}</span><span>Internal scouting report</span></div>
+      </article>
+      <article className="sr-generated-report-page sr-generated-overview-page">
+        <div className="sr-overview-ribbon">PLAYER OVERVIEW</div>
+        <div className="sr-overview-grid">
+          <section className="sr-overview-player-card">
+            <div className="sr-overview-player-identity"><img src={reportData.photo || playerPhotoFor({ ...(reportData.profile || {}), ...(reportData.playerData || {}), player: reportData.player })} alt={reportData.player} onError={(event) => retryPhoto(event, reportData.player)} /><div><strong>{reportData.player}</strong><small>{reportData.position}</small></div></div>
+            <div className="sr-overview-player-fields">{[["Club", "club", reportData.club], ["Age", "age", reportData.age], ["Foot", "foot", reportData.foot], ["Height", "height", reportData.height], ["Agent", "agent", reportData.agent], ["Contract", "contract", reportData.contractExpiry]].map(([label, key, fallback]) => <label key={key}><span>{label}</span><input aria-label={label} value={generatedReportOverviewDraft[key] ?? fallback ?? ""} placeholder={`Add ${label.toLowerCase()}`} onChange={(event) => updateOverview(key, event.target.value)} /></label>)}</div>
+          </section>
+          <section className="sr-overview-report-table"><h2>Scout Reports</h2><div className="sr-overview-table-scroll"><table><thead><tr>{["Date", "Playing for", "Against", "Result", "Minutes played"].map((label) => <th key={label}>{label}</th>)}</tr></thead><tbody>{overviewRows.length ? overviewRows.map((row, index) => <tr key={index}>{["date", "playingFor", "against", "result", "minutes"].map((key) => <td key={key}><input aria-label={`Report ${index + 1} ${key}`} value={row[key] || ""} placeholder="—" onChange={(event) => setGeneratedReportOverviewDraft((current) => ({ ...current, reportRows: overviewRows.map((entry, rowIndex) => rowIndex === index ? { ...entry, [key]: event.target.value } : entry) }))} /></td>)}</tr>) : <tr><td colSpan="5">No published report rows yet. Add one below.</td></tr>}</tbody></table></div><button type="button" className="sr-overview-add-row" onClick={() => updateOverview("reportRows", [...overviewRows, { date: "", playingFor: reportData.club || "", against: "", result: "", minutes: "" }])}>+ Add report row</button></section>
+          <section className="sr-overview-career"><h2>Career History</h2><div className="sr-overview-table-scroll"><table><thead><tr>{["Season", "Team", "Minutes", "Goals", "Assists"].map((label) => <th key={label}>{label}</th>)}</tr></thead><tbody>{careerRows.map((row, index) => <tr key={index}>{["season", "team", "minutes", "goals", "assists"].map((key) => <td key={key}><input aria-label={`Career row ${index + 1} ${key}`} value={row[key] || ""} onChange={(event) => setGeneratedReportOverviewDraft((current) => ({ ...current, careerRows: careerRows.map((entry, rowIndex) => rowIndex === index ? { ...entry, [key]: event.target.value } : entry) }))} /></td>)}</tr>)}</tbody></table></div><button type="button" className="sr-overview-add-row" onClick={() => updateOverview("careerRows", [...careerRows, { season: "", team: "", minutes: "", goals: "", assists: "" }])}>+ Add career row</button></section>
+          <div className="sr-overview-swot">{renderBullets("strengths", "Strengths", reportStrengths, setGeneratedReportStrengthsDraft)}{renderBullets("weaknesses", "Weaknesses", reportWeaknesses, setGeneratedReportWeaknessesDraft)}{renderBullets("opportunities", "Opportunities", generatedReportOpportunitiesDraft, setGeneratedReportOpportunitiesDraft)}{renderBullets("threats", "Threats", generatedReportThreatsDraft, setGeneratedReportThreatsDraft)}</div>
+        </div>
       </article>
       <article className="sr-generated-report-page">
         <header className="sr-generated-page-heading"><span>01 · SCOUTING REPORT</span><h2>Summary of reports</h2></header>
