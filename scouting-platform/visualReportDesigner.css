@@ -51,7 +51,7 @@
 .vrd-venn-region>div>span.vrd-venn-highlighted img{width:23px;height:23px}
 .vrd-pizza-graphic{position:relative;width:min(100%,520px);margin:4px auto 8px;aspect-ratio:600/440}
 .vrd-pizza-wrap .vrd-pizza-svg{width:100%;height:100%;max-height:none;margin:0}
-.vrd-pizza-center{position:absolute;left:50%;top:55.3846%;display:grid;place-items:center;width:94px;height:94px;transform:translate(-50%,-50%);border:2px solid var(--vrd-line);border-radius:50%;background:var(--vrd-page);box-shadow:0 2px 10px #0002}
+.vrd-pizza-center{position:absolute;left:50%;top:53.8462%;display:grid;place-items:center;width:94px;height:94px;transform:translate(-50%,-50%);border:2px solid var(--vrd-line);border-radius:50%;background:var(--vrd-page);box-shadow:0 2px 10px #0002}
 .vrd-pizza-center img{width:58px;height:58px;object-fit:contain;border-radius:50%}
 .vrd-pizza-legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;max-width:600px;margin:8px auto 0;text-align:left}
 .vrd-pizza-legend>div{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:center;gap:7px;min-width:0;padding:5px 7px;border-bottom:1px solid var(--vrd-line);color:var(--vrd-ink);font-size:10px}
@@ -60,8 +60,8 @@
 .vrd-pizza-legend b{color:var(--vrd-muted)}
 .vrd-pizza-metric-picker{display:grid;gap:5px;max-height:220px;overflow:auto;margin:0 0 17px;padding:9px;border:1px solid #d7dee8;border-radius:7px}
 .vrd-pizza-metric-picker>strong{position:sticky;top:-9px;padding:3px 0 7px;background:#fff;color:#35435a;font-size:12px}
-.vrd-pizza-metric-picker label{display:grid;grid-template-columns:16px minmax(0,1fr);align-items:center;gap:8px;margin:0;color:#36465d;font-size:12px}
-.vrd-sidebar .vrd-pizza-metric-picker input[type=checkbox]{width:16px;min-height:16px;margin:0;accent-color:#1a4d8f}
+.vrd-pizza-metric-picker label{display:grid;grid-template-columns:16px minmax(0,1fr);align-items:center;gap:8px;margin:0;color:#36465d;font-size:12px;cursor:pointer}
+.vrd-sidebar .vrd-pizza-metric-picker input[type=checkbox]{width:16px;min-height:16px;margin:0;accent-color:#1a4d8f;cursor:pointer}
 .vrd-pizza-metric-picker label span{overflow-wrap:anywhere}
 @media(max-width:680px){.vrd-pizza-legend{grid-template-columns:1fr}.vrd-pizza-center{width:78px;height:78px}.vrd-pizza-center img{width:48px;height:48px}}
 .vrd-radar-svg{display:block;width:100%;height:auto;max-height:510px;margin:8px auto;overflow:visible}
@@ -113,6 +113,9 @@
 .vrd-player-venn-item.has-outline{box-sizing:border-box;padding:3px 2px;border:1.5px solid #f2bf3d!important;border-radius:8px;background:color-mix(in srgb,#f2bf3d 12%,transparent)!important}
 .vrd-player-venn-item.has-outline small{font-weight:800}
 .vrd-player-venn-avatar>.vrd-player-visual-avatar{width:26px;height:26px}.vrd-player-venn-avatar>.vrd-player-visual-avatar>.vrd-player-visual-photo{object-fit:cover!important;padding:0!important;border:0!important}
+.vrd-player-venn-avatar>.vrd-player-visual-avatar{box-sizing:border-box!important;overflow:hidden!important}
+.vrd-player-venn-item .vrd-player-visual-avatar>img{box-sizing:border-box!important;width:100%!important;height:100%!important;padding:3px!important;border:0!important;border-radius:50%!important;background:#fff!important;object-fit:contain!important}
+.vrd-player-venn-item .vrd-player-visual-avatar>.vrd-player-badge-fallback{box-sizing:border-box!important;width:100%!important;height:100%!important;padding:1px!important;border-radius:50%!important;object-fit:contain!important}
 .vrd-player-venn-avatar>img:nth-child(2){position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover;border-radius:50%}
 .vrd-player-venn{margin-top:62px}
 .vrd-player-venn>.vrd-pizza-heading{position:absolute;z-index:3;top:-38px;right:0;left:0}
@@ -185,6 +188,50 @@
 .vrd-exporting .vrd-dossier-note-heading button,.vrd-exporting .vrd-dossier-note-card li>button,.vrd-exporting .vrd-dossier-layout-actions{display:none!important}.vrd-exporting .vrd-dossier-note-card li>input,.vrd-exporting .vrd-dossier-summary textarea{border-color:transparent!important;outline:0!important}
 .vrd-dossier-chart{min-width:0!important;will-change:left,top,width,height}.vrd-dossier-chart-body{overflow:hidden!important}.vrd-dossier-content-frame{transform-origin:top left!important;will-change:transform,left,top}
 @media(max-width:760px){.vrd-dossier-editorial{grid-template-columns:minmax(0,1fr)}.vrd-dossier-editorial>.vrd-dossier-summary{grid-column:auto}.vrd-dossier-layout-actions{justify-content:stretch}.vrd-dossier-layout-actions button{width:100%}}
+.vrd-pizza-metric-toolbar{position:sticky;top:-9px;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0 7px;background:#fff}
+.vrd-pizza-metric-toolbar>strong{color:#35435a;font-size:12px}
+.vrd-pizza-metric-toolbar>button{flex:none;padding:5px 8px;border:1px solid #cbd5e1;border-radius:6px;background:#f7f9fc;color:#26364c;font:600 11px Arial,sans-serif;cursor:pointer}
+.vrd-dossier-note-strengths li::marker{color:#218c51}
+.vrd-dossier-note-weaknesses li::marker{color:#d83b45}
+/* Keep PDF banner sizing in sync with its export grid; reserve a clear top edge. */
+.vrd-dossier-slide-export .vrd-dossier-banner{display:grid!important;grid-template-rows:250px 110px!important;height:360px!important;min-height:360px!important;overflow:visible!important}
+.vrd-dossier-slide-export .vrd-dossier-banner-main{box-sizing:border-box!important;height:250px!important;min-height:250px!important;align-items:center!important;padding:22px 36px!important;gap:20px!important;overflow:visible!important}
+.vrd-dossier-slide-export .vrd-dossier-stats{box-sizing:border-box!important;min-height:110px!important;padding:8px 36px 12px!important}
+.vrd-team-dossier-banner{display:grid!important;grid-template-rows:auto auto;gap:0;padding:0!important}
+.vrd-team-dossier-banner .vrd-dossier-banner-main{box-sizing:border-box;display:flex;align-items:center;gap:18px;padding:20px var(--vrd-content-gutter,48px) 14px}
+.vrd-team-dossier-banner .vrd-dossier-club-badge{margin:0;flex:none;width:74px;height:74px}
+.vrd-team-dossier-banner .vrd-dossier-club-badge img,.vrd-team-dossier-banner .vrd-dossier-club-badge .vrd-player-badge-fallback{box-sizing:border-box;width:68px!important;height:68px!important;padding:3px;border:1px solid #dce3ed;border-radius:50%;background:#fff;object-fit:contain}
+.vrd-team-dossier-heading{display:grid;gap:5px;min-width:0}
+.vrd-team-dossier-heading>span{font-size:10px;font-weight:800;letter-spacing:.15em;opacity:.82}
+.vrd-team-dossier-heading h1{font-size:clamp(27px,3vw,40px);overflow-wrap:anywhere}
+.vrd-team-dossier-heading small{font-size:12px;opacity:.85}
+.vrd-team-dossier .vrd-dossier-stats{box-sizing:border-box;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0 var(--vrd-content-gutter,48px)!important;padding:10px 0 16px!important;border-top:1px solid #ffffff65}
+.vrd-team-dossier .vrd-dossier-stats>label{display:grid;gap:3px;min-width:0;text-align:center}
+.vrd-team-dossier .vrd-dossier-stats>label input:first-child{font-size:10px!important;font-weight:700!important;text-transform:uppercase;letter-spacing:.05em;opacity:.8}
+.vrd-team-dossier .vrd-dossier-stats>label input:last-child{font-size:20px!important;font-weight:700!important;line-height:1.1}
+.vrd-team-dossier .vrd-team-dossier-charts{position:relative;display:block;width:100%;min-width:0;overflow:visible}
+.vrd-team-dossier .vrd-team-dossier-chart{position:absolute;display:block;box-sizing:border-box;min-width:280px;min-height:220px;margin:0;padding:12px;border:1px solid var(--vrd-line);border-radius:9px;background:var(--vrd-page);overflow:hidden;touch-action:none}
+.vrd-team-dossier .vrd-dossier-chart-body>.vrd-team-ranks{box-sizing:border-box;width:100%;max-width:100%;margin:0}
+@media(max-width:760px){.vrd-team-dossier-banner .vrd-dossier-banner-main{padding:16px var(--vrd-content-gutter,16px) 12px;gap:12px}.vrd-team-dossier-banner .vrd-dossier-club-badge{width:56px;height:56px}.vrd-team-dossier-banner .vrd-dossier-club-badge img,.vrd-team-dossier-banner .vrd-dossier-club-badge .vrd-player-badge-fallback{width:52px!important;height:52px!important}.vrd-team-dossier .vrd-dossier-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 16px!important}.vrd-team-dossier .vrd-team-dossier-chart{min-width:0}.vrd-team-dossier .vrd-dossier-chart-heading{flex-wrap:wrap;height:auto;min-height:42px}.vrd-team-dossier .vrd-dossier-chart-heading h2{flex-basis:calc(100% - 38px)}}
+.vrd-dossier-slide-export .vrd-dossier-editorial{align-self:start!important;gap:10px!important;overflow:visible!important}
+.vrd-saved-dossier-picker{position:relative;flex:0 1 240px;min-width:185px;max-width:260px}
+.vrd-saved-dossier-trigger{display:flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;width:100%;min-height:38px;padding:7px 10px;border:1px solid var(--vrd-line)!important;border-radius:7px;background:var(--vrd-page)!important;color:var(--vrd-ink)!important;font:600 12px Arial,sans-serif!important;text-align:left;cursor:pointer}
+.vrd-saved-dossier-trigger span{flex:none;font-size:17px}
+.vrd-saved-dossier-menu{position:absolute;z-index:30;right:0;top:calc(100% + 4px);width:max(100%,260px);max-height:260px;overflow:auto;padding:5px;border:1px solid var(--vrd-line);border-radius:8px;background:var(--vrd-page);box-shadow:0 8px 22px #0002}
+.vrd-saved-dossier-option{display:flex;align-items:center;gap:5px;padding:2px;border-radius:5px}
+.vrd-saved-dossier-option:hover,.vrd-saved-dossier-option[aria-selected="true"]{background:var(--vrd-soft)}
+.vrd-saved-dossier-load{flex:1;min-width:0;padding:8px;border:0!important;background:transparent!important;color:var(--vrd-ink)!important;font:12px Arial,sans-serif!important;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.vrd-dossier-layout-actions .vrd-saved-dossier-delete{display:grid;place-items:center;flex:none;width:28px;height:28px;padding:0;border:0!important;border-radius:5px;background:transparent!important;color:#bd2d36!important;font:700 20px/1 Arial,sans-serif!important;cursor:pointer}
+.vrd-dossier-layout-actions .vrd-saved-dossier-delete:hover{background:#bd2d3615!important}
+.vrd-dossier-slide-export .vrd-dossier-banner{height:360px!important;grid-template-rows:250px auto!important}
+.vrd-dossier-slide-export .vrd-dossier-banner-main{height:250px!important;padding:18px 36px!important;gap:20px!important}
+.vrd-dossier-slide-export .vrd-dossier-photo{width:96px!important;height:96px!important}
+.vrd-dossier-slide-export .vrd-dossier-pitch-map{width:132px!important}
+.vrd-dossier-slide-export .vrd-dossier-pitch-map svg{max-height:126px!important}
+.vrd-dossier-slide-export .vrd-dossier-stats{padding:8px 36px 12px!important}
+.vrd-dossier-slide-export .vrd-dossier-editorial{gap:14px!important}
+.vrd-dossier-slide-export .vrd-dossier-note-card{padding:12px!important}
+.vrd-dossier-slide-export .vrd-dossier-summary textarea{height:88px!important;min-height:88px!important;padding:10px!important;font-size:12px!important}
 .vrd-dossier-scout-rating{display:grid;gap:5px;max-width:620px;margin-top:10px;padding-top:8px;border-top:1px solid #ffffff65;color:inherit}.vrd-dossier-scout-rating>strong{font-size:10px;letter-spacing:.03em}.vrd-dossier-rating-row{display:grid;grid-template-columns:66px auto minmax(70px,100px) minmax(130px,1fr);align-items:center;gap:7px 10px;min-width:0}.vrd-dossier-rating-row>span{font-size:10px;opacity:.82}.vrd-dossier-stars{display:flex;align-items:center;white-space:nowrap}.vrd-dossier-stars button{padding:0 1px;border:0;background:transparent;color:#f4c542;font:20px/1 Arial,sans-serif;cursor:pointer}.vrd-dossier-rating-tier,.vrd-dossier-rating-note{box-sizing:border-box;width:100%;min-width:0;padding:3px 4px;border:1px solid #ffffff45;border-radius:3px;background:#ffffff12;color:inherit;font:10px Arial,sans-serif}.vrd-dossier-rating-tier::placeholder,.vrd-dossier-rating-note::placeholder{color:inherit;opacity:.62}.vrd-exporting .vrd-dossier-rating-tier,.vrd-exporting .vrd-dossier-rating-note{border-color:transparent!important;background:transparent!important}.vrd-exporting .vrd-dossier-stars button{cursor:default!important}@media(max-width:760px){.vrd-dossier-rating-row{grid-template-columns:54px auto minmax(58px,80px);gap:5px}.vrd-dossier-rating-note{grid-column:2/-1}.vrd-dossier-stars button{font-size:17px}}
 .vrd-player-photo-status{top:89px}
 .vrd-player-photo-slot>img,.vrd-player-photo-placeholder{display:grid;width:100%;height:100%;place-items:center;border-radius:inherit;object-fit:cover;color:var(--vrd-muted);font-size:22px;font-weight:700}
@@ -322,6 +369,7 @@
 .vrd-scatter-x-ticks{display:flex;justify-content:space-between;margin:0 0 0 41px;color:var(--vrd-muted);font-size:9px}
 .vrd-scatter-x-title{color:var(--vrd-ink);font-size:10px;font-weight:700;text-align:right}
 .vrd-scatter-report-footer{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--vrd-line);color:var(--vrd-muted);font-size:9px;line-height:1.4}
+.vrd-team-scatter{grid-template-rows:auto minmax(390px,1fr) auto auto auto;min-height:540px}.vrd-team-ranks{display:grid;gap:22px;margin:8px 0}.vrd-team-ranks>section{display:grid;gap:10px}.vrd-team-ranks h2{margin:0;padding-bottom:7px;border-bottom:1px solid var(--vrd-line);color:var(--vrd-accent);font-size:16px}.vrd-team-ranks-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.vrd-team-ranks-grid article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 12px;padding:10px 12px;border:1px solid var(--vrd-line);border-radius:8px;background:var(--vrd-soft);color:var(--vrd-ink)}.vrd-team-ranks-grid article>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700}.vrd-team-ranks-grid article>strong{text-align:right;font-size:16px}.vrd-team-ranks-grid article>strong small{color:var(--vrd-muted);font-size:10px;font-weight:400}.vrd-team-ranks-grid article>div{grid-column:1/-1;height:6px;overflow:hidden;border-radius:8px;background:var(--vrd-page)}.vrd-team-ranks-grid article>div i{display:block;height:100%;border-radius:inherit}.vrd-team-ranks-grid article>small{grid-column:1/-1;color:var(--vrd-muted);font-size:10px}.vrd-team-dossier-banner{padding:24px 32px}.vrd-team-dossier-heading{display:grid;gap:5px}.vrd-team-dossier-heading>span{font-size:10px;font-weight:800;letter-spacing:.15em;opacity:.82}.vrd-team-dossier-heading h1{font-size:clamp(27px,3vw,40px)}.vrd-team-dossier-heading small{font-size:12px;opacity:.85}.vrd-team-dossier-charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.vrd-team-dossier-chart{min-width:0;padding:15px;border:1px solid var(--vrd-line);border-radius:9px;background:var(--vrd-page);overflow:hidden}.vrd-team-dossier-chart>h2{margin:0 0 12px;color:var(--vrd-ink);font-size:17px;overflow-wrap:anywhere}.vrd-team-dossier-chart .vrd-scatter-report{min-height:0}.vrd-team-dossier-chart .vrd-team-ranks{margin:0}.vrd-team-dossier-chart:has(.vrd-team-ranks),.vrd-team-dossier-chart:has(.vrd-venn-wrap){grid-column:1/-1}@media(max-width:680px){.vrd-team-ranks-grid,.vrd-team-dossier-charts{grid-template-columns:minmax(0,1fr)}.vrd-team-dossier-chart:has(.vrd-team-ranks),.vrd-team-dossier-chart:has(.vrd-venn-wrap){grid-column:1}}
 @media(max-width:680px){.vrd-page-preview.vrd-layout-square,.vrd-page-preview.vrd-layout-wide{--vrd-content-gutter:16px;--vrd-content-gutter-top:22px;aspect-ratio:auto;min-height:560px;padding:22px 16px}.vrd-page-preview.vrd-layout-story{--vrd-content-gutter:16px;--vrd-content-gutter-top:22px;min-height:780px;padding:22px 16px}.vrd-page-preview.vrd-layout-portrait{--vrd-content-gutter:16px}.vrd-has-player-photo:not(.vrd-scatter-page) .vrd-page-heading{min-height:60px;padding-right:72px}.vrd-has-player-photo:not(.vrd-scatter-page) .vrd-player-photo-slot{top:16px;right:14px;width:52px;height:52px}.vrd-has-player-photo.vrd-background-block:not(.vrd-scatter-page){background-image:linear-gradient(180deg,var(--vrd-accent) 0 112px,var(--vrd-page) 112px)}.vrd-scatter-page{padding-top:0}.vrd-scatter-page .vrd-player-photo-slot{top:8px;right:10px;width:52px;height:52px}.vrd-scatter-page .vrd-player-photo-slot>img{object-fit:cover;object-position:center 24%}.vrd-scatter-page .vrd-player-photo-status{top:58px}.vrd-scatter-report{min-height:430px}.vrd-scatter-title-block{min-height:70px;padding:10px 12px 10px}.vrd-scatter-title-block h2{max-width:calc(100% - 72px);font-size:17px;line-height:1.2}.vrd-scatter-plot-shell{grid-template-columns:28px minmax(0,1fr);min-height:290px;margin-top:16px}.vrd-scatter-plot{min-height:290px}.vrd-scatter-zone{padding:5px;font-size:7px}.vrd-scatter-point{width:24px;height:24px}.vrd-scatter-point>img,.vrd-scatter-point>.vrd-player-badge-fallback{width:18px!important;height:18px!important}.vrd-scatter-point-label{font-size:7px;line-height:10px}.vrd-page-preview.vrd-layout-wide .vrd-venn-wrap{max-width:min(100%,620px);margin-bottom:26px}}
 @media(max-width:680px){.vrd-scatter-page.vrd-background-block{background-image:none}}
 .vrd-dossier-actions{display:grid;gap:8px;margin:4px 0 20px;padding:13px;border:1px solid #d8e1ec;border-radius:9px;background:#f6f8fb}.vrd-dossier-actions>strong{font-size:13px}.vrd-dossier-actions p{margin:0;color:#68768a;font-size:11px;line-height:1.45}.vrd-dossier-actions button,.vrd-dossier-chart-heading button{border:0;border-radius:7px;padding:9px 10px;background:#0d3767;color:#fff;font:700 12px Arial,sans-serif;cursor:pointer}.vrd-dossier-actions button.secondary{border:1px solid #cbd5e1;background:#fff;color:#26364c}.vrd-dossier-preview{gap:18px}.vrd-player-dossier{display:grid;gap:18px;width:100%;min-width:0}.vrd-dossier-banner{display:flex;align-items:center;gap:16px;padding:18px 22px;background:var(--vrd-accent);color:var(--vrd-banner-ink)}.vrd-dossier-banner>.vrd-player-visual-avatar{flex:none}.vrd-dossier-banner>div{display:grid;gap:4px;min-width:0}.vrd-dossier-banner>div>span{font-size:10px;font-weight:800;letter-spacing:.15em;opacity:.82}.vrd-dossier-banner h1{color:inherit;font-size:clamp(25px,3vw,38px);line-height:1.08}.vrd-dossier-banner small{font-size:12px;opacity:.84}.vrd-dossier-summary{display:grid;gap:7px}.vrd-dossier-summary label{font-size:12px;font-weight:800;color:var(--vrd-ink)}.vrd-dossier-summary textarea{box-sizing:border-box;width:100%;min-height:74px;padding:11px;border:1px solid var(--vrd-line);border-radius:7px;background:var(--vrd-soft);color:var(--vrd-ink);font:inherit;font-size:13px;line-height:1.5;resize:vertical}.vrd-dossier-charts{display:grid;gap:15px}.vrd-dossier-chart{min-width:0;padding:15px;border:1px solid var(--vrd-line);border-radius:9px;background:var(--vrd-page);overflow:hidden}.vrd-dossier-chart-heading{display:flex;align-items:center;gap:10px;margin-bottom:10px}.vrd-dossier-chart-heading h2{flex:1;min-width:0;margin:0}.vrd-dossier-chart-heading input{box-sizing:border-box;width:100%;padding:5px 0;border:0;border-bottom:1px solid var(--vrd-line);outline:none;background:transparent;color:var(--vrd-ink);font:700 17px Arial,sans-serif}.vrd-dossier-chart .vrd-scatter-title-block{display:none}.vrd-dossier-chart .vrd-scatter-report{margin-top:0}.vrd-dossier-chart .vrd-player-ranking{margin-top:0}.vrd-dossier-chart .vrd-scorecard-scroll{max-height:none;overflow:visible}.vrd-dossier-chart .vrd-scorecard{width:max-content;min-width:100%}.vrd-dossier-chart .vrd-player-venn-page{margin-top:0}.vrd-dossier-chart .vrd-scatter{max-height:none}.vrd-dossier-chart .vrd-player-bars{max-width:100%}
@@ -335,8 +383,10 @@
 /* Dossier editing refinements: aligned photo, editable report notes, and steady chart fitting. */
 .vrd-dossier-banner-main{align-items:flex-start!important}
 .vrd-dossier-photo{align-self:flex-start!important;margin-top:0!important}
-.vrd-dossier-editorial{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.vrd-dossier-editorial{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0;width:100%;max-width:100%}
 .vrd-dossier-note-card{min-width:0;padding:12px;border:1px solid var(--vrd-line);border-radius:9px;background:var(--vrd-soft);color:var(--vrd-ink)}
+.vrd-dossier-note-strengths{border:2px solid #218c51!important}
+.vrd-dossier-note-weaknesses{border:2px solid #d83b45!important}
 .vrd-dossier-note-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
 .vrd-dossier-note-heading h2{margin:0;font-size:15px}
 .vrd-dossier-note-heading button,.vrd-dossier-note-card li>button,.vrd-dossier-layout-actions button{border:1px solid var(--vrd-line);border-radius:6px;padding:5px 8px;background:var(--vrd-page);color:var(--vrd-ink);font:600 11px Arial,sans-serif;cursor:pointer}
@@ -346,10 +396,22 @@
 .vrd-dossier-note-card li>input{box-sizing:border-box;width:calc(100% - 28px);padding:4px 0;border:0;border-bottom:1px solid var(--vrd-line);outline:none;background:transparent;color:var(--vrd-ink);font:12px Arial,sans-serif}
 .vrd-dossier-note-card li>button{float:right;padding:2px 6px}
 .vrd-dossier-note-card .vrd-dossier-note-empty{color:var(--vrd-muted);font-size:11px}
-.vrd-dossier-editorial>.vrd-dossier-summary{grid-column:1/-1}
+.vrd-dossier-editorial>.vrd-dossier-summary{grid-column:1/-1;min-width:0;max-width:100%}
+.vrd-dossier-editorial>.vrd-dossier-summary textarea{min-width:0;max-width:100%}
 .vrd-dossier-layout-actions{display:flex;justify-content:flex-end;margin:0 0 8px}
 .vrd-dossier-layout-actions button{padding:7px 11px;font-size:12px}
+.vrd-dossier-layout-actions select{max-width:220px;padding:7px 9px;border:1px solid var(--vrd-line);border-radius:6px;background:var(--vrd-page);color:var(--vrd-ink);font:12px Arial,sans-serif}
+.vrd-dossier-layout-actions button:disabled{opacity:.55;cursor:not-allowed}
 .vrd-dossier-chart{min-width:0!important;will-change:left,top,width,height}
+
+/* Keep the team dossier notes directly beneath the banner in both preview and PDF. */
+.vrd-player-dossier.vrd-team-dossier{row-gap:8px!important}
+.vrd-player-dossier.vrd-team-dossier>.vrd-team-dossier-banner{height:auto!important;min-height:0!important;grid-template-rows:auto auto!important;overflow:visible!important}
+.vrd-player-dossier.vrd-team-dossier>.vrd-dossier-editorial{position:relative!important;margin:0!important;align-self:start!important;visibility:visible!important}
+.vrd-dossier-slide-export .vrd-player-dossier.vrd-team-dossier{row-gap:8px!important}
+.vrd-dossier-slide-export .vrd-player-dossier.vrd-team-dossier>.vrd-team-dossier-banner{height:auto!important;min-height:0!important;grid-template-rows:auto auto!important;overflow:visible!important}
+.vrd-dossier-slide-export .vrd-player-dossier.vrd-team-dossier>.vrd-team-dossier-banner .vrd-dossier-banner-main{height:auto!important;min-height:0!important;overflow:visible!important}
+.vrd-dossier-slide-export .vrd-player-dossier.vrd-team-dossier>.vrd-team-dossier-banner .vrd-dossier-stats{min-height:0!important}
 .vrd-dossier-chart-heading .vrd-dossier-width-toggle{flex:none;padding:7px 8px;border:1px solid var(--vrd-line);background:var(--vrd-soft);color:var(--vrd-ink);font:600 11px Arial,sans-serif}
 .vrd-dossier-chart-body{overflow:hidden!important}
 .vrd-dossier-content-frame{transform-origin:top left!important;will-change:transform,left,top}
@@ -358,24 +420,228 @@
 .vrd-exporting .vrd-dossier-chart-heading .vrd-dossier-drag-handle,.vrd-exporting .vrd-dossier-chart-heading .vrd-dossier-width-toggle,.vrd-exporting .vrd-dossier-chart-heading .vrd-dossier-size-control,.vrd-exporting .vrd-dossier-chart-heading>button,.vrd-exporting .vrd-dossier-resize-handle{display:none!important}
 .vrd-exporting .vrd-dossier-chart-heading input{border-color:transparent!important;outline:0!important}
 .vrd-page-preview.vrd-dossier-preview .vrd-dossier-banner-main{padding-left:calc(var(--vrd-content-gutter,48px) * .5)}
-.vrd-exporting.vrd-dossier-preview .vrd-dossier-content-frame{width:100%!important}
-.vrd-dossier-slide-export .vrd-dossier-banner-main{padding:28px 48px;gap:24px}
-.vrd-dossier-slide-export .vrd-dossier-photo{width:142px;height:142px}
-.vrd-dossier-slide-export .vrd-dossier-banner h1{font-size:48px}
-.vrd-dossier-slide-export .vrd-dossier-team-line{font-size:18px}
-.vrd-dossier-slide-export .vrd-dossier-details{gap:10px 20px}
-.vrd-dossier-slide-export .vrd-dossier-details>span{font-size:14px}
-.vrd-dossier-slide-export .vrd-dossier-details b{font-size:11px}
-.vrd-dossier-slide-export .vrd-dossier-pitch-map{width:200px}
-.vrd-dossier-slide-export .vrd-dossier-pitch-map svg{max-height:190px}
-.vrd-dossier-slide-export .vrd-dossier-stats{gap:18px;padding-bottom:20px}
-.vrd-dossier-slide-export .vrd-dossier-stats>label span{font-size:14px}
-.vrd-dossier-slide-export .vrd-dossier-stats>label input{font-size:25px}
-.vrd-dossier-slide-export .vrd-dossier-note-card h2{font-size:25px}
-.vrd-dossier-slide-export .vrd-dossier-note-card li>input{font-size:17px}
-.vrd-dossier-slide-export .vrd-dossier-summary textarea{min-height:160px;font-size:17px}
-.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-chart-heading{height:56px;margin-bottom:14px}
-.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-chart-heading input{font:700 28px Arial,sans-serif!important}
-.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-chart-body{height:calc(100% - 70px)}
-.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-content-frame{width:100%!important}
+.vrd-dossier-slide-export .vrd-dossier-banner{display:grid!important;grid-template-rows:minmax(0,1fr) auto!important;height:238px!important;min-height:0!important}
+.vrd-dossier-slide-export .vrd-dossier-banner-main{height:176px!important;min-height:0!important;align-items:center!important;padding:12px 36px!important;gap:16px!important}
+.vrd-dossier-slide-export .vrd-dossier-photo{width:76px!important;height:76px!important}
+.vrd-dossier-slide-export .vrd-dossier-banner h1{font-size:34px!important;margin:3px 0!important}
+.vrd-dossier-slide-export .vrd-dossier-details{gap:5px 12px!important;margin-top:5px!important}
+.vrd-dossier-slide-export .vrd-dossier-details>span{font-size:10px!important}
+.vrd-dossier-slide-export .vrd-dossier-details b{font-size:8px!important}
+.vrd-dossier-slide-export .vrd-dossier-pitch-map{width:104px!important;margin-left:6px!important}
+.vrd-dossier-slide-export .vrd-dossier-pitch-map svg{max-height:100px!important}
+.vrd-dossier-slide-export .vrd-dossier-scout-rating{margin-top:6px!important;padding-top:5px!important}
+.vrd-dossier-slide-export .vrd-dossier-rating-row{gap:8px!important;min-height:24px!important}
+.vrd-dossier-slide-export .vrd-dossier-stars button{font-size:17px!important}
+.vrd-dossier-slide-export .vrd-dossier-rating-row input{min-height:20px!important;font-size:10px!important}
+.vrd-dossier-slide-export .vrd-dossier-stats{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:10px!important;padding:0 36px 8px!important}
+.vrd-dossier-slide-export .vrd-dossier-stats>label{padding-top:5px!important}
+.vrd-dossier-slide-export .vrd-dossier-stats>label span{font-size:10px!important}
+.vrd-dossier-slide-export .vrd-dossier-stats>label input{font-size:19px!important}
+.vrd-dossier-slide-export .vrd-dossier-editorial{min-width:0!important;width:100%!important;max-width:100%!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;grid-auto-rows:auto!important;gap:10px!important;overflow:hidden!important}
+.vrd-dossier-slide-export .vrd-dossier-editorial>.vrd-dossier-summary{grid-column:1/-1!important;min-width:0!important;max-width:100%!important}.vrd-dossier-slide-export .vrd-dossier-summary textarea{height:72px!important;min-height:72px!important}
+.vrd-dossier-slide-export .vrd-dossier-note-card{padding:8px!important}
+.vrd-dossier-slide-export .vrd-dossier-note-heading{margin-bottom:3px!important}
+.vrd-dossier-slide-export .vrd-dossier-note-heading h2,.vrd-dossier-slide-export .vrd-dossier-summary label{font-size:13px!important}
+.vrd-dossier-slide-export .vrd-dossier-note-heading button{display:none!important}
+.vrd-dossier-slide-export .vrd-dossier-note-card ul{gap:1px!important}
+.vrd-dossier-slide-export .vrd-dossier-note-card li>input{font-size:10px!important;padding:2px 0!important}
+.vrd-dossier-slide-export .vrd-dossier-summary textarea{min-height:72px!important;height:72px!important;padding:7px!important;font-size:10px!important}
+.vrd-dossier-slide-export .vrd-dossier-charts{display:block!important;align-content:initial!important;justify-items:initial!important}
+.vrd-dossier-slide-export .vrd-dossier-chart{display:grid!important;min-width:0!important;min-height:0!important;padding:calc(9px * var(--vrd-dossier-export-scale,1))!important;border-radius:calc(6px * var(--vrd-dossier-export-scale,1))!important;touch-action:auto!important}
+.vrd-dossier-slide-export .vrd-dossier-chart-heading{height:calc(39px * var(--vrd-dossier-export-scale,1))!important;margin:0 0 calc(5px * var(--vrd-dossier-export-scale,1))!important;gap:calc(4px * var(--vrd-dossier-export-scale,1))!important}
+.vrd-dossier-slide-export .vrd-dossier-chart-heading input{font-size:calc(15px * var(--vrd-dossier-export-scale,1))!important}
+.vrd-dossier-slide-export .vrd-dossier-chart-body{position:absolute!important;top:calc(54px * var(--vrd-dossier-export-scale,1))!important;right:calc(10px * var(--vrd-dossier-export-scale,1))!important;bottom:calc(10px * var(--vrd-dossier-export-scale,1))!important;left:calc(10px * var(--vrd-dossier-export-scale,1))!important;width:auto!important;height:auto!important;min-height:0!important;overflow:hidden!important}
+.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-content-frame{width:900px!important;min-height:0!important}
+.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-chart-heading{min-width:0;overflow:hidden}
+.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-chart-heading h2{min-width:0;overflow:hidden}
+.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-chart-heading h2{margin-left:calc(20px * var(--vrd-dossier-export-scale,1))!important;max-width:calc(100% - 20px * var(--vrd-dossier-export-scale,1))}
+.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-chart-title-export{min-width:0!important;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vrd-exporting.vrd-dossier-slide-export .vrd-dossier-chart-heading input{box-sizing:border-box;width:100%;max-width:100%;min-width:0;font:700 calc(15px * var(--vrd-dossier-export-scale,1)) Arial,sans-serif!important;line-height:1.1!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:760px){.vrd-dossier-editorial{grid-template-columns:minmax(0,1fr)}.vrd-dossier-editorial>.vrd-dossier-summary{grid-column:auto}.vrd-dossier-layout-actions{justify-content:stretch}.vrd-dossier-layout-actions button{width:100%}}
+.vrd-player-combobox{position:relative;width:100%}.vrd-player-combobox-trigger{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;width:100%;min-height:39px;padding:9px 10px;border:1px solid #cbd5e1;border-radius:7px;background:#fff;color:#26364c;font:inherit;font-size:13px;text-align:left;cursor:pointer}.vrd-player-combobox-trigger span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vrd-player-combobox-trigger i{margin-left:10px;font-size:16px;font-style:normal}.vrd-player-combobox.is-open .vrd-player-combobox-trigger{border-color:#2765b5;border-radius:7px 7px 0 0;box-shadow:0 0 0 2px #2765b522}.vrd-player-combobox-menu{position:absolute;top:100%;left:0;right:0;z-index:20;padding:9px;border:1px solid #cbd5e1;border-top:0;border-radius:0 0 8px 8px;background:#fff;box-shadow:0 8px 20px #182b421f}.vrd-sidebar .vrd-player-combobox-menu>input{min-height:36px;margin-bottom:7px}.vrd-player-combobox-options{max-height:210px;overflow:auto}.vrd-player-combobox-options button{display:block;width:100%;padding:8px 9px;border:0;border-radius:5px;background:transparent;color:#26364c;font:inherit;font-size:13px;text-align:left;cursor:pointer}.vrd-player-combobox-options button:hover,.vrd-player-combobox-options button[aria-selected="true"]{background:#edf3fa}.vrd-player-combobox-options p{margin:8px;color:#68768a;font-size:12px}
+/* Final PDF overrides: the banner must match its reserved grid height to avoid
+   a blank gap before the notes and must keep the heading inside the top edge. */
+.vrd-dossier-slide-export .vrd-dossier-banner{display:grid!important;grid-template-rows:250px 110px!important;height:360px!important;min-height:360px!important;overflow:visible!important}
+.vrd-dossier-slide-export .vrd-dossier-banner-main{box-sizing:border-box!important;height:250px!important;min-height:250px!important;align-items:flex-start!important;padding:26px 36px!important;gap:20px!important;overflow:visible!important}
+.vrd-dossier-slide-export .vrd-dossier-player-info{align-self:flex-start!important;padding-top:2px!important}
+.vrd-dossier-slide-export .vrd-dossier-photo,.vrd-dossier-slide-export .vrd-dossier-pitch-map{align-self:flex-start!important;margin-top:0!important}
+.vrd-dossier-slide-export .vrd-dossier-stats{box-sizing:border-box!important;min-height:110px!important;padding:8px 36px 12px!important}
+
+/* Team dossier banner: compact badge-and-title header that stays inside the accent panel. */
+.vrd-team-dossier-banner{display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:0!important;min-height:0!important;padding:0!important;overflow:hidden}
+.vrd-team-dossier-banner .vrd-dossier-banner-main{box-sizing:border-box!important;display:flex!important;align-items:center!important;min-width:0;padding:24px var(--vrd-content-gutter,48px) 18px!important;gap:18px!important;overflow:hidden}
+.vrd-team-dossier-banner .vrd-dossier-club-badge{box-sizing:border-box;display:grid;place-items:center;flex:0 0 76px;width:76px;height:76px;margin:0;border:2px solid #ffffffb8;border-radius:50%;background:#fff;box-shadow:0 3px 10px #0002;overflow:hidden}
+.vrd-team-dossier-banner .vrd-dossier-club-badge img,.vrd-team-dossier-banner .vrd-dossier-club-badge .vrd-player-badge-fallback{box-sizing:border-box;width:68px!important;height:68px!important;padding:3px;border:0;border-radius:50%;background:#fff;object-fit:contain}
+.vrd-team-dossier-banner .vrd-team-dossier-heading{display:grid;gap:5px;flex:1;min-width:0;align-content:center}
+.vrd-team-dossier-banner .vrd-team-dossier-heading>span{font-size:10px;font-weight:800;letter-spacing:.16em;line-height:1.2;opacity:.82}
+.vrd-team-dossier-banner .vrd-team-dossier-heading h1{max-width:100%;min-width:0;margin:0;color:inherit;font-size:clamp(28px,3.1vw,46px);line-height:1.06;overflow-wrap:anywhere;text-wrap:balance}
+.vrd-team-dossier-banner .vrd-team-dossier-heading small{font-size:12px;line-height:1.35;opacity:.86}
+.vrd-team-dossier-banner .vrd-dossier-stats{box-sizing:border-box;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:0 var(--vrd-content-gutter,48px) 18px!important;margin:0!important}
+.vrd-team-dossier-banner .vrd-dossier-stats>label{box-sizing:border-box;min-width:0;display:grid;gap:4px;padding-top:8px;border-top:1px solid #ffffff65}
+.vrd-team-dossier-banner .vrd-dossier-stats input{box-sizing:border-box;width:100%;min-width:0;padding:2px 0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;text-align:center}
+.vrd-team-dossier-banner .vrd-dossier-stats input:first-child{font-size:10px;font-weight:700;opacity:.82}
+.vrd-team-dossier-banner .vrd-dossier-stats input:last-child{font-size:19px;font-weight:800}
+@media(max-width:760px){.vrd-team-dossier-banner .vrd-dossier-banner-main{padding:18px 16px 14px!important;gap:12px!important}.vrd-team-dossier-banner .vrd-dossier-club-badge{flex-basis:58px;width:58px;height:58px}.vrd-team-dossier-banner .vrd-dossier-club-badge img,.vrd-team-dossier-banner .vrd-dossier-club-badge .vrd-player-badge-fallback{width:52px!important;height:52px!important}.vrd-team-dossier-banner .vrd-team-dossier-heading h1{font-size:clamp(24px,6vw,34px)}.vrd-team-dossier-banner .vrd-dossier-stats{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 16px 14px!important}.vrd-team-dossier-banner .vrd-dossier-stats>label:last-child:nth-child(odd){grid-column:1/-1}}
+.vrd-dossier-slide-export .vrd-team-dossier-banner{grid-template-rows:170px 90px!important;height:260px!important;min-height:260px!important;overflow:hidden!important}
+.vrd-dossier-slide-export .vrd-team-dossier-banner .vrd-dossier-banner-main{height:170px!important;min-height:0!important;padding:20px 30px!important;align-items:center!important;overflow:hidden!important}
+.vrd-dossier-slide-export .vrd-team-dossier-banner .vrd-team-dossier-heading h1{font-size:clamp(28px,3.1vw,46px)!important;line-height:1.06!important}
+.vrd-dossier-slide-export .vrd-team-dossier-banner .vrd-dossier-stats{min-height:90px!important;padding:4px 30px 10px!important}
+/* Keep the team stats divider continuous instead of repeating it per field. */
+.vrd-team-dossier-banner .vrd-dossier-stats{box-sizing:border-box;border-top:1px solid #ffffff65;margin:0 8px!important;width:calc(100% - 16px);padding:12px var(--vrd-content-gutter,48px) 18px!important}
+.vrd-team-dossier-banner .vrd-dossier-stats>label{border-top:0;padding-top:0}
+@media(max-width:760px){.vrd-team-dossier-banner .vrd-dossier-stats{padding:10px 16px 14px!important}}
+.vrd-dossier-slide-export .vrd-team-dossier-banner .vrd-dossier-stats{padding:10px 30px 10px!important}
+
+/* On phones keep the designer as one vertical, scrollable workspace. */
+@media(max-width:680px){
+  .vrd-overlay{height:100dvh;min-height:0;overflow:hidden;overscroll-behavior:contain}
+  .vrd-topbar{flex-wrap:wrap;align-items:center;gap:8px;padding:8px 10px;min-height:0}
+  .vrd-topbar>div:nth-child(2){flex:1 1 calc(100% - 100px);min-width:0}
+  .vrd-topbar strong,.vrd-topbar small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vrd-top-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;margin:0}
+  .vrd-top-actions button{min-width:0;min-height:40px;padding:7px;font-size:12px;white-space:normal}
+  .vrd-workspace{display:flex;flex:1 1 0;flex-direction:column;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .vrd-rail{order:0;display:flex;flex:0 0 auto;flex-direction:row;justify-content:flex-start;gap:6px;padding:6px 10px;overflow-x:auto}
+  .vrd-rail button{width:auto;min-width:74px;min-height:42px;padding:5px 10px}
+  .vrd-rail button span{display:inline;margin:0 5px 0 0;font-size:16px}
+  .vrd-sidebar{order:1;flex:none;max-height:none;min-width:0;overflow:visible;padding:15px 14px;border-right:0;border-bottom:1px solid #d7dee8}
+  .vrd-sidebar h2{margin-bottom:12px}
+  .vrd-stage{order:2;flex:none;min-width:0;overflow:visible;padding:14px 10px 24px}
+  .vrd-stage-heading{gap:8px;margin-bottom:10px}
+  .vrd-stage-heading small{max-width:58%;text-align:right}
+  .vrd-page-preview{width:100%;min-width:0;min-height:360px;padding:18px 12px;overflow:visible}
+  .vrd-dossier-preview{padding:0!important}
+  .vrd-dossier-layout-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;position:relative;z-index:12;padding:0 10px}
+  .vrd-dossier-layout-actions>button,.vrd-saved-dossier-picker{box-sizing:border-box;width:100%;min-width:0;max-width:none;min-height:42px;margin:0}
+  .vrd-saved-dossier-picker{grid-column:1/-1}
+  .vrd-saved-dossier-trigger{min-height:42px}
+  .vrd-saved-dossier-menu{position:fixed;left:12px;right:12px;top:auto;bottom:max(12px,env(safe-area-inset-bottom));width:auto;max-height:min(55dvh,420px);overflow:auto;z-index:1600}
+  .vrd-dossier-charts{min-width:0!important;width:100%!important;overflow:visible}
+  .vrd-dossier-chart{min-width:0!important;max-width:100%;touch-action:pan-y}
+  .vrd-team-dossier .vrd-team-dossier-charts{height:auto!important;min-height:0!important;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:0 10px 14px}
+  .vrd-team-dossier .vrd-team-dossier-chart{position:relative!important;left:auto!important;top:auto!important;width:100%!important;height:auto!important;min-height:260px;padding:10px;touch-action:auto}
+  .vrd-team-dossier .vrd-team-dossier-chart .vrd-dossier-chart-body{height:320px!important}
+  .vrd-dossier-chart-heading{height:auto;min-height:42px;flex-wrap:wrap}
+  .vrd-dossier-chart-heading h2{flex:1 1 calc(100% - 40px)}
+  .vrd-dossier-chart-heading .vrd-dossier-size-control{margin-left:0}
+  .vrd-dossier-editorial{padding:0 10px}
+}
+
+/* Keep both player and team dossier canvases inside the mobile viewport. */
+@media(max-width:680px){
+  .vrd-page-preview.vrd-dossier-preview{box-sizing:border-box;width:100%!important;min-width:0!important;max-width:100%!important;padding:0!important;overflow:hidden;--vrd-content-gutter:16px;gap:12px}
+  .vrd-page-preview.vrd-dossier-preview>.vrd-player-dossier,
+  .vrd-page-preview.vrd-dossier-preview>.vrd-team-dossier{box-sizing:border-box;width:100%;min-width:0;max-width:100%;overflow:hidden}
+  .vrd-dossier-banner{box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin:0!important;overflow:hidden}
+  .vrd-dossier-banner-main,
+  .vrd-team-dossier-banner .vrd-dossier-banner-main{box-sizing:border-box;width:100%;min-width:0;max-width:100%;padding:16px!important;gap:12px!important;overflow:hidden}
+  .vrd-dossier-player-info,.vrd-team-dossier-heading{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  .vrd-dossier-player-info h1,.vrd-team-dossier-heading h1{font-size:clamp(22px,7vw,32px)!important;overflow-wrap:anywhere}
+  .vrd-dossier-stats,.vrd-team-dossier .vrd-dossier-stats{box-sizing:border-box;width:calc(100% - 16px)!important;max-width:calc(100% - 16px)!important;margin:0 8px!important;padding:10px 8px 14px!important;gap:8px!important}
+  .vrd-dossier-editorial{box-sizing:border-box;width:100%;min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr)!important;padding:0 10px!important;gap:10px!important}
+  .vrd-dossier-note-card,.vrd-dossier-summary{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+  .vrd-dossier-note-card{padding:12px!important}
+  .vrd-dossier-summary textarea{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+  .vrd-dossier-charts,.vrd-team-dossier .vrd-team-dossier-charts{box-sizing:border-box;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-auto-rows:auto;align-items:stretch;gap:12px;width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:0!important;padding:0 10px 14px!important;overflow:visible}
+  .vrd-dossier-chart,.vrd-team-dossier .vrd-team-dossier-chart{position:relative!important;inset:auto!important;display:block;box-sizing:border-box;width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:410px!important;margin:0!important;padding:10px!important;grid-column:1/-1!important;overflow:hidden;touch-action:pan-y}
+  .vrd-dossier-chart-heading{height:auto!important;min-height:44px;max-width:100%;flex-wrap:wrap;gap:6px!important;margin-bottom:6px!important}
+  .vrd-dossier-chart-heading h2{flex:1 1 calc(100% - 38px);min-width:0;overflow:hidden}
+  .vrd-dossier-chart-heading input{font-size:14px!important}
+  .vrd-dossier-chart-heading button{min-height:34px;padding:6px!important}
+  .vrd-dossier-chart-heading .vrd-dossier-size-control{margin-left:0!important}
+  .vrd-dossier-chart-body,.vrd-team-dossier .vrd-dossier-chart-body{box-sizing:border-box;width:100%!important;height:clamp(280px,82vw,340px)!important;min-height:280px!important;max-height:340px!important;overflow:hidden!important}
+  .vrd-dossier-content-frame{transform-origin:top left}
+}
+
+/* Compact mobile dossier headers and keep native pinch zoom available. */
+@media(max-width:680px){
+  .vrd-dossier-banner-main,
+  .vrd-team-dossier-banner .vrd-dossier-banner-main{padding:10px 12px!important;gap:8px!important}
+  .vrd-dossier-photo{width:48px!important;height:48px!important;border-width:2px}
+  .vrd-dossier-club-badge,.vrd-team-dossier-banner .vrd-dossier-club-badge{width:42px!important;height:42px!important;flex-basis:42px!important}
+  .vrd-dossier-club-badge img,.vrd-team-dossier-banner .vrd-dossier-club-badge img,
+  .vrd-dossier-club-badge .vrd-player-badge-fallback,.vrd-team-dossier-banner .vrd-dossier-club-badge .vrd-player-badge-fallback{width:38px!important;height:38px!important}
+  .vrd-dossier-player-info h1,.vrd-team-dossier-heading h1{font-size:clamp(20px,6vw,27px)!important;line-height:1.08!important}
+  .vrd-dossier-player-info>span,.vrd-team-dossier-heading small{font-size:11px!important;line-height:1.25}
+  .vrd-dossier-details{gap:4px 8px!important;margin-top:5px!important}
+  .vrd-dossier-details>span{font-size:10px!important}
+  .vrd-dossier-details b{font-size:8px!important}
+  .vrd-dossier-stats,.vrd-team-dossier .vrd-dossier-stats{padding:7px 8px 9px!important;gap:5px!important}
+  .vrd-dossier-stats>label{padding:4px 2px!important}
+  .vrd-dossier-stats>label input:first-child{font-size:9px!important}
+  .vrd-dossier-stats>label input:last-child{font-size:17px!important}
+  .vrd-dossier-chart,.vrd-team-dossier .vrd-team-dossier-chart,
+  .vrd-dossier-chart-body,.vrd-team-dossier .vrd-dossier-chart-body{touch-action:pan-x pan-y pinch-zoom!important}
+}
+
+/* Preserve the desktop dossier banner layout on phones, scaled to the viewport. */
+@media(max-width:680px){
+  .vrd-dossier-banner-main{flex-wrap:nowrap!important;align-items:flex-start!important;padding:14px 12px 10px!important;gap:8px!important}
+  .vrd-dossier-photo{flex:0 0 46px!important;width:46px!important;height:46px!important}
+  .vrd-dossier-player-info{flex:1 1 auto!important;width:auto!important;min-width:0!important}
+  .vrd-dossier-player-info>span{font-size:8px!important;letter-spacing:.12em!important}
+  .vrd-dossier-player-info h1{font-size:clamp(18px,5.8vw,25px)!important;margin:3px 0!important;line-height:1.06!important}
+  .vrd-dossier-team-line{gap:5px!important;font-size:11px!important;min-width:0}
+  .vrd-dossier-team-line b{overflow-wrap:anywhere}
+  .vrd-dossier-team-line .vrd-player-visual-avatar,.vrd-dossier-team-line .vrd-player-badge-fallback{width:20px!important;height:20px!important;flex:none}
+  .vrd-dossier-details{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 7px!important;margin-top:6px!important}
+  .vrd-dossier-details>span{min-width:0;font-size:9px!important;overflow-wrap:anywhere}
+  .vrd-dossier-details b{font-size:7px!important}
+  .vrd-dossier-pitch-map{flex:0 0 48px!important;width:48px!important;margin:0!important;gap:2px!important}
+  .vrd-dossier-pitch-map svg{max-height:54px!important}
+  .vrd-dossier-pitch-map small{font-size:7px!important;line-height:1.1}
+  .vrd-dossier-scout-rating{max-width:none!important;margin-top:6px!important;padding-top:5px!important;gap:3px!important}
+  .vrd-dossier-scout-rating>strong{font-size:8px!important}
+  .vrd-dossier-rating-row{grid-template-columns:35px minmax(70px,1fr) 43px!important;gap:3px!important}
+  .vrd-dossier-rating-row>span{font-size:8px!important}
+  .vrd-dossier-stars button{font-size:14px!important}
+  .vrd-dossier-rating-tier,.vrd-dossier-rating-note{padding:3px!important;font-size:8px!important}
+  .vrd-dossier-rating-note{grid-column:2/-1!important}
+  .vrd-dossier-stats{grid-template-columns:repeat(5,minmax(0,1fr))!important;margin:0 8px!important;padding:8px 4px 10px!important;gap:3px!important}
+  .vrd-dossier-stats>label{min-width:0!important;padding:4px 1px!important}
+  .vrd-dossier-stats>label span{font-size:7px!important;line-height:1.1;overflow-wrap:anywhere}
+  .vrd-dossier-stats>label input{font-size:13px!important}
+
+  .vrd-team-dossier-banner .vrd-dossier-banner-main{flex-wrap:nowrap!important;padding:16px 14px 12px!important;gap:10px!important}
+  .vrd-team-dossier-banner .vrd-dossier-club-badge{flex:0 0 48px!important;width:48px!important;height:48px!important}
+  .vrd-team-dossier-banner .vrd-dossier-club-badge img,
+  .vrd-team-dossier-banner .vrd-dossier-club-badge .vrd-player-badge-fallback{width:42px!important;height:42px!important}
+  .vrd-team-dossier-banner .vrd-team-dossier-heading>span{font-size:8px!important;letter-spacing:.13em!important}
+  .vrd-team-dossier-banner .vrd-team-dossier-heading h1{font-size:clamp(20px,5.8vw,28px)!important;line-height:1.06!important}
+  .vrd-team-dossier-banner .vrd-team-dossier-heading small{font-size:10px!important;line-height:1.25}
+  .vrd-team-dossier-banner .vrd-dossier-stats{grid-template-columns:repeat(5,minmax(0,1fr))!important;width:calc(100% - 16px)!important;margin:0 8px!important;padding:8px 3px 10px!important;gap:2px!important}
+  .vrd-team-dossier-banner .vrd-dossier-stats>label{min-width:0;padding:4px 1px!important}
+  .vrd-team-dossier-banner .vrd-dossier-stats input:first-child{font-size:7px!important;line-height:1.1;overflow-wrap:anywhere;white-space:normal}
+  .vrd-team-dossier-banner .vrd-dossier-stats input:last-child{font-size:13px!important;line-height:1.1}
+}
+.vrd-venn-team-item.is-selected{position:relative;z-index:6}
+.vrd-venn-team-item.is-selected img{outline:3px solid var(--vrd-accent)!important;outline-offset:2px;box-shadow:0 0 0 2px var(--vrd-page),0 2px 7px #0006}
+.vrd-venn-team-item.is-selected small{font-weight:800;text-decoration:underline;text-decoration-color:var(--vrd-accent);text-underline-offset:2px}
+.vrd-venn-team-item.is-middle-highlight img{outline:2px solid #f2bf3d!important;outline-offset:2px}
+
+/* Report and assignment visual cards include the report photo and paired observations. */
+.vrd-report-player-photo{box-sizing:border-box;display:grid;place-items:center;flex:none;overflow:hidden;border:2px solid var(--vrd-line);border-radius:50%;background:var(--vrd-page);color:var(--vrd-accent);box-shadow:0 2px 7px #0002}
+.vrd-report-player-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 24%}
+.vrd-report-player-photo b{font-size:24px;font-weight:800}
+.vrd-player-card-header{display:flex;align-items:center;gap:16px;min-width:0}
+.vrd-player-card-header>div{min-width:0}
+.vrd-player-card-header h2{margin:6px 0 5px}
+.vrd-player-card-header .vrd-club-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.vrd-report-observations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.vrd-report-observations>section{box-sizing:border-box;min-width:0;padding:12px 14px;border:2px solid;border-radius:9px;background:var(--vrd-soft);color:var(--vrd-ink)}
+.vrd-report-observation-strengths{border-color:#218c51!important}
+.vrd-report-observation-weaknesses{border-color:#d83b45!important}
+.vrd-report-observations h3{margin:0 0 7px;font-size:14px}
+.vrd-report-observation-strengths h3{color:#218c51}
+.vrd-report-observation-weaknesses h3{color:#d83b45}
+.vrd-report-observations ul{margin:0;padding-left:19px}
+.vrd-report-observations li,.vrd-report-observations p{margin:3px 0;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.vrd-report-observation-strengths li::marker{color:#218c51}
+.vrd-report-observation-weaknesses li::marker{color:#d83b45}
+.vrd-report-list article{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px}
+.vrd-report-list-person{display:flex;align-items:center;gap:10px;min-width:0}
+.vrd-report-list-person>div{display:grid;gap:5px;min-width:0}
+.vrd-report-list-person>div>b{overflow-wrap:anywhere}
+.vrd-report-list article>.vrd-report-observations{grid-column:1/-1;margin-top:0}
+@media(max-width:680px){.vrd-report-observations{grid-template-columns:minmax(0,1fr)}.vrd-player-card-header{align-items:flex-start;gap:11px}.vrd-player-card-header .vrd-report-player-photo{width:58px!important;height:58px!important}.vrd-player-card-header h2{font-size:22px}.vrd-report-list article{grid-template-columns:minmax(0,1fr)}.vrd-report-list article>.vrd-report-observations{grid-column:1}}
+.vrd-player-data-upload{display:grid;gap:8px;margin:14px 0;padding:14px;border:1px solid #cbd8e5;border-radius:10px;background:#f4f7fa}.vrd-player-data-upload>strong{font-size:14px}.vrd-player-data-upload p{margin:0;color:#62738a;font-size:12px;line-height:1.45}.vrd-player-data-upload label{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.vrd-player-data-upload label span{padding:8px 10px;border-radius:7px;background:#123b68;color:#fff;font-size:13px;font-weight:700}.vrd-player-data-upload input[type=file]{min-width:0;max-width:100%;font-size:12px}.vrd-player-data-upload small{color:#4e6177;font-size:12px;overflow-wrap:anywhere}.vrd-player-data-upload .vrd-upload-error{color:#ad2736}
