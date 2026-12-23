@@ -421,6 +421,7 @@ export default function ScoutingReportsPageFinal() {
     } catch { return null; }
   });
   const [profileReturnReport, setProfileReturnReport] = useState(null);
+  const [generatedPlayerReportOpen, setGeneratedPlayerReportOpen] = useState(false);
   const [profileContentTab, setProfileContentTab] = useState(() => {
     const savedTab = localStorage.getItem(profileContentTabStorageKey) || sessionStorage.getItem(profileContentTabStorageKey) || sessionStorage.getItem("scoutingProfileContentTab");
     return savedTab === "summary" ? "summary" : "reports";
@@ -1718,6 +1719,38 @@ export default function ScoutingReportsPageFinal() {
       onClose={() => setVisualDesignerOpen(false)}
     />;
   }
+  if (profile && generatedPlayerReportOpen) {
+    const generatedAt = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    const playerMetrics = Object.entries(playerData || {}).filter(([key, value]) => {
+      const parsed = typeof value === "number" ? value : Number(String(value ?? "").replace(/,/g, ""));
+      return key && value !== null && value !== "" && Number.isFinite(parsed) && !/^(id|player.?id|age|dob|date of birth|birth|height|shirt|number|latitude|longitude)/i.test(key);
+    }).slice(0, 24);
+    const reportStrengths = profileSummarySections.find((section) => section.key === "strengths")?.summary || "No strength observations recorded yet.";
+    const reportWeaknesses = profileSummarySections.find((section) => section.key === "weaknesses")?.summary || "No weakness observations recorded yet.";
+    return <main className="sr-generated-report-preview">
+      <header className="sr-generated-report-toolbar"><button type="button" className="sr-outline" onClick={() => setGeneratedPlayerReportOpen(false)}>‹ Back to {profile.player} profile</button><div><strong>Generated player report</strong><span>{profile.player} · {summaryReports.length} published report{summaryReports.length === 1 ? "" : "s"} used</span></div><button type="button" className="sr-cyan" onClick={() => window.print()}>Print / Save PDF</button></header>
+      <article className="sr-generated-report-page sr-generated-cover">
+        <div className="sr-generated-cover-kicker">SCOUTPRO · PLAYER DOSSIER</div>
+        <div className="sr-generated-cover-main"><div className="sr-generated-cover-photo"><img src={playerPhotoFor({ ...profile, ...(playerData || {}) })} alt={profile.player} onError={(event) => retryPhoto(event, playerData?.Name || playerData?.name || profile.player)} /></div><div><p className="sr-generated-eyebrow">PLAYER REPORT</p><h1>{profile.player}</h1><p className="sr-generated-cover-club"><ClubName club={clubName} size={28} /> {clubName}</p><span>{mainPosition}</span></div></div>
+        <div className="sr-generated-cover-facts"><div><span>Age</span><strong>{ageFromDob(dataValue(...playerDobKeys)) ?? dataValue("Age", "age")}</strong></div><div><span>Nationality</span><strong>{dataValue("Nationality", "nationality")}</strong></div><div><span>Preferred foot</span><strong>{reportFoot || dataValue("Dominant Foot", "Preferred Foot", "preferred_foot")}</strong></div><div><span>Reports reviewed</span><strong>{summaryReports.length}</strong></div></div>
+        <div className="sr-generated-cover-footer"><span>Prepared {generatedAt}</span><span>Internal scouting report</span></div>
+      </article>
+      <article className="sr-generated-report-page">
+        <header className="sr-generated-page-heading"><span>01 · SCOUTING REPORT</span><h2>What the reports say</h2><p>{profile.player} · {clubName} · {mainPosition}</p></header>
+        <section className="sr-generated-overview"><h3>Overall view</h3><p>{shownPlayerSummary || "There is not enough report information to create an overall summary yet."}</p></section>
+        <div className="sr-generated-observations"><section className="sr-generated-strengths"><h3>Strengths</h3><p>{reportStrengths}</p></section><section className="sr-generated-weaknesses"><h3>Areas to improve</h3><p>{reportWeaknesses}</p></section></div>
+        <section className="sr-generated-report-list"><h3>Report evidence</h3>{summaryReports.length ? summaryReports.map((item, index) => { const report = item.report || item; return <div className="sr-generated-evidence" key={item.assignment_id || item.id || index}><div><strong>{fixtureLabel(item) || "Fixture not listed"}</strong><span>{item.completed_at || item.completedAt || item.date || "Date not listed"} · {item.scout || "Scout not listed"}</span></div><p>{report.conclusion || report.reasons || "No conclusion recorded for this report."}</p><small>Performance {report.performance || "—"}/5 · Potential {report.potential || "—"}</small></div>; }) : <p className="sr-generated-empty">No published reports were found for this player. The profile data page is still available.</p>}</section>
+        <footer className="sr-generated-page-footer"><span>ScoutPro · Internal analysis</span><span>01</span></footer>
+      </article>
+      <article className="sr-generated-report-page">
+        <header className="sr-generated-page-heading"><span>02 · PLAYER DATA</span><h2>Profile and performance data</h2><p>Information available in the player record</p></header>
+        <section className="sr-generated-data-facts">{[["Club", clubName], ["Position", mainPosition], ["Date of birth", dataValue(...playerDobKeys)], ["Age", ageFromDob(dataValue(...playerDobKeys)) ?? dataValue("Age", "age")], ["Nationality", dataValue("Nationality", "nationality")], ["Preferred foot", reportFoot || dataValue("Dominant Foot", "Preferred Foot", "preferred_foot")], ["Height", dataValue("Height", "height")], ["Contract expiry", dataValue("Contract Expiry", "contract_expiry")]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value || "—"}</strong></div>)}</section>
+        <section className="sr-generated-metrics"><h3>Available numeric data</h3>{playerMetrics.length ? <div className="sr-generated-metric-grid">{playerMetrics.map(([label, value]) => <div key={label}><span>{label}</span><strong>{typeof value === "number" ? value.toLocaleString() : value}</strong></div>)}</div> : <p>No numeric performance dataset is linked to this player profile yet. Upload player data in the visual designer to add metrics and charts to a dossier.</p>}</section>
+        <section className="sr-generated-next-step"><strong>Next step</strong><p>This is a first generated layout. The report currently combines published scout assessments with the player record; uploaded performance data can be linked here as charts in a later pass.</p></section>
+        <footer className="sr-generated-page-footer"><span>ScoutPro · Internal analysis</span><span>02</span></footer>
+      </article>
+    </main>;
+  }
   if (profile)
     return (
       <main className="sr-page sr-profile-page">
@@ -1785,6 +1818,10 @@ export default function ScoutingReportsPageFinal() {
               {dataValue("Playing Position", "Primary Position", "Position", "playing_position", "primary_position", "position")}
             </p>
           </div>
+          <div className="sr-profile-head-actions">
+          <button className="sr-outline" type="button" onClick={() => setGeneratedPlayerReportOpen(true)}>
+            Generate Player Report
+          </button>
           <button className="sr-cyan" onClick={() => {
             try {
               sessionStorage.setItem("scoutingCreateAssignmentPlayer", JSON.stringify({
@@ -1798,6 +1835,7 @@ export default function ScoutingReportsPageFinal() {
           }}>
             Create Assignment
           </button>
+          </div>
         </section>
         <section className="sr-profile-summary sr-player-banner">
           <div className="sr-player-banner-identity">
