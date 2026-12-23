@@ -610,3 +610,32 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 .sr-overview-swot li>button{display:inline-block}
 @media(max-width:700px){.sr-generated-toolbar-actions{grid-row:2;grid-column:1/-1;justify-content:stretch}.sr-generated-toolbar-actions>button{flex:1}.sr-generated-report-sidebar{padding:15px}.sr-generated-overview-page{min-height:0}.sr-overview-swot .sr-generated-bullet-heading button{position:static;margin-top:5px}}
 @media print{.sr-generated-report-sidebar,.sr-generated-sidebar-scrim{display:none!important}}
+/* The dossier insert is the saved sheet itself, with its saved chart geometry and palette. */
+.sr-generated-dossier-insert-page{display:block!important;box-sizing:border-box;padding:0!important;overflow:hidden!important;background:#fff!important}
+.sr-generated-dossier-insert-page>.vrd-saved-dossier-sheet{box-sizing:border-box;width:100%;max-width:none;min-height:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:var(--vrd-page)!important;color:var(--vrd-ink)!important;box-shadow:none;overflow:hidden}
+.sr-generated-dossier-insert-page .vrd-saved-dossier-charts{position:relative;display:block}
+.sr-generated-dossier-insert-page .vrd-dossier-chart{position:absolute;min-width:0;min-height:0;resize:none;overflow:hidden;cursor:default}
+.sr-generated-dossier-insert-page .vrd-dossier-chart-heading{cursor:default}
+.sr-generated-dossier-insert-page .vrd-dossier-chart-heading h2{font-size:inherit}
+.sr-generated-dossier-insert-page .vrd-dossier-chart-body{height:calc(100% - 50px)}
+.sr-generated-dossier-insert-page .vrd-dossier-editorial{margin:0 20px}
+@media print{.sr-generated-dossier-insert-page{height:297mm!important;min-height:297mm!important;padding:0!important}.sr-generated-dossier-insert-page>.vrd-saved-dossier-sheet{height:100%!important;min-height:100%!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sr-generated-dossier-insert-page .vrd-dossier-chart{max-height:none!important}}
+/* Preserve saved dossier sheet proportions instead of forcing every sheet into a portrait card. */
+.sr-generated-dossier-insert-page{width:100%;max-width:1250px;margin:0 auto 22px!important;min-height:0!important;height:auto!important;padding:0!important}
+.sr-generated-dossier-insert-page>.vrd-saved-dossier-sheet{width:100%;height:100%;min-height:0!important;aspect-ratio:inherit}
+.sr-generated-dossier-insert-page .vrd-player-dossier{height:100%;min-height:0;gap:12px;overflow:hidden}
+.sr-generated-dossier-insert-page .vrd-dossier-banner{flex:none}
+.sr-generated-dossier-insert-page .vrd-saved-dossier-charts{flex:1;min-height:0!important}
+.sr-generated-dossier-insert-page .vrd-dossier-chart-body{overflow:hidden}
+@media(max-width:700px){.sr-generated-dossier-insert-page{aspect-ratio:auto!important;min-height:520px!important}.sr-generated-dossier-insert-page>.vrd-saved-dossier-sheet{height:auto;min-height:520px!important}.sr-generated-dossier-insert-page .vrd-saved-dossier-charts{min-height:360px!important}}
+@media print{.sr-generated-dossier-insert-page{width:100%!important;max-width:none!important;margin:0!important;break-after:page;page-break-after:always}.sr-generated-dossier-insert-page>.vrd-saved-dossier-sheet{width:100%!important;min-height:0!important;height:100%!important}.sr-generated-dossier-insert-page .vrd-player-dossier{height:100%!important}}
+/* Keep report actions in view while the report pages scroll, and make every action legible. */
+.sr-generated-report-toolbar{position:fixed!important;top:10px;left:50%;z-index:50;width:calc(100% - 44px);max-width:1250px;margin:0!important;transform:translateX(-50%);box-sizing:border-box}
+.sr-generated-report-preview{padding-top:104px!important}
+.sr-generated-toolbar-actions{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-end;gap:8px;width:max-content;max-width:100%;white-space:nowrap}
+.sr-generated-toolbar-actions>button{min-height:42px;padding:10px 15px!important;border:1px solid #315b82!important;border-radius:8px!important;background:#fff!important;color:#173957!important;font-weight:800!important;opacity:1!important;box-shadow:0 1px 2px rgba(20,45,70,.08)}
+.sr-generated-toolbar-actions>button:hover{background:#eaf3fa!important;color:#102f50!important}
+.sr-generated-toolbar-actions>button.sr-cyan{border-color:#0c4678!important;background:#0c4678!important;color:#fff!important}
+.sr-generated-toolbar-actions>button.sr-cyan:hover{background:#08345c!important}
+.sr-generated-toolbar-actions>button:disabled{opacity:.7!important}
+@media(max-width:700px){.sr-generated-report-preview{padding-top:150px!important}.sr-generated-report-toolbar{top:6px;width:calc(100% - 16px);grid-template-columns:auto minmax(0,1fr);gap:8px;padding:9px}.sr-generated-report-toolbar>div:not(.sr-generated-toolbar-actions){grid-column:1/-1;grid-row:1}.sr-generated-toolbar-actions{grid-column:1/-1;grid-row:3;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}.sr-generated-toolbar-actions>button{min-width:0;padding:9px 5px!important;font-size:12px!important;white-space:normal}}

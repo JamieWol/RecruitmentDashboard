@@ -1807,10 +1807,10 @@ export default function ScoutingReportsPageFinal() {
       if (!reportPages.length || generatedPdfExporting) return;
       setGeneratedPdfExporting(true);
       setGeneratedPdfExportError("");
-      const pdf = new jsPDF("p", "mm", "a4");
-      const pageWidth = pdf.internal.pageSize.getWidth();
-      const pageHeight = pdf.internal.pageSize.getHeight();
-      const margin = 5;
+      const firstBounds = reportPages[0].getBoundingClientRect();
+      const firstOrientation = firstBounds.width > firstBounds.height ? "landscape" : "portrait";
+      const pdf = new jsPDF(firstOrientation === "landscape" ? "l" : "p", "mm", "a4");
+      const margin = 2;
       try {
         for (let pageIndex = 0; pageIndex < reportPages.length; pageIndex += 1) {
           const source = reportPages[pageIndex];
@@ -1819,6 +1819,8 @@ export default function ScoutingReportsPageFinal() {
           const host = document.createElement("div");
           host.className = "sr-generated-report-preview sr-generated-pdf-capture";
           Object.assign(host.style, { position: "fixed", left: "-12000px", top: "0", width: `${width}px`, height: "auto", padding: "0", margin: "0", zIndex: "-1", pointerEvents: "none" });
+          const reportThemeStyles = getComputedStyle(reportRoot);
+          ["--generated-report-accent", "--generated-report-page", "--generated-report-ink", "--generated-report-highlight"].forEach((property) => host.style.setProperty(property, reportThemeStyles.getPropertyValue(property).trim()));
           const clone = source.cloneNode(true);
           clone.style.width = `${width}px`;
           clone.style.maxWidth = "none";
@@ -1852,7 +1854,10 @@ export default function ScoutingReportsPageFinal() {
           const captureHeight = Math.max(height, clone.scrollHeight);
           const image = await toPng(clone, { pixelRatio: 2, width: captureWidth, height: captureHeight, cacheBust: true, backgroundColor: "#ffffff" });
           host.remove();
-          if (pageIndex > 0) pdf.addPage("a4", "portrait");
+          const orientation = captureWidth > captureHeight ? "landscape" : "portrait";
+          if (pageIndex > 0) pdf.addPage("a4", orientation);
+          const pageWidth = pdf.internal.pageSize.getWidth();
+          const pageHeight = pdf.internal.pageSize.getHeight();
           const scale = Math.min((pageWidth - margin * 2) / captureWidth, (pageHeight - margin * 2) / captureHeight);
           const renderedWidth = captureWidth * scale;
           const renderedHeight = captureHeight * scale;
@@ -1932,7 +1937,7 @@ export default function ScoutingReportsPageFinal() {
         <section className="sr-generated-data-facts">{[["Club", reportData.club], ["Position", reportData.position], ["Date of birth", reportData.dob], ["Age", reportData.age], ["Nationality", reportData.nationality], ["Preferred foot", reportData.foot], ["Height", reportData.height], ["Contract expiry", reportData.contractExpiry]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value || "—"}</strong></div>)}</section>
         <footer className="sr-generated-page-footer"><span>ScoutPro · Internal analysis</span><span>02</span></footer>
       </article>
-      {selectedPlayerDossiers.map((item, index) => <article className="sr-generated-report-page sr-generated-dossier-insert-page" key={item.id}><header className="sr-generated-page-heading"><span>{String(index + 3).padStart(2, "0")} · PLAYER DATA</span><h2>{item.name || `${reportData.player} dossier`}</h2><p>{reportData.player} · Saved visual dossier</p></header><SavedPlayerDossierPreview dossier={item}/><footer className="sr-generated-page-footer"><span>ScoutPro · Internal analysis</span><span>{String(index + 3).padStart(2, "0")}</span></footer></article>)}
+      {selectedPlayerDossiers.map((item) => { const savedLayout = item.appearance?.layout || "Wide"; const sheetRatio = savedLayout === "Wide" ? "16 / 9" : savedLayout === "Square" ? "1 / 1" : savedLayout === "Story" ? "9 / 16" : "0.707 / 1"; return <article className="sr-generated-report-page sr-generated-dossier-insert-page" key={item.id} style={{ aspectRatio: sheetRatio, height: "auto", minHeight: "0" }}><SavedPlayerDossierPreview dossier={item}/></article>; })}
     </main>;
   }
   if (profile)
