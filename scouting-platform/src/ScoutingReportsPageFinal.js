@@ -1824,6 +1824,9 @@ export default function ScoutingReportsPageFinal() {
       const pdf = new jsPDF(firstOrientation === "landscape" ? "l" : "p", "mm", "a4");
       const margin = 2;
       try {
+        // Wait for the browser to finish loading fonts before cloning the pages. Otherwise
+        // html-to-image can capture fallback fonts and cause text to wrap or disappear.
+        if (document.fonts?.ready) await document.fonts.ready;
         for (let pageIndex = 0; pageIndex < reportPages.length; pageIndex += 1) {
           const source = reportPages[pageIndex];
           const width = Math.max(1, source.getBoundingClientRect().width);
@@ -1858,13 +1861,18 @@ export default function ScoutingReportsPageFinal() {
             copy.replaceWith(replacement);
           });
           clone.querySelectorAll("button").forEach((button) => button.remove());
+          // Empty editable fields are useful in the editor, but should not appear as
+          // placeholder copy in the exported report.
+          clone.querySelectorAll(".sr-generated-empty").forEach((empty) => empty.remove());
           host.appendChild(clone);
           document.body.appendChild(host);
           await Promise.all(Array.from(clone.querySelectorAll("img")).map((image) => image.decode?.().catch(() => {}) || Promise.resolve()));
           await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
           const captureWidth = Math.max(width, clone.scrollWidth);
           const captureHeight = Math.max(height, clone.scrollHeight);
-          const image = await toPng(clone, { pixelRatio: 2, width: captureWidth, height: captureHeight, cacheBust: true, backgroundColor: "#ffffff" });
+          // Do not set html-to-image's backgroundColor here: it paints over the page's
+          // own background (including the cover gradient) and makes its light text vanish.
+          const image = await toPng(clone, { pixelRatio: 2, width: captureWidth, height: captureHeight, cacheBust: true });
           host.remove();
           const orientation = captureWidth > captureHeight ? "landscape" : "portrait";
           if (pageIndex > 0) pdf.addPage("a4", orientation);
