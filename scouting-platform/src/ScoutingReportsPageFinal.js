@@ -1753,13 +1753,9 @@ export default function ScoutingReportsPageFinal() {
     />;
   }
   if (generatedReportChartBuilderOpen) {
-    let uploadedRows = [];
-    try {
-      const upload = JSON.parse(sessionStorage.getItem(`scoutReportUploadedData:${user?.id || "anonymous"}`) || "null");
-      uploadedRows = Array.isArray(upload) ? upload : Array.isArray(upload?.rows) ? upload.rows : [];
-    } catch {}
-    const uploadedMetrics = [...new Set(uploadedRows.flatMap((row) => Object.keys(row || {})))].filter((key) => uploadedRows.filter((row) => Number.isFinite(Number(String(row?.[key] ?? "").replace(/,/g, ""))) && String(row?.[key] ?? "").trim() !== "").length >= Math.max(1, Math.ceil(uploadedRows.length * .6)) && !/name|team|club|position|nationality|competition|league|country|photo|url|(^|\s)(id|age|dob|birth|shirt|number)(\s|$)/i.test(key));
-    return <VisualReportDesigner mode="player-data" rows={uploadedRows} metrics={uploadedMetrics} defaultTitle={generatedPlayerReportData?.player || profile?.player || "Player Report"} defaultPlayer={generatedPlayerReportData?.player || profile?.player || ""} persistKey={`scoutpro-visual-designer:${user?.id || "anonymous"}:player-data`} onClose={() => setGeneratedReportChartBuilderOpen(false)} />;
+    const chosenPlayer = generatedPlayerReportData?.player || profile?.player || "Player Report";
+    const playerKey = String(generatedPlayerReportData?.playerId || chosenPlayer).toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    return <VisualReportDesigner mode="player-data" rows={[]} metrics={[]} initiallyBlank defaultTitle={chosenPlayer} defaultPlayer={chosenPlayer} persistKey={`scoutpro-visual-designer:${user?.id || "anonymous"}:generated-report:${playerKey}`} onClose={() => setGeneratedReportChartBuilderOpen(false)} />;
   }
   if (generatedPlayerReportOpen && generatedPlayerReportData) {
     const reportData = generatedPlayerReportData;

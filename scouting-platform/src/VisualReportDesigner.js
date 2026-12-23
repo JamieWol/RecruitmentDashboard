@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import Papa from "papaparse";
+import * as XLSX from "xlsx";
 import { toPng } from "html-to-image";
 import jsPDF from "jspdf";
 import { ClubBadge } from "./ClubBadge";
@@ -717,8 +719,14 @@ function ScoutGraphic({ type, reports, selectedId, secondId, palette }) {
   return <div className="vrd-player-card"><div className="vrd-player-card-header"><ReportPlayerPhoto report={first} size={82}/><div><div className="vrd-player-card-kicker">PLAYER REPORT</div><h2>{playerName(first)}</h2><p className="vrd-club-line"><ClubBadge club={playerClub(first)} size={22}/>{playerClub(first)} · {reportValue(first, "position", "playedPosition")}</p></div></div><div className="vrd-player-card-grades"><div><small>Potential</small><strong>{reportValue(first, "potential")}</strong></div><div><small>Performance</small><strong>{reportValue(first, "performance")}/5</strong></div></div><div className="vrd-player-card-fixture"><small>FIXTURE</small><b>{reportValue(first, "game", "fixture_summary", "fixture")}</b><span>{reportValue(first, "date", "completed_at")}</span></div><blockquote>{reportValue(first.report, "conclusion", "Conclusion")}</blockquote><ReportObservationBoxes report={first}/></div>;
 }
 
-export default function VisualReportDesigner({ mode, rows = [], reports = [], teamKey = "Team", metrics = [], selectedTeam = "", defaultTitle = "Visual report", defaultPlayer = "", resetPlayerSelection = false, onPlayerSelectionReset, persistKey = `scoutpro-visual-designer:${mode}`, onClose }) {
+export default function VisualReportDesigner({ mode, rows: initialRows = [], reports = [], teamKey = "Team", metrics: initialMetrics = [], initiallyBlank = false, selectedTeam = "", defaultTitle = "Visual report", defaultPlayer = "", resetPlayerSelection = false, onPlayerSelectionReset, persistKey = `scoutpro-visual-designer:${mode}`, onClose }) {
   const { user, refreshAppState } = useAuth();
+  const [workingRows, setWorkingRows] = useState(() => initiallyBlank ? [] : initialRows);
+  const [workingMetrics, setWorkingMetrics] = useState(() => initiallyBlank ? [] : initialMetrics);
+  const [uploadedDataFileName, setUploadedDataFileName] = useState("");
+  const [dataUploadError, setDataUploadError] = useState("");
+  const rows = workingRows;
+  const metrics = workingMetrics;
   const saved = useMemo(() => {
     try {
       const current = localStorage.getItem(persistKey);
@@ -927,6 +935,42 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
   }, [reports, search]);
   const isTeam = mode === "team";
   const isPlayerData = mode === "player-data";
+  const uploadPlayerDataset = async (event) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setDataUploadError("");
+    const acceptRows = (rawRows) => {
+      const nextRows = (rawRows || []).filter((row) => row && typeof row === "object" && Object.values(row).some((value) => String(value ?? "").trim() !== ""));
+      if (!nextRows.length) throw new Error("No player rows were found in that file.");
+      const nextMetrics = [...new Set(nextRows.flatMap((row) => Object.keys(row)))].filter((key) => {
+        const values = nextRows.map((row) => numberValue(row[key])).filter((value) => value !== null);
+        return values.length >= Math.max(1, Math.ceil(nextRows.length * .6)) && !/name|team|club|position|nationality|competition|league|country|photo|url|(^|\s)(id|age|dob|birth|shirt|number)(\s|$)/i.test(key);
+      });
+      setWorkingRows(nextRows);
+      setWorkingMetrics(nextMetrics);
+      setUploadedDataFileName(file.name);
+      setPizzaMetrics(nextMetrics);
+      if (nextRows.some((row) => dataPlayerName(row) === defaultPlayer)) setSelectedDataPlayer(defaultPlayer);
+      else if (!nextRows.some((row) => dataPlayerName(row) === selectedDataPlayer)) setSelectedDataPlayer(dataPlayerName(nextRows[0]));
+    };
+    try {
+      const extension = file.name.split(".").pop()?.toLowerCase();
+      if (extension === "xlsx" || extension === "xls") {
+        const bytes = await file.arrayBuffer();
+        const workbook = XLSX.read(bytes, { type: "array" });
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+        acceptRows(XLSX.utils.sheet_to_json(firstSheet, { defval: "" }));
+      } else {
+        Papa.parse(file, { header: true, skipEmptyLines: true, complete: (result) => {
+          try { acceptRows(result.data); } catch (error) { setDataUploadError(error?.message || "Could not read this file."); }
+        }, error: (error) => setDataUploadError(error?.message || "Could not read this file.") });
+      }
+    } catch (error) {
+      setDataUploadError(error?.message || "Could not read this file.");
+    } finally {
+      event.target.value = "";
+    }
+  };
   useEffect(() => {
     if (!isPlayerData || visual !== "venn" || pizzaMetricOptions.length < 3) return;
     const selected = [];
@@ -1628,6 +1672,7 @@ export default function VisualReportDesigner({ mode, rows = [], reports = [], te
             </>}
             <label><span>Team labels</span><select value={labels} onChange={(event) => setLabels(event.target.value)}><option>Standouts</option><option>All</option><option>Selected only</option></select></label>
           </> : isPlayerData ? <>
+            {initiallyBlank && <div className="vrd-player-data-upload"><strong>Upload data for {defaultPlayer || "this player"}</strong><p>Start with a blank chart, then upload the CSV or Excel file you want to use.</p><label><span>Choose data file</span><input type="file" accept=".csv,.xlsx,.xls" onChange={uploadPlayerDataset} /></label>{uploadedDataFileName && <small>Loaded: {uploadedDataFileName} · {rows.length} rows · {metrics.length} numeric metrics</small>}{dataUploadError && <small className="vrd-upload-error">{dataUploadError}</small>}</div>}
             <label><span>Player</span><div className={`vrd-player-combobox${playerDropdownOpen ? " is-open" : ""}`}>
               <button type="button" className="vrd-player-combobox-trigger" aria-haspopup="listbox" aria-expanded={playerDropdownOpen} onClick={() => { setPlayerDropdownOpen((open) => !open); setPlayerSearch(""); }}><span>{selectedDataPlayer || "Select player"}</span><i aria-hidden="true">⌄</i></button>
               {playerDropdownOpen && <div className="vrd-player-combobox-menu"><input autoFocus aria-label="Search players" value={playerSearch} onChange={(event) => setPlayerSearch(event.target.value)} onKeyDown={(event) => { if (event.key === "Escape") { setPlayerDropdownOpen(false); setPlayerSearch(""); } }} placeholder="Type a player name" />
