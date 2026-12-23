@@ -1150,7 +1150,7 @@ export default function VisualReportDesigner({ mode, rows: initialRows = [], rep
       return { ...entry, x: width === 100 ? 0 : Math.min(entry.x || 0, 50), width, height };
     }));
   };
-  const startNewDossier = () => { const entityName = isTeam ? highlightedTeam : selectedDataPlayer; setDossierItems([]); setDossierPlayer(entityName); setDossierSourceRows(rows); setDossierSourceMetrics(metrics); setDossierSummary(""); setDossierStrengths([]); setDossierWeaknesses([]); if (isTeam) setDossierStats(teamDossierStats()); setShowDossier(true); setSelectedSavedDossier(""); setNotice(`Started a dossier for ${entityName || (isTeam ? "team" : "player")}.`); };
+  const startNewDossier = () => { const entityName = isTeam ? highlightedTeam : selectedDataPlayer; setDossierItems([]); setDossierPlayer(entityName); setDossierSourceRows(rows); setDossierSourceMetrics(metrics); setDossierSummary(""); setDossierStrengths([]); setDossierWeaknesses([]); if (isTeam) setDossierStats(teamDossierStats()); setShowDossier(false); setSelectedSavedDossier(""); setNotice(`Started a dossier for ${entityName || (isTeam ? "team" : "player")}. Choose a visual and add it to the dossier.`); };
   const saveCurrentDossier = () => {
     const proposedName = `${dossierPlayer || selectedDataPlayer || "Player"} dossier`;
     const name = window.prompt("Name this dossier so you can reopen it later:", proposedName)?.trim();

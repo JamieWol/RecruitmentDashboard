@@ -630,7 +630,7 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 @media(max-width:700px){.sr-generated-dossier-insert-page{aspect-ratio:auto!important;min-height:520px!important}.sr-generated-dossier-insert-page>.vrd-saved-dossier-sheet{height:auto;min-height:520px!important}.sr-generated-dossier-insert-page .vrd-saved-dossier-charts{min-height:360px!important}}
 @media print{.sr-generated-dossier-insert-page{width:100%!important;max-width:none!important;margin:0!important;break-after:page;page-break-after:always}.sr-generated-dossier-insert-page>.vrd-saved-dossier-sheet{width:100%!important;min-height:0!important;height:100%!important}.sr-generated-dossier-insert-page .vrd-player-dossier{height:100%!important}}
 /* Keep report actions in view while the report pages scroll, and make every action legible. */
-.sr-generated-report-toolbar{position:fixed!important;top:10px;left:50%;z-index:50;width:calc(100% - 44px);max-width:1250px;margin:0!important;transform:translateX(-50%);box-sizing:border-box}
+.sr-generated-report-toolbar{position:fixed!important;top:10px;left:50%;z-index:1001;width:calc(100% - 44px);max-width:1250px;margin:0!important;transform:translateX(-50%);box-sizing:border-box;background:#fff!important;opacity:1!important}
 .sr-generated-report-preview{padding-top:104px!important}
 .sr-generated-toolbar-actions{display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-end;gap:8px;width:max-content;max-width:100%;white-space:nowrap}
 .sr-generated-toolbar-actions>button{min-height:42px;padding:10px 15px!important;border:1px solid #315b82!important;border-radius:8px!important;background:#fff!important;color:#173957!important;font-weight:800!important;opacity:1!important;box-shadow:0 1px 2px rgba(20,45,70,.08)}
@@ -687,7 +687,7 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 
 .sr-generated-dossier-insert-page{height:var(--saved-player-sheet-height)!important}
 /* Keep the report action bar pinned beneath ScoutPro's global navigation. */
-.sr-generated-report-toolbar{top:82px!important;z-index:1001!important}
+.sr-generated-report-toolbar{top:82px!important;z-index:1001!important;background:#fff!important}
 .sr-generated-report-preview{padding-top:176px!important}
 @media(max-width:700px){.sr-generated-report-toolbar{top:calc(64px + env(safe-area-inset-top) + 6px)!important}.sr-generated-report-preview{padding-top:238px!important}}
 /* Open the report editing drawer from the left, like the visual designer tools. */
