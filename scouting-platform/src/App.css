@@ -621,7 +621,7 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 .sr-generated-dossier-insert-page .vrd-dossier-editorial{margin:0 20px}
 @media print{.sr-generated-dossier-insert-page{height:297mm!important;min-height:297mm!important;padding:0!important}.sr-generated-dossier-insert-page>.vrd-saved-dossier-sheet{height:100%!important;min-height:100%!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.sr-generated-dossier-insert-page .vrd-dossier-chart{max-height:none!important}}
 /* Preserve saved dossier sheet proportions instead of forcing every sheet into a portrait card. */
-.sr-generated-dossier-insert-page{width:100%;max-width:1250px;margin:0 auto 22px!important;min-height:0!important;height:auto!important;padding:0!important}
+.sr-generated-dossier-insert-page{width:100%;max-width:1250px;margin:0 auto 22px!important;min-height:0!important;padding:0!important}
 .sr-generated-dossier-insert-page>.vrd-saved-dossier-sheet{width:100%;height:100%;min-height:0!important;aspect-ratio:inherit}
 .sr-generated-dossier-insert-page .vrd-player-dossier{height:100%;min-height:0;gap:12px;overflow:hidden}
 .sr-generated-dossier-insert-page .vrd-dossier-banner{flex:none}
@@ -668,3 +668,34 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 .sr-generated-potential-bars i{background:#235486}
 .sr-generated-potential-bars small{color:#596c80;font-size:11px}
 @media(max-width:700px){.sr-generated-grade-charts{grid-template-columns:1fr}.sr-generated-potential-bars{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Player report inserts show only this player's saved charts and fit their saved canvas. */
+.sr-generated-dossier-insert-page{height:auto;min-height:0!important;overflow:visible!important;background:transparent!important}
+.sr-generated-dossier-insert-page>.vrd-saved-player-chart-sheet{box-sizing:border-box;display:block;width:100%;height:100%;min-height:0;margin:0;padding:16px 20px;border:1px solid var(--vrd-line);border-radius:10px;background:var(--vrd-page)!important;color:var(--vrd-ink)!important;box-shadow:none;overflow:hidden}
+.sr-generated-dossier-insert-page .vrd-saved-player-chart-heading{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px 12px;padding:0 0 12px;border-bottom:3px solid var(--vrd-accent)}
+.sr-generated-dossier-insert-page .vrd-saved-player-chart-heading>span{grid-column:1/-1;color:var(--vrd-accent);font-size:11px;font-weight:800;letter-spacing:.14em}
+.sr-generated-dossier-insert-page .vrd-saved-player-chart-heading>strong{font-size:23px;line-height:1.2}
+.sr-generated-dossier-insert-page .vrd-saved-player-chart-heading>small{color:var(--vrd-muted);font-size:12px}
+.sr-generated-dossier-insert-page .vrd-saved-dossier-charts{position:relative;width:100%;max-width:100%;min-height:0!important;margin-top:12px}
+.sr-generated-dossier-insert-page .vrd-dossier-chart{position:absolute;min-width:0;min-height:0;margin:0;padding:10px;overflow:hidden}
+.sr-generated-dossier-insert-page .vrd-dossier-chart-heading{height:auto;min-height:28px;margin-bottom:5px}
+.sr-generated-dossier-insert-page .vrd-dossier-chart-heading h2{font-size:15px;line-height:1.2}
+.sr-generated-dossier-insert-page .vrd-dossier-chart-body{position:relative;height:calc(100% - 34px);min-height:0;overflow:hidden}
+@media(max-width:700px){.sr-generated-dossier-insert-page{height:var(--saved-player-sheet-height)!important;min-height:420px!important}.sr-generated-dossier-insert-page>.vrd-saved-player-chart-sheet{height:auto;min-height:420px!important;padding:12px}.sr-generated-dossier-insert-page .vrd-saved-dossier-charts{min-height:340px!important}}
+@media print{.sr-generated-dossier-insert-page{margin:0 auto!important;overflow:hidden!important}.sr-generated-dossier-insert-page>.vrd-saved-player-chart-sheet{height:100%!important;min-height:0!important;border-radius:0;padding:10px}.sr-generated-dossier-insert-page .vrd-saved-dossier-charts{min-height:0!important}.sr-generated-dossier-insert-page .vrd-dossier-chart{max-height:none!important}}
+.sr-generated-dossier-insert-page>.vrd-saved-player-chart-sheet{display:flex!important;flex-direction:column!important;align-items:stretch!important}
+.sr-generated-dossier-insert-page .vrd-saved-dossier-charts{flex:1 1 auto!important;height:auto!important;min-height:0!important}
+
+.sr-generated-dossier-insert-page{height:var(--saved-player-sheet-height)!important}
+/* Keep the report action bar pinned beneath ScoutPro's global navigation. */
+.sr-generated-report-toolbar{top:82px!important;z-index:1001!important}
+.sr-generated-report-preview{padding-top:176px!important}
+@media(max-width:700px){.sr-generated-report-toolbar{top:calc(64px + env(safe-area-inset-top) + 6px)!important}.sr-generated-report-preview{padding-top:238px!important}}
+/* Open the report editing drawer from the left, like the visual designer tools. */
+.sr-generated-sidebar-scrim{top:70px!important}
+.sr-generated-report-sidebar{top:70px!important;right:auto!important;left:0!important;border-right:1px solid #cbd8e4;border-left:0;box-shadow:14px 0 40px rgba(18,36,58,.18)}
+@media(max-width:700px){.sr-generated-sidebar-scrim{top:calc(64px + env(safe-area-inset-top))!important}.sr-generated-report-sidebar{top:calc(64px + env(safe-area-inset-top))!important;width:min(350px,calc(100vw - 28px))}}
+.sr-generated-page-heading{position:relative;padding-right:112px;min-height:88px}
+.sr-generated-page-player-photo{position:absolute;top:0;right:0;width:72px;height:88px;object-fit:cover;object-position:top center;border:2px solid #d5e0e8;border-radius:9px;background:#edf2f6;box-shadow:0 3px 10px rgba(20,40,60,.14)}
+.sr-generated-dossier-insert-page .vrd-saved-player-chart-heading{position:relative;padding-right:82px}
+.sr-generated-dossier-insert-page .vrd-saved-player-chart-heading>img{position:absolute;top:0;right:0;width:58px;height:70px;object-fit:cover;object-position:top center;border:2px solid var(--vrd-line);border-radius:8px;background:var(--vrd-soft)}
+@media(max-width:700px){.sr-generated-page-heading{padding-right:76px;min-height:68px}.sr-generated-page-player-photo{width:54px;height:66px}.sr-generated-dossier-insert-page .vrd-saved-player-chart-heading{padding-right:64px}.sr-generated-dossier-insert-page .vrd-saved-player-chart-heading>img{width:44px;height:54px}}
