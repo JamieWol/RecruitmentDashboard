@@ -711,3 +711,5 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 /* Keep cover facts as clean, centred segments without internal divider lines. */
 .sr-generated-cover-facts>div{border:0!important;padding:22px 16px!important;text-align:center;justify-items:center}.sr-generated-cover-facts>div:first-child{padding-left:16px!important}
 @media(max-width:700px){.sr-generated-cover-facts>div{border:0!important;padding:13px 10px!important}.sr-generated-cover-facts>div:first-child,.sr-generated-cover-facts>div:nth-child(3){padding-left:10px!important}}
+
+.sr-recommendation-rating{display:flex;align-items:center;gap:7px;min-width:0}.sr-recommendation-rating>i{display:block;flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#94a3b8}.sr-recommendation-rating.sr-rating-strong>i{background:#159653}.sr-recommendation-rating.sr-rating-moderate>i{background:#e3a008}.sr-recommendation-rating.sr-rating-weak>i{background:#d64550}.sr-recommendation-rating select{min-width:0}
