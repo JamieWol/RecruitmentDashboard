@@ -1806,9 +1806,8 @@ export default function ScoutingReportsPageFinal() {
     const updateOverview = (key, value) => setGeneratedReportOverviewDraft((current) => ({ ...current, [key]: value }));
     const overviewRows = (generatedReportOverviewDraft.reportRows || reportData.reports.map((item) => {
       const report = item.report || item;
-      const performance = report.performance ?? report.Performance;
       const potential = report.potential ?? report.Potential;
-      const grade = [performance !== undefined && performance !== "" ? `${performance}${String(performance).includes("/") ? "" : "/5"}` : "", potential ? `Potential ${potential}` : ""].filter(Boolean).join(" · ");
+      const grade = potential ? `Potential ${potential}` : "";
       return { date: item.completed_at || item.completedAt || item.date || "", playingFor: item.player_club || item.playerClub || item.club || reportData.club || "", against: item.fixture_summary || item.fixture || item.game || "", verdict: item.verdict || item.grade || report.verdict || report.grade || grade, scout: item.scout_name || item.scoutName || item.scout || report.scout_name || report.scoutName || report.scout || "" };
     })).map((row) => ({ date: row.date || "", playingFor: row.playingFor || row.playing_for || row.playerClub || "", against: row.against || "", verdict: row.verdict || row.grade || row.result || "", scout: row.scout || row.scoutName || row.scout_name || "" }));
     const careerRows = generatedReportOverviewDraft.careerRows || [{ season: "", team: "", minutes: "", goals: "", assists: "" }];
