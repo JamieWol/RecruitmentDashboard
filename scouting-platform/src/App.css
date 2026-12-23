@@ -650,3 +650,21 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 .sr-generated-cover .sr-generated-cover-facts strong{color:var(--generated-report-banner-ink,#fff)!important;font-weight:850;text-shadow:0 1px 1px rgba(0,0,0,.12)}
 .sr-generated-cover .sr-generated-cover-facts span{color:var(--generated-report-banner-ink,#fff)!important;opacity:.78}
 .sr-generated-cover .sr-generated-cover-footer{color:var(--generated-report-banner-ink,#fff)!important;opacity:.82}
+.sr-generated-grade-charts{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:14px;margin-top:20px}
+.sr-generated-grade-charts>article{min-width:0;padding:16px 18px;border:1px solid #d7e1e9;border-radius:11px;background:#f8fafc}
+.sr-generated-grade-charts h3{margin:0;font-size:16px}
+.sr-generated-average-performance{display:grid;align-content:start;gap:12px}
+.sr-generated-average-performance>div:first-child{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.sr-generated-average-performance>div:first-child>strong{color:#173f70;font-size:28px;white-space:nowrap}
+.sr-generated-average-performance>div:first-child>strong small{color:#66778a;font-size:14px}
+.sr-generated-grade-track,.sr-generated-potential-bars>div>span{display:block;height:12px;overflow:hidden;border-radius:999px;background:#e1e8ef}
+.sr-generated-grade-track>span,.sr-generated-potential-bars i{display:block;height:100%;border-radius:inherit;background:#1d9a68}
+.sr-generated-average-performance>small,.sr-generated-potential-heading>small{color:#62738a;font-size:12px}
+.sr-generated-potential-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+.sr-generated-potential-bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.sr-generated-potential-bars>div{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:5px;min-width:0}
+.sr-generated-potential-bars b{color:#22364c;font-size:12px}
+.sr-generated-potential-bars>div>span{height:10px}
+.sr-generated-potential-bars i{background:#235486}
+.sr-generated-potential-bars small{color:#596c80;font-size:11px}
+@media(max-width:700px){.sr-generated-grade-charts{grid-template-columns:1fr}.sr-generated-potential-bars{grid-template-columns:repeat(3,minmax(0,1fr))}}
