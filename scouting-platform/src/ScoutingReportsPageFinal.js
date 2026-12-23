@@ -1839,10 +1839,7 @@ export default function ScoutingReportsPageFinal() {
       if (!reportPages.length || generatedPdfExporting) return;
       setGeneratedPdfExporting(true);
       setGeneratedPdfExportError("");
-      const firstBounds = reportPages[0].getBoundingClientRect();
-      const firstOrientation = firstBounds.width > firstBounds.height ? "landscape" : "portrait";
-      const pdf = new jsPDF(firstOrientation === "landscape" ? "l" : "p", "mm", "a4");
-      const margin = 2;
+      let pdf = null;
       try {
         // Wait for the browser to finish loading fonts before cloning the pages. Otherwise
         // html-to-image can capture fallback fonts and cause text to wrap or disappear.
@@ -1894,14 +1891,17 @@ export default function ScoutingReportsPageFinal() {
           // own background (including the cover gradient) and makes its light text vanish.
           const image = await toPng(clone, { pixelRatio: 2, width: captureWidth, height: captureHeight, cacheBust: true });
           host.remove();
-          const orientation = captureWidth > captureHeight ? "landscape" : "portrait";
-          if (pageIndex > 0) pdf.addPage("a4", orientation);
-          const pageWidth = pdf.internal.pageSize.getWidth();
-          const pageHeight = pdf.internal.pageSize.getHeight();
-          const scale = Math.min((pageWidth - margin * 2) / captureWidth, (pageHeight - margin * 2) / captureHeight);
-          const renderedWidth = captureWidth * scale;
-          const renderedHeight = captureHeight * scale;
-          pdf.addImage(image, "PNG", (pageWidth - renderedWidth) / 2, (pageHeight - renderedHeight) / 2, renderedWidth, renderedHeight, undefined, "FAST");
+          const isLandscape = captureWidth > captureHeight;
+          const orientation = isLandscape ? "l" : "p";
+          const maxPageWidth = isLandscape ? 297 : 210;
+          const maxPageHeight = isLandscape ? 210 : 297;
+          const scale = Math.min(maxPageWidth / captureWidth, maxPageHeight / captureHeight);
+          const pageWidth = captureWidth * scale;
+          const pageHeight = captureHeight * scale;
+          const pageFormat = [pageWidth, pageHeight];
+          if (!pdf) pdf = new jsPDF({ orientation, unit: "mm", format: pageFormat });
+          else pdf.addPage(pageFormat, orientation);
+          pdf.addImage(image, "PNG", 0, 0, pageWidth, pageHeight, undefined, "FAST");
         }
         const fileBase = String(reportData.player || "player-report").trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "player-report";
         pdf.save(`${fileBase}-scout-report.pdf`);
