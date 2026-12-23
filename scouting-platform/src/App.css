@@ -639,3 +639,14 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 .sr-generated-toolbar-actions>button.sr-cyan:hover{background:#08345c!important}
 .sr-generated-toolbar-actions>button:disabled{opacity:.7!important}
 @media(max-width:700px){.sr-generated-report-preview{padding-top:150px!important}.sr-generated-report-toolbar{top:6px;width:calc(100% - 16px);grid-template-columns:auto minmax(0,1fr);gap:8px;padding:9px}.sr-generated-report-toolbar>div:not(.sr-generated-toolbar-actions){grid-column:1/-1;grid-row:1}.sr-generated-toolbar-actions{grid-column:1/-1;grid-row:3;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:6px}.sr-generated-toolbar-actions>button{min-width:0;padding:9px 5px!important;font-size:12px!important;white-space:normal}}
+/* Prevent the saved dossier header grid row from stretching across the whole sheet. */
+.sr-generated-dossier-insert-page .vrd-player-dossier{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:flex-start!important;gap:12px!important}
+.sr-generated-dossier-insert-page .vrd-dossier-banner{display:grid!important;grid-template-rows:auto auto!important;align-content:start!important;height:auto!important;min-height:0!important;flex:none!important}
+.sr-generated-dossier-insert-page .vrd-dossier-banner-main{height:auto!important;min-height:0!important;align-items:flex-start!important}
+.sr-generated-dossier-insert-page .vrd-dossier-stats{height:auto!important;min-height:0!important;flex:none!important}
+.sr-generated-dossier-insert-page .vrd-saved-dossier-charts{flex:1 1 auto!important;min-height:0!important}
+/* Use a contrast-aware ink colour for the cover's player facts and numbers. */
+.sr-generated-cover{color:var(--generated-report-banner-ink,#fff)!important}
+.sr-generated-cover .sr-generated-cover-facts strong{color:var(--generated-report-banner-ink,#fff)!important;font-weight:850;text-shadow:0 1px 1px rgba(0,0,0,.12)}
+.sr-generated-cover .sr-generated-cover-facts span{color:var(--generated-report-banner-ink,#fff)!important;opacity:.78}
+.sr-generated-cover .sr-generated-cover-footer{color:var(--generated-report-banner-ink,#fff)!important;opacity:.82}
