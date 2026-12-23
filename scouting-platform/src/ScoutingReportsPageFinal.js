@@ -451,7 +451,21 @@ export default function ScoutingReportsPageFinal() {
   const [generatedReportOpportunitiesDraft, setGeneratedReportOpportunitiesDraft] = useState([]);
   const [generatedReportThreatsDraft, setGeneratedReportThreatsDraft] = useState([]);
   const [generatedReportOverviewDraft, setGeneratedReportOverviewDraft] = useState({});
+  const [generatedReportDossierSearch, setGeneratedReportDossierSearch] = useState("");
+  const [generatedReportCloudDossiers, setGeneratedReportCloudDossiers] = useState([]);
   const [generatedReportEditsKey, setGeneratedReportEditsKey] = useState("");
+  useEffect(() => {
+    if (!generatedPlayerReportOpen || !user?.id) return undefined;
+    let active = true;
+    (async () => {
+      const { data, error } = await supabase.from("user_app_state").select("playerSummaries").eq("user_id", user.id).maybeSingle();
+      if (active && !error) {
+        const dossiers = data?.playerSummaries?.__visualReportDossiers;
+        setGeneratedReportCloudDossiers(Array.isArray(dossiers) ? dossiers : []);
+      }
+    })().catch((error) => console.error("Could not load saved player dossiers", error));
+    return () => { active = false; };
+  }, [generatedPlayerReportOpen, user?.id]);
   useEffect(() => {
     if (!generatedPlayerReportData) return;
     const editKey = String(generatedPlayerReportData.player || "");
@@ -1797,12 +1811,11 @@ export default function ScoutingReportsPageFinal() {
       try { const value = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(value) ? value : []; } catch { return []; }
     });
     const dossierMap = new Map();
-    [...(appState?.playerSummaries?.__visualReportDossiers || []), ...localSavedDossiers].forEach((item) => {
+    [...(appState?.playerSummaries?.__visualReportDossiers || []), ...generatedReportCloudDossiers, ...localSavedDossiers].forEach((item) => {
       if (item?.id && item.entityType !== "team") dossierMap.set(String(item.id), item);
     });
-    const normalisePlayerName = (value) => String(value || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
-    const targetPlayerKey = normalisePlayerName(generatedPlayerReportData?.player);
-    const savedPlayerDossiers = [...dossierMap.values()].filter((item) => item.entityType !== "team" && normalisePlayerName(item.player) === targetPlayerKey).sort((a, b) => String(b.updatedAt || b.savedAt || "").localeCompare(String(a.updatedAt || a.savedAt || "")));
+    const savedPlayerDossiers = [...dossierMap.values()].filter((item) => item.entityType !== "team").sort((a, b) => String(b.updatedAt || b.savedAt || "").localeCompare(String(a.updatedAt || a.savedAt || "")));
+    const filteredPlayerDossiers = savedPlayerDossiers.filter((item) => `${item.name || ""} ${item.player || ""}`.toLowerCase().includes(generatedReportDossierSearch.trim().toLowerCase()));
     const selectedDossierIds = generatedReportOverviewDraft.dossierIds || [];
     const selectedPlayerDossiers = savedPlayerDossiers.filter((item) => selectedDossierIds.includes(String(item.id)));
     const gradeRows = reportData.reports.map((item) => item.report || item);
@@ -1954,11 +1967,16 @@ export default function ScoutingReportsPageFinal() {
       </article>
       <article className="sr-generated-report-page sr-generated-dossier-picker-page">
         <header className="sr-generated-page-heading"><span>02 · PLAYER DATA</span><h2>Player data and saved visuals</h2><p>Choose a saved player dossier to include its charts in this report.</p><img className="sr-generated-page-player-photo" src={generatedPlayerPhoto} alt={reportData.player} onError={(event) => retryPhoto(event, reportData.player)} /></header>
-        <section className="sr-generated-saved-dossier-picker"><div className="sr-generated-saved-dossier-list">{savedPlayerDossiers.length ? savedPlayerDossiers.map((item) => <label key={item.id}><input type="checkbox" checked={selectedDossierIds.includes(String(item.id))} onChange={(event) => setGeneratedReportOverviewDraft((current) => ({ ...current, dossierIds: event.target.checked ? [...new Set([...(current.dossierIds || []), String(item.id)])] : (current.dossierIds || []).filter((id) => String(id) !== String(item.id)) }))} /><span><strong>{item.name || `${item.player || reportData.player} dossier`}</strong><small>{item.player || "Player dossier"} · {(item.items || []).length} chart{(item.items || []).length === 1 ? "" : "s"} · {item.updatedAt ? new Date(item.updatedAt).toLocaleDateString("en-GB") : "Saved dossier"}</small></span><b>{selectedDossierIds.includes(String(item.id)) ? "Added" : "Add"}</b></label>) : <p>No saved player dossiers found. Create and save one in the player chart builder first.</p>}</div><button type="button" className="sr-outline" onClick={() => setGeneratedReportChartBuilderOpen(true)}>Create a new player dossier</button></section>
+        <section className="sr-generated-saved-dossier-picker">
+          <label className="sr-generated-dossier-search"><span>Search saved dossiers</span><input type="search" value={generatedReportDossierSearch} onChange={(event) => setGeneratedReportDossierSearch(event.target.value)} placeholder="Search by player or dossier name" /></label>
+          <label className="sr-generated-dossier-select"><span>Select a saved dossier</span><select value="" onChange={(event) => { const id = event.target.value; if (id && !selectedDossierIds.includes(id)) setGeneratedReportOverviewDraft((current) => ({ ...current, dossierIds: [...(current.dossierIds || []), id] })); }}><option value="">Choose a dossier…</option>{filteredPlayerDossiers.map((item) => <option key={item.id} value={String(item.id)}>{item.player || "Player"} — {item.name || "Saved dossier"} ({(item.items || []).length} chart{(item.items || []).length === 1 ? "" : "s"})</option>)}</select></label>
+          {selectedPlayerDossiers.length > 0 ? <div className="sr-generated-selected-dossiers"><strong>Added to this report</strong>{selectedPlayerDossiers.map((item) => <div key={item.id}><span>{item.player || "Player"} — {item.name || "Saved dossier"}</span><button type="button" className="sr-outline" onClick={() => setGeneratedReportOverviewDraft((current) => ({ ...current, dossierIds: (current.dossierIds || []).filter((id) => String(id) !== String(item.id)) }))}>Remove</button></div>)}</div> : <p className="sr-generated-dossier-empty">{savedPlayerDossiers.length ? "Choose a saved dossier above to add its charts." : "No saved player dossiers found in this account yet. Create and save one in the player chart builder first."}</p>}
+          <button type="button" className="sr-outline" onClick={() => setGeneratedReportChartBuilderOpen(true)}>Create a new player dossier</button>
+        </section>
         <section className="sr-generated-data-facts">{[["Club", reportData.club], ["Position", reportData.position], ["Date of birth", reportData.dob], ["Age", reportData.age], ["Nationality", reportData.nationality], ["Preferred foot", reportData.foot], ["Height", reportData.height], ["Contract expiry", reportData.contractExpiry]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value || "—"}</strong></div>)}</section>
         <footer className="sr-generated-page-footer"><span>ScoutPro · Internal analysis</span><span>02</span></footer>
       </article>
-      {selectedPlayerDossiers.map((item) => { const chartsForPlayer = (item.items || []).filter((chart) => !chart.player || normalisePlayerName(chart.player) === targetPlayerKey); const sheetHeight = Math.max(470, ...chartsForPlayer.map((chart) => (Number(chart.y) || 0) + (Number(chart.height) || 460) + 28)) + 120; return <article className="sr-generated-report-page sr-generated-dossier-insert-page" key={item.id} style={{ height: `${sheetHeight}px`, minHeight: "0", "--saved-player-sheet-height": `${sheetHeight}px` }}><SavedPlayerDossierPreview dossier={{ ...item, items: chartsForPlayer }}/></article>; })}
+      {selectedPlayerDossiers.map((item) => { const savedCharts = item.items || []; const sheetHeight = Math.max(470, ...savedCharts.map((chart) => (Number(chart.y) || 0) + (Number(chart.height) || 460) + 28)) + 120; return <article className="sr-generated-report-page sr-generated-dossier-insert-page" key={item.id} style={{ height: `${sheetHeight}px`, minHeight: "0", "--saved-player-sheet-height": `${sheetHeight}px` }}><SavedPlayerDossierPreview dossier={item}/></article>; })}
     </main>;
   }
   if (profile)
