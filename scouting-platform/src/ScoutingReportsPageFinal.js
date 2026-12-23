@@ -1,5 +1,7 @@
 import { ClubBadge, ClubName } from "./ClubBadge";
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { toPng } from "html-to-image";
+import jsPDF from "jspdf";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "./supabaseClient";
 import { useAuth } from "./AuthContext";
@@ -427,6 +429,21 @@ export default function ScoutingReportsPageFinal() {
   });
   const [generatedPlayerReportOpen, setGeneratedPlayerReportOpen] = useState(() => localStorage.getItem(`${generatedReportStorageKey}:open`) === "true");
   const [generatedReportChartBuilderOpen, setGeneratedReportChartBuilderOpen] = useState(false);
+  const [generatedPdfExporting, setGeneratedPdfExporting] = useState(false);
+  const [generatedPdfExportError, setGeneratedPdfExportError] = useState("");
+  const generatedReportWorkspaceKey = `scoutpro-generated-report-workspace:${user?.id || "anonymous"}`;
+  const [generatedReportSidebarOpen, setGeneratedReportSidebarOpen] = useState(false);
+  const [generatedReportSidebarTab, setGeneratedReportSidebarTab] = useState("edit");
+  const [generatedReportTheme, setGeneratedReportTheme] = useState(() => {
+    try { return { accent: "#193b6a", page: "#ffffff", ink: "#17243b", highlight: "#168da2", ...(JSON.parse(localStorage.getItem(generatedReportWorkspaceKey) || "{}").theme || {}) }; } catch { return { accent: "#193b6a", page: "#ffffff", ink: "#17243b", highlight: "#168da2" }; }
+  });
+  const [generatedReportTemplates, setGeneratedReportTemplates] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(generatedReportWorkspaceKey) || "{}").templates || []; } catch { return []; }
+  });
+  const [generatedReportArchive, setGeneratedReportArchive] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(generatedReportWorkspaceKey) || "{}").reports || []; } catch { return []; }
+  });
+  const [generatedReportTemplateName, setGeneratedReportTemplateName] = useState("");
   const [generatedReportSummaryDraft, setGeneratedReportSummaryDraft] = useState("");
   const [generatedReportStrengthsDraft, setGeneratedReportStrengthsDraft] = useState([]);
   const [generatedReportWeaknessesDraft, setGeneratedReportWeaknessesDraft] = useState([]);
@@ -455,6 +472,9 @@ export default function ScoutingReportsPageFinal() {
       localStorage.setItem(`${generatedReportStorageKey}:open`, generatedPlayerReportOpen ? "true" : "false");
     } catch {}
   }, [generatedPlayerReportData, generatedPlayerReportOpen, generatedReportSummaryDraft, generatedReportStrengthsDraft, generatedReportWeaknessesDraft, generatedReportOpportunitiesDraft, generatedReportThreatsDraft, generatedReportOverviewDraft, generatedReportStorageKey]);
+  useEffect(() => {
+    try { localStorage.setItem(generatedReportWorkspaceKey, JSON.stringify({ theme: generatedReportTheme, templates: generatedReportTemplates, reports: generatedReportArchive })); } catch {}
+  }, [generatedReportWorkspaceKey, generatedReportTheme, generatedReportTemplates, generatedReportArchive]);
   const [profileContentTab, setProfileContentTab] = useState(() => {
     const savedTab = localStorage.getItem(profileContentTabStorageKey) || sessionStorage.getItem(profileContentTabStorageKey) || sessionStorage.getItem("scoutingProfileContentTab");
     return savedTab === "summary" ? "summary" : "reports";
@@ -1770,18 +1790,83 @@ export default function ScoutingReportsPageFinal() {
     const updateOverview = (key, value) => setGeneratedReportOverviewDraft((current) => ({ ...current, [key]: value }));
     const overviewRows = generatedReportOverviewDraft.reportRows || reportData.reports.map((item) => ({ date: item.completed_at || item.completedAt || item.date || "", playingFor: item.player_club || item.playerClub || item.club || reportData.club || "", against: item.fixture_summary || item.fixture || item.game || "", result: item.result || "", minutes: item.minutes_played || item.minutes || "" }));
     const careerRows = generatedReportOverviewDraft.careerRows || [{ season: "", team: "", minutes: "", goals: "", assists: "" }];
-    const playerIdentity = String(reportData.player || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-    const localSavedDossiers = Object.keys(localStorage).filter((key) => key.startsWith(`scoutpro-visual-designer:${user?.id || "anonymous"}:`) && key.endsWith(":saved-dossiers")).flatMap((key) => {
+    const savedDossierUserPrefix = `scoutpro-visual-designer:${user?.id || "anonymous"}:`;
+    const localSavedDossiers = Object.keys(localStorage).filter((key) => (key.startsWith(savedDossierUserPrefix) || key === "scoutpro-visual-designer:player-data:saved-dossiers") && key.endsWith(":saved-dossiers")).flatMap((key) => {
       try { const value = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(value) ? value : []; } catch { return []; }
     });
     const dossierMap = new Map();
     [...(appState?.playerSummaries?.__visualReportDossiers || []), ...localSavedDossiers].forEach((item) => {
-      const entity = String(item?.player || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
-      if (item?.id && item.entityType !== "team" && entity === playerIdentity) dossierMap.set(String(item.id), item);
+      if (item?.id && item.entityType !== "team") dossierMap.set(String(item.id), item);
     });
     const savedPlayerDossiers = [...dossierMap.values()].sort((a, b) => String(b.updatedAt || b.savedAt || "").localeCompare(String(a.updatedAt || a.savedAt || "")));
     const selectedDossierIds = generatedReportOverviewDraft.dossierIds || [];
     const selectedPlayerDossiers = savedPlayerDossiers.filter((item) => selectedDossierIds.includes(String(item.id)));
+    const exportGeneratedReportPdf = async () => {
+      const reportRoot = document.querySelector(".sr-generated-report-preview");
+      const reportPages = Array.from(reportRoot?.querySelectorAll(":scope > .sr-generated-report-page:not(.sr-generated-dossier-picker-page)") || []);
+      if (!reportPages.length || generatedPdfExporting) return;
+      setGeneratedPdfExporting(true);
+      setGeneratedPdfExportError("");
+      const pdf = new jsPDF("p", "mm", "a4");
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+      const margin = 5;
+      try {
+        for (let pageIndex = 0; pageIndex < reportPages.length; pageIndex += 1) {
+          const source = reportPages[pageIndex];
+          const width = Math.max(1, source.getBoundingClientRect().width);
+          const height = Math.max(1, source.scrollHeight, source.getBoundingClientRect().height);
+          const host = document.createElement("div");
+          host.className = "sr-generated-report-preview sr-generated-pdf-capture";
+          Object.assign(host.style, { position: "fixed", left: "-12000px", top: "0", width: `${width}px`, height: "auto", padding: "0", margin: "0", zIndex: "-1", pointerEvents: "none" });
+          const clone = source.cloneNode(true);
+          clone.style.width = `${width}px`;
+          clone.style.maxWidth = "none";
+          clone.style.minHeight = `${height}px`;
+          clone.style.height = `${height}px`;
+          clone.style.margin = "0";
+          clone.style.boxShadow = "none";
+          const originals = source.querySelectorAll("input,textarea,select");
+          const copies = clone.querySelectorAll("input,textarea,select");
+          originals.forEach((field, index) => {
+            const copy = copies[index];
+            if (!copy) return;
+            const value = field.tagName === "SELECT" ? field.options[field.selectedIndex]?.text || "" : field.value || "";
+            const replacement = document.createElement("div");
+            replacement.textContent = value;
+            const computed = getComputedStyle(field);
+            ["color", "font", "fontSize", "fontWeight", "lineHeight", "textAlign", "padding", "border", "borderRadius", "backgroundColor", "boxSizing", "minHeight", "whiteSpace"].forEach((key) => { replacement.style[key] = computed[key]; });
+            replacement.style.width = "100%";
+            replacement.style.height = "auto";
+            replacement.style.minWidth = "0";
+            replacement.style.overflowWrap = "anywhere";
+            replacement.style.whiteSpace = field.tagName === "TEXTAREA" ? "pre-wrap" : "normal";
+            copy.replaceWith(replacement);
+          });
+          clone.querySelectorAll("button").forEach((button) => button.remove());
+          host.appendChild(clone);
+          document.body.appendChild(host);
+          await Promise.all(Array.from(clone.querySelectorAll("img")).map((image) => image.decode?.().catch(() => {}) || Promise.resolve()));
+          await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const captureWidth = Math.max(width, clone.scrollWidth);
+          const captureHeight = Math.max(height, clone.scrollHeight);
+          const image = await toPng(clone, { pixelRatio: 2, width: captureWidth, height: captureHeight, cacheBust: true, backgroundColor: "#ffffff" });
+          host.remove();
+          if (pageIndex > 0) pdf.addPage("a4", "portrait");
+          const scale = Math.min((pageWidth - margin * 2) / captureWidth, (pageHeight - margin * 2) / captureHeight);
+          const renderedWidth = captureWidth * scale;
+          const renderedHeight = captureHeight * scale;
+          pdf.addImage(image, "PNG", (pageWidth - renderedWidth) / 2, (pageHeight - renderedHeight) / 2, renderedWidth, renderedHeight, undefined, "FAST");
+        }
+        const fileBase = String(reportData.player || "player-report").trim().replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "player-report";
+        pdf.save(`${fileBase}-scout-report.pdf`);
+      } catch (error) {
+        document.querySelectorAll(".sr-generated-pdf-capture").forEach((element) => element.remove());
+        setGeneratedPdfExportError(`Could not export PDF: ${error?.message || "Please try again."}`);
+      } finally {
+        setGeneratedPdfExporting(false);
+      }
+    };
     const backToProfile = () => {
       setGeneratedPlayerReportOpen(false);
       try { localStorage.setItem(`${generatedReportStorageKey}:open`, "false"); } catch {}
@@ -1790,8 +1875,32 @@ export default function ScoutingReportsPageFinal() {
         setPlayerData(reportData.playerData || null);
       }
     };
-    return <main className="sr-generated-report-preview">
-      <header className="sr-generated-report-toolbar"><button type="button" className="sr-outline" onClick={backToProfile}>‹ Back to player profile</button><div><strong>Generated player report</strong><span>{reportData.player} · {reportData.reports.length} published report{reportData.reports.length === 1 ? "" : "s"} used</span></div><button type="button" className="sr-cyan" onClick={() => window.print()}>Export PDF</button></header>
+    const saveGeneratedReport = () => {
+      const snapshot = { id: `report-${Date.now()}`, name: `${reportData.player} · ${new Date().toLocaleDateString("en-GB")}`, savedAt: new Date().toISOString(), player: reportData.player, summary: generatedReportSummaryDraft, strengths: generatedReportStrengthsDraft, weaknesses: generatedReportWeaknessesDraft, opportunities: generatedReportOpportunitiesDraft, threats: generatedReportThreatsDraft, overview: generatedReportOverviewDraft, theme: generatedReportTheme };
+      setGeneratedReportArchive((current) => [snapshot, ...current.filter((item) => item.player !== snapshot.player || item.name !== snapshot.name)].slice(0, 30));
+      setGeneratedReportSidebarTab("reports");
+      setGeneratedReportSidebarOpen(true);
+    };
+    const applySavedReport = (snapshot) => {
+      setGeneratedReportSummaryDraft(snapshot.summary || "");
+      setGeneratedReportStrengthsDraft(snapshot.strengths || []);
+      setGeneratedReportWeaknessesDraft(snapshot.weaknesses || []);
+      setGeneratedReportOpportunitiesDraft(snapshot.opportunities || []);
+      setGeneratedReportThreatsDraft(snapshot.threats || []);
+      setGeneratedReportOverviewDraft(snapshot.overview || {});
+      setGeneratedReportTheme(snapshot.theme || generatedReportTheme);
+      setGeneratedReportSidebarOpen(false);
+    };
+    const saveReportTemplate = () => {
+      const name = generatedReportTemplateName.trim();
+      if (!name) return;
+      const template = { id: `template-${Date.now()}`, name, theme: generatedReportTheme };
+      setGeneratedReportTemplates((current) => [template, ...current]);
+      setGeneratedReportTemplateName("");
+    };
+    return <main className="sr-generated-report-preview" style={{ "--generated-report-accent": generatedReportTheme.accent, "--generated-report-page": generatedReportTheme.page, "--generated-report-ink": generatedReportTheme.ink, "--generated-report-highlight": generatedReportTheme.highlight }}>
+      <header className="sr-generated-report-toolbar"><button type="button" className="sr-outline" onClick={backToProfile}>‹ Back to player profile</button><div><strong>Generated player report</strong><span>{reportData.player} · {reportData.reports.length} published report{reportData.reports.length === 1 ? "" : "s"} used</span></div><div className="sr-generated-toolbar-actions"><button type="button" className="sr-outline" onClick={() => { setGeneratedReportSidebarTab("edit"); setGeneratedReportSidebarOpen((open) => !open); }}>Edit</button><button type="button" className="sr-outline" onClick={saveGeneratedReport}>Save report</button><button type="button" className="sr-cyan" onClick={exportGeneratedReportPdf} disabled={generatedPdfExporting}>{generatedPdfExporting ? "Exporting…" : "Export PDF"}</button></div>{generatedPdfExportError && <small className="sr-generated-export-error">{generatedPdfExportError}</small>}</header>
+      {generatedReportSidebarOpen && <><button type="button" className="sr-generated-sidebar-scrim" aria-label="Close report sidebar" onClick={() => setGeneratedReportSidebarOpen(false)} /><aside className="sr-generated-report-sidebar"><header><strong>Report workspace</strong><button type="button" aria-label="Close sidebar" onClick={() => setGeneratedReportSidebarOpen(false)}>×</button></header><nav><button className={generatedReportSidebarTab === "edit" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("edit")}>Edit</button><button className={generatedReportSidebarTab === "templates" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("templates")}>Templates</button><button className={generatedReportSidebarTab === "reports" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("reports")}>Saved reports</button></nav>{generatedReportSidebarTab === "edit" ? <div className="sr-generated-sidebar-content"><h3>Report colours</h3>{[["Accent", "accent"], ["Page background", "page"], ["Text", "ink"], ["Highlight", "highlight"]].map(([label, key]) => <label className="sr-generated-colour-row" key={key}><span>{label}</span><input type="color" aria-label={label} value={generatedReportTheme[key]} onChange={(event) => setGeneratedReportTheme((current) => ({ ...current, [key]: event.target.value }))} /></label>)}<h3>Save as template</h3><input className="sr-generated-template-name" value={generatedReportTemplateName} onChange={(event) => setGeneratedReportTemplateName(event.target.value)} placeholder="Template name" /><button type="button" className="sr-cyan" onClick={saveReportTemplate} disabled={!generatedReportTemplateName.trim()}>Save template</button></div> : generatedReportSidebarTab === "templates" ? <div className="sr-generated-sidebar-content"><h3>Saved templates</h3>{generatedReportTemplates.length ? generatedReportTemplates.map((item) => <div className="sr-generated-saved-entry" key={item.id}><strong>{item.name}</strong><button type="button" onClick={() => { setGeneratedReportTheme(item.theme); setGeneratedReportSidebarOpen(false); }}>Use template</button></div>) : <p>No templates saved yet.</p>}</div> : <div className="sr-generated-sidebar-content"><h3>Saved reports</h3>{generatedReportArchive.length ? generatedReportArchive.map((item) => <div className="sr-generated-saved-entry" key={item.id}><strong>{item.name}</strong><small>{item.savedAt ? new Date(item.savedAt).toLocaleString("en-GB") : "Saved report"}</small><button type="button" onClick={() => applySavedReport(item)}>Open saved report</button></div>) : <p>No saved reports yet. Use “Save report” to keep this version.</p>}</div>}</aside></>}
       <article className="sr-generated-report-page sr-generated-cover">
         <div className="sr-generated-cover-kicker">SCOUTPRO · PLAYER DOSSIER</div>
         <div className="sr-generated-cover-main"><div className="sr-generated-cover-photo"><img src={reportData.photo || playerPhotoFor({ ...(reportData.profile || {}), ...(reportData.playerData || {}), player: reportData.player })} alt={reportData.player} onError={(event) => retryPhoto(event, reportData.player)} /></div><div><p className="sr-generated-eyebrow">PLAYER REPORT</p><h1>{reportData.player}</h1><p className="sr-generated-cover-club"><ClubName club={reportData.club} size={28} /></p><span>{reportData.position}</span></div></div>
@@ -1817,9 +1926,9 @@ export default function ScoutingReportsPageFinal() {
         <section className="sr-generated-report-list"><h3>Source reports</h3>{reportData.reports.length ? reportData.reports.map((item, index) => { const report = item.report || item; return <div className="sr-generated-evidence" key={item.assignment_id || item.id || index}><div><strong>{item.fixture_summary || item.fixture || item.game || "Fixture not listed"}</strong><span>{item.completed_at || item.completedAt || item.date || "Date not listed"} · {item.scout || "Scout not listed"}</span></div><p>{report.conclusion || report.reasons || "No conclusion recorded for this report."}</p><small>Performance {report.performance || "—"}/5 · Potential {report.potential || "—"}</small></div>; }) : <p className="sr-generated-empty">No published reports were found for this player.</p>}</section>
         <footer className="sr-generated-page-footer"><span>ScoutPro · Internal analysis</span><span>01</span></footer>
       </article>
-      <article className="sr-generated-report-page">
+      <article className="sr-generated-report-page sr-generated-dossier-picker-page">
         <header className="sr-generated-page-heading"><span>02 · PLAYER DATA</span><h2>Player data and saved visuals</h2><p>Choose a saved player dossier to include its charts in this report.</p></header>
-        <section className="sr-generated-saved-dossier-picker"><div className="sr-generated-saved-dossier-list">{savedPlayerDossiers.length ? savedPlayerDossiers.map((item) => <label key={item.id}><input type="checkbox" checked={selectedDossierIds.includes(String(item.id))} onChange={(event) => setGeneratedReportOverviewDraft((current) => ({ ...current, dossierIds: event.target.checked ? [...new Set([...(current.dossierIds || []), String(item.id)])] : (current.dossierIds || []).filter((id) => String(id) !== String(item.id)) }))} /><span><strong>{item.name || `${reportData.player} dossier`}</strong><small>{(item.items || []).length} chart{(item.items || []).length === 1 ? "" : "s"} · {item.updatedAt ? new Date(item.updatedAt).toLocaleDateString("en-GB") : "Saved dossier"}</small></span><b>{selectedDossierIds.includes(String(item.id)) ? "Added" : "Add"}</b></label>) : <p>No saved dossiers found for {reportData.player}. Create and save one in the player chart builder first.</p>}</div><button type="button" className="sr-outline" onClick={() => setGeneratedReportChartBuilderOpen(true)}>Create a new player dossier</button></section>
+        <section className="sr-generated-saved-dossier-picker"><div className="sr-generated-saved-dossier-list">{savedPlayerDossiers.length ? savedPlayerDossiers.map((item) => <label key={item.id}><input type="checkbox" checked={selectedDossierIds.includes(String(item.id))} onChange={(event) => setGeneratedReportOverviewDraft((current) => ({ ...current, dossierIds: event.target.checked ? [...new Set([...(current.dossierIds || []), String(item.id)])] : (current.dossierIds || []).filter((id) => String(id) !== String(item.id)) }))} /><span><strong>{item.name || `${item.player || reportData.player} dossier`}</strong><small>{item.player || "Player dossier"} · {(item.items || []).length} chart{(item.items || []).length === 1 ? "" : "s"} · {item.updatedAt ? new Date(item.updatedAt).toLocaleDateString("en-GB") : "Saved dossier"}</small></span><b>{selectedDossierIds.includes(String(item.id)) ? "Added" : "Add"}</b></label>) : <p>No saved player dossiers found. Create and save one in the player chart builder first.</p>}</div><button type="button" className="sr-outline" onClick={() => setGeneratedReportChartBuilderOpen(true)}>Create a new player dossier</button></section>
         <section className="sr-generated-data-facts">{[["Club", reportData.club], ["Position", reportData.position], ["Date of birth", reportData.dob], ["Age", reportData.age], ["Nationality", reportData.nationality], ["Preferred foot", reportData.foot], ["Height", reportData.height], ["Contract expiry", reportData.contractExpiry]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value || "—"}</strong></div>)}</section>
         <footer className="sr-generated-page-footer"><span>ScoutPro · Internal analysis</span><span>02</span></footer>
       </article>
