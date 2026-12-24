@@ -648,6 +648,7 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 /* Use a contrast-aware ink colour for the cover's player facts and numbers. */
 .sr-generated-cover{color:var(--generated-report-banner-ink,#fff)!important}
 .sr-generated-cover .sr-generated-cover-facts strong{color:var(--generated-report-banner-ink,#fff)!important;font-weight:850;text-shadow:0 1px 1px rgba(0,0,0,.12)}
+.sr-generated-cover-kicker{display:flex;align-items:center;gap:12px}.sr-generated-cover-kicker>span{display:inline-flex;align-items:center}.sr-generated-team-results{display:grid;gap:6px;margin-top:8px}.sr-generated-team-choice{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:9px;width:100%;padding:9px 10px;border:1px solid #d5e0e8;border-radius:8px;background:#f7fafc;color:#17243b;text-align:left;cursor:pointer}.sr-generated-team-choice:hover,.sr-generated-team-choice:focus-visible{border-color:#218ca0;background:#eef8fa}.sr-generated-team-choice>span{font-weight:700}.sr-generated-team-choice small{color:#5f7288;font-size:11px}
 .sr-generated-cover .sr-generated-cover-facts span{color:var(--generated-report-banner-ink,#fff)!important;opacity:.78}
 .sr-generated-cover .sr-generated-cover-footer{color:var(--generated-report-banner-ink,#fff)!important;opacity:.82}
 .sr-generated-grade-charts{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:14px;margin-top:20px}

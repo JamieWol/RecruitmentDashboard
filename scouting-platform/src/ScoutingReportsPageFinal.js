@@ -14,6 +14,22 @@ import VisualReportDesigner, { SavedPlayerDossierPreview } from "./VisualReportD
 import { normalizeImportedViewing, parseScoutNotesFile, scoutNotesFieldLabels, splitImportedFixtures } from "./reportImport";
 import { choosePlayerRecord, normalizePlayerName, playerNameMatchScore } from "./playerProfileMatching";
 import { createMasterPlayer } from "./playerDatabase";
+const CLUB_REPORT_THEMES = [
+  { club: "Preston North End", search: ["preston", "preston north end"], theme: { accent: "#061d49", page: "#ffffff", ink: "#14233d", highlight: "#d8e4f2" } },
+  { club: "Manchester United", search: ["manchester united", "man united", "man utd"], theme: { accent: "#da291c", page: "#fffdf8", ink: "#241713", highlight: "#f5d6d3" } },
+  { club: "Manchester City", search: ["manchester city", "man city"], theme: { accent: "#6cabdd", page: "#ffffff", ink: "#12304b", highlight: "#d9eefb" } },
+  { club: "Liverpool", search: ["liverpool", "liverpool fc"], theme: { accent: "#c8102e", page: "#ffffff", ink: "#2b151b", highlight: "#f4dce1" } },
+  { club: "Arsenal", search: ["arsenal", "arsenal fc"], theme: { accent: "#ef0107", page: "#ffffff", ink: "#24171a", highlight: "#f8dadd" } },
+  { club: "Chelsea", search: ["chelsea", "chelsea fc"], theme: { accent: "#034694", page: "#ffffff", ink: "#14243b", highlight: "#dce8f7" } },
+  { club: "Tottenham Hotspur", search: ["tottenham", "spurs", "tottenham hotspur"], theme: { accent: "#132257", page: "#ffffff", ink: "#17243b", highlight: "#e1e5f0" } },
+  { club: "Leeds United", search: ["leeds", "leeds united"], theme: { accent: "#ffcd00", page: "#ffffff", ink: "#17243b", highlight: "#fff3c5" } },
+  { club: "Newcastle United", search: ["newcastle", "newcastle united"], theme: { accent: "#242424", page: "#ffffff", ink: "#17243b", highlight: "#e5e5e5" } },
+  { club: "Brentford", search: ["brentford", "brentford fc"], theme: { accent: "#e30613", page: "#ffffff", ink: "#241719", highlight: "#f6d9dc" } },
+  { club: "Burton Albion", search: ["burton", "burton albion"], theme: { accent: "#f4c400", page: "#ffffff", ink: "#17243b", highlight: "#fff2bd" } },
+  { club: "Real Madrid", search: ["real madrid"], theme: { accent: "#1752a1", page: "#ffffff", ink: "#17243b", highlight: "#e1eafa" } },
+  { club: "Barcelona", search: ["barcelona", "fc barcelona"], theme: { accent: "#a50044", page: "#fffdf8", ink: "#17243b", highlight: "#f4d9e4" } },
+  { club: "Bayern Munich", search: ["bayern", "bayern munich"], theme: { accent: "#dc052d", page: "#ffffff", ink: "#17243b", highlight: "#f5d9df" } },
+];
 const clubFromReport = (...values) => {
   const club = values.find((value) => {
     if (typeof value !== "string") return false;
@@ -323,9 +339,32 @@ const playerSummaryText = (player, profile, reports = []) => {
   const reportRecords = reports.map((item) => item?.report || item || {});
   if (reportRecords.length) {
     const name = source.Name || source.name || profile?.player || "This player";
-    const strengths = reportSummaryPhrases(reportRecords.map((report) => report.strengths));
-    const weaknesses = reportSummaryPhrases(reportRecords.map((report) => report.weaknesses));
-    const conclusions = reportSummaryPhrases(reportRecords.map((report) => report.conclusion), 2);
+    // Summarise across all reports by idea, not by report row. Scouts often
+    // describe the same point with slightly different wording, and the old
+    // exact-text de-duplication repeated those points in this paragraph.
+    const strengthsSummary = summarizeReportSection(reportRecords.map((report) => report.strengths), 5);
+    const weaknessesSummary = summarizeReportSection(reportRecords.map((report) => report.weaknesses), 5);
+    const strengths = strengthsSummary ? strengthsSummary.replace(/[.]$/, "").split(/;\s*/) : [];
+    const weaknesses = weaknessesSummary ? weaknessesSummary.replace(/[.]$/, "").split(/;\s*/) : [];
+    const conclusionSentences = reportRecords
+      .flatMap((report) => (Array.isArray(report.conclusion) ? report.conclusion : [report.conclusion]))
+      .flatMap((value) => String(value || "").split(/(?<=[.!?])\s+|\n+/))
+      .map((value) => value.trim())
+      .filter(Boolean);
+    const conclusionsSummary = summarizeReportSection(conclusionSentences, 4);
+    const conclusions = conclusionsSummary ? conclusionsSummary.replace(/[.]$/, "").split(/;\s*/) : [];
+    const tokensFor = (text) => new Set(String(text || "").toLowerCase()
+      .replace(/1\s*v\s*1|one[- ]v[- ]one/g, "onevone")
+      .replace(/[^a-z0-9]+/g, " ").split(/\s+/)
+      .filter((token) => token.length > 2 && !["the", "and", "for", "with", "his", "him", "from", "that", "this", "player", "needs", "more", "good", "strong", "well"].includes(token)));
+    const distinctConclusions = conclusions.filter((conclusion) => {
+      const conclusionTokens = tokensFor(conclusion);
+      return ![...strengths, ...weaknesses].some((finding) => {
+        const findingTokens = tokensFor(finding);
+        const shared = [...conclusionTokens].filter((token) => findingTokens.has(token)).length;
+        return shared / Math.max(1, Math.min(conclusionTokens.size, findingTokens.size)) >= 0.6;
+      });
+    });
     const performanceGrades = reportSummaryPhrases(reportRecords.map((report) => report.performance), 5)
       .filter((grade) => /^[1-5](?:\.0)?$/.test(grade))
       .map(Number);
@@ -333,9 +372,9 @@ const playerSummaryText = (player, profile, reports = []) => {
       .filter((grade) => /^[A-F]$/i.test(grade))
       .map((grade) => grade.toUpperCase());
     const sentences = [`Across ${reportRecords.length} published scouting report${reportRecords.length === 1 ? "" : "s"}, scouts have assessed ${name}.`];
-    if (strengths.length) sentences.push(`Reported strengths include ${strengths.join(", ")}.`);
-    if (weaknesses.length) sentences.push(`Areas identified for improvement include ${weaknesses.join(", ")}.`);
-    if (conclusions.length) sentences.push(`Scout conclusions: ${conclusions.join(" ")}`);
+    if (strengths.length) sentences.push(`Reports highlight ${strengths.join(", ")}.`);
+    if (weaknesses.length) sentences.push(`Development areas include ${weaknesses.join(", ")}.`);
+    if (distinctConclusions.length) sentences.push(`Overall, scouts describe ${distinctConclusions.join("; ")}.`);
     if (performanceGrades.length) {
       const low = Math.min(...performanceGrades);
       const high = Math.max(...performanceGrades);
@@ -439,6 +478,9 @@ export default function ScoutingReportsPageFinal() {
   const [generatedReportTheme, setGeneratedReportTheme] = useState(() => {
     try { return { accent: "#193b6a", page: "#ffffff", ink: "#17243b", highlight: "#168da2", ...(JSON.parse(localStorage.getItem(generatedReportWorkspaceKey) || "{}").theme || {}) }; } catch { return { accent: "#193b6a", page: "#ffffff", ink: "#17243b", highlight: "#168da2" }; }
   });
+  const [generatedReportBrandClub, setGeneratedReportBrandClub] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(generatedReportWorkspaceKey) || "{}").brandClub || ""; } catch { return ""; }
+  });
   const [generatedReportTemplates, setGeneratedReportTemplates] = useState(() => {
     try { return JSON.parse(localStorage.getItem(generatedReportWorkspaceKey) || "{}").templates || []; } catch { return []; }
   });
@@ -446,6 +488,7 @@ export default function ScoutingReportsPageFinal() {
     try { return JSON.parse(localStorage.getItem(generatedReportWorkspaceKey) || "{}").reports || []; } catch { return []; }
   });
   const [generatedReportTemplateName, setGeneratedReportTemplateName] = useState("");
+  const [generatedReportTeamSearch, setGeneratedReportTeamSearch] = useState("");
   const [generatedReportSummaryDraft, setGeneratedReportSummaryDraft] = useState("");
   const [generatedReportStrengthsDraft, setGeneratedReportStrengthsDraft] = useState([]);
   const [generatedReportWeaknessesDraft, setGeneratedReportWeaknessesDraft] = useState([]);
@@ -489,8 +532,8 @@ export default function ScoutingReportsPageFinal() {
     } catch {}
   }, [generatedPlayerReportData, generatedPlayerReportOpen, generatedReportSummaryDraft, generatedReportStrengthsDraft, generatedReportWeaknessesDraft, generatedReportOpportunitiesDraft, generatedReportThreatsDraft, generatedReportOverviewDraft, generatedReportStorageKey]);
   useEffect(() => {
-    try { localStorage.setItem(generatedReportWorkspaceKey, JSON.stringify({ theme: generatedReportTheme, templates: generatedReportTemplates, reports: generatedReportArchive })); } catch {}
-  }, [generatedReportWorkspaceKey, generatedReportTheme, generatedReportTemplates, generatedReportArchive]);
+    try { localStorage.setItem(generatedReportWorkspaceKey, JSON.stringify({ theme: generatedReportTheme, brandClub: generatedReportBrandClub, templates: generatedReportTemplates, reports: generatedReportArchive })); } catch {}
+  }, [generatedReportWorkspaceKey, generatedReportTheme, generatedReportBrandClub, generatedReportTemplates, generatedReportArchive]);
   const [profileContentTab, setProfileContentTab] = useState(() => {
     const savedTab = localStorage.getItem(profileContentTabStorageKey) || sessionStorage.getItem(profileContentTabStorageKey) || sessionStorage.getItem("scoutingProfileContentTab");
     return savedTab === "summary" ? "summary" : "reports";
@@ -1928,7 +1971,7 @@ export default function ScoutingReportsPageFinal() {
       }
     };
     const saveGeneratedReport = () => {
-      const snapshot = { id: `report-${Date.now()}`, name: `${reportData.player} · ${new Date().toLocaleDateString("en-GB")}`, savedAt: new Date().toISOString(), player: reportData.player, summary: generatedReportSummaryDraft, strengths: generatedReportStrengthsDraft, weaknesses: generatedReportWeaknessesDraft, opportunities: generatedReportOpportunitiesDraft, threats: generatedReportThreatsDraft, overview: generatedReportOverviewDraft, theme: generatedReportTheme };
+      const snapshot = { id: `report-${Date.now()}`, name: `${reportData.player} · ${new Date().toLocaleDateString("en-GB")}`, savedAt: new Date().toISOString(), player: reportData.player, summary: generatedReportSummaryDraft, strengths: generatedReportStrengthsDraft, weaknesses: generatedReportWeaknessesDraft, opportunities: generatedReportOpportunitiesDraft, threats: generatedReportThreatsDraft, overview: generatedReportOverviewDraft, theme: generatedReportTheme, brandClub: generatedReportBrandClub };
       setGeneratedReportArchive((current) => [snapshot, ...current.filter((item) => item.player !== snapshot.player || item.name !== snapshot.name)].slice(0, 30));
       setGeneratedReportSidebarTab("reports");
       setGeneratedReportSidebarOpen(true);
@@ -1941,20 +1984,21 @@ export default function ScoutingReportsPageFinal() {
       setGeneratedReportThreatsDraft(snapshot.threats || []);
       setGeneratedReportOverviewDraft(snapshot.overview || {});
       setGeneratedReportTheme(snapshot.theme || generatedReportTheme);
+      setGeneratedReportBrandClub(snapshot.brandClub || "");
       setGeneratedReportSidebarOpen(false);
     };
     const saveReportTemplate = () => {
       const name = generatedReportTemplateName.trim();
       if (!name) return;
-      const template = { id: `template-${Date.now()}`, name, theme: generatedReportTheme };
+      const template = { id: `template-${Date.now()}`, name, theme: generatedReportTheme, brandClub: generatedReportBrandClub };
       setGeneratedReportTemplates((current) => [template, ...current]);
       setGeneratedReportTemplateName("");
     };
     return <main className="sr-generated-report-preview" style={{ "--generated-report-accent": accent, "--generated-report-banner-ink": bannerInk, "--generated-report-page": generatedReportTheme.page, "--generated-report-ink": generatedReportTheme.ink, "--generated-report-highlight": generatedReportTheme.highlight }}>
       {createPortal(<header className="sr-generated-report-toolbar"><button type="button" className="sr-outline" onClick={backToProfile}>‹ Back to player profile</button><div><strong>Generated player report</strong><span>{reportData.player} · {reportData.reports.length} published report{reportData.reports.length === 1 ? "" : "s"} used</span></div><div className="sr-generated-toolbar-actions"><button type="button" className="sr-outline" onClick={() => { setGeneratedReportSidebarTab("edit"); setGeneratedReportSidebarOpen((open) => !open); }}>Edit</button><button type="button" className="sr-outline" onClick={saveGeneratedReport}>Save report</button><button type="button" className="sr-cyan" onClick={exportGeneratedReportPdf} disabled={generatedPdfExporting}>{generatedPdfExporting ? "Exporting…" : "Export PDF"}</button></div>{generatedPdfExportError && <small className="sr-generated-export-error">{generatedPdfExportError}</small>}</header>, document.body)}
-      {generatedReportSidebarOpen && createPortal(<><button type="button" className="sr-generated-sidebar-scrim" aria-label="Close report sidebar" onClick={() => setGeneratedReportSidebarOpen(false)} /><aside className="sr-generated-report-sidebar"><header><strong>Report workspace</strong><button type="button" aria-label="Close sidebar" onClick={() => setGeneratedReportSidebarOpen(false)}>×</button></header><nav><button className={generatedReportSidebarTab === "edit" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("edit")}>Edit</button><button className={generatedReportSidebarTab === "templates" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("templates")}>Templates</button><button className={generatedReportSidebarTab === "reports" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("reports")}>Saved reports</button></nav>{generatedReportSidebarTab === "edit" ? <div className="sr-generated-sidebar-content"><h3>Report colours</h3>{[["Accent", "accent"], ["Page background", "page"], ["Text", "ink"], ["Highlight", "highlight"]].map(([label, key]) => <label className="sr-generated-colour-row" key={key}><span>{label}</span><input type="color" aria-label={label} value={generatedReportTheme[key]} onChange={(event) => setGeneratedReportTheme((current) => ({ ...current, [key]: event.target.value }))} /></label>)}<p className="sr-generated-sidebar-hint">These colours also update saved dossier pages in this report.</p><h3>Save as template</h3><input className="sr-generated-template-name" value={generatedReportTemplateName} onChange={(event) => setGeneratedReportTemplateName(event.target.value)} placeholder="Template name" /><button type="button" className="sr-cyan" onClick={saveReportTemplate} disabled={!generatedReportTemplateName.trim()}>Save template</button></div> : generatedReportSidebarTab === "templates" ? <div className="sr-generated-sidebar-content"><h3>Saved templates</h3>{generatedReportTemplates.length ? generatedReportTemplates.map((item) => <div className="sr-generated-saved-entry" key={item.id}><strong>{item.name}</strong><button type="button" onClick={() => { setGeneratedReportTheme(item.theme); setGeneratedReportSidebarOpen(false); }}>Use template</button></div>) : <p>No templates saved yet.</p>}</div> : <div className="sr-generated-sidebar-content"><h3>Saved reports</h3>{generatedReportArchive.length ? generatedReportArchive.map((item) => <div className="sr-generated-saved-entry" key={item.id}><strong>{item.name}</strong><small>{item.savedAt ? new Date(item.savedAt).toLocaleString("en-GB") : "Saved report"}</small><button type="button" onClick={() => applySavedReport(item)}>Open saved report</button></div>) : <p>No saved reports yet. Use “Save report” to keep this version.</p>}</div>}</aside></>, document.body)}
+      {generatedReportSidebarOpen && createPortal(<><button type="button" className="sr-generated-sidebar-scrim" aria-label="Close report sidebar" onClick={() => setGeneratedReportSidebarOpen(false)} /><aside className="sr-generated-report-sidebar"><header><strong>Report workspace</strong><button type="button" aria-label="Close sidebar" onClick={() => setGeneratedReportSidebarOpen(false)}>×</button></header><nav><button className={generatedReportSidebarTab === "edit" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("edit")}>Edit</button><button className={generatedReportSidebarTab === "templates" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("templates")}>Templates</button><button className={generatedReportSidebarTab === "reports" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("reports")}>Saved reports</button></nav>{generatedReportSidebarTab === "edit" ? <div className="sr-generated-sidebar-content"><h3>Team theme</h3><input className="sr-generated-template-name" aria-label="Search teams" value={generatedReportTeamSearch} onChange={(event) => setGeneratedReportTeamSearch(event.target.value)} placeholder="Search a club, e.g. Preston" />{generatedReportTeamSearch.trim() && <div className="sr-generated-team-results">{CLUB_REPORT_THEMES.filter((item) => `${item.club} ${item.search.join(" ")}`.toLowerCase().includes(generatedReportTeamSearch.trim().toLowerCase())).slice(0, 6).map((item) => <button type="button" className="sr-generated-team-choice" key={item.club} onClick={() => { setGeneratedReportTheme(item.theme); setGeneratedReportBrandClub(item.club); }}><ClubBadge club={item.club} size={25} /><span>{item.club}</span><small>Apply colours</small></button>)}{!CLUB_REPORT_THEMES.some((item) => `${item.club} ${item.search.join(" ")}`.toLowerCase().includes(generatedReportTeamSearch.trim().toLowerCase())) && <p className="sr-generated-sidebar-hint">No saved team colour preset for that search yet. You can still set the colours below.</p>}</div>}<p className="sr-generated-sidebar-hint">Choose a club to add its badge and apply its saved report colours. Then fine tune any colour below.</p><h3>Report colours</h3>{[["Accent", "accent"], ["Page background", "page"], ["Text", "ink"], ["Highlight", "highlight"]].map(([label, key]) => <label className="sr-generated-colour-row" key={key}><span>{label}</span><input type="color" aria-label={label} value={generatedReportTheme[key]} onChange={(event) => setGeneratedReportTheme((current) => ({ ...current, [key]: event.target.value }))} /></label>)}<p className="sr-generated-sidebar-hint">These colours also update saved dossier pages in this report.</p><h3>Save as template</h3><input className="sr-generated-template-name" value={generatedReportTemplateName} onChange={(event) => setGeneratedReportTemplateName(event.target.value)} placeholder="Template name" /><button type="button" className="sr-cyan" onClick={saveReportTemplate} disabled={!generatedReportTemplateName.trim()}>Save template</button></div> : generatedReportSidebarTab === "templates" ? <div className="sr-generated-sidebar-content"><h3>Saved templates</h3>{generatedReportTemplates.length ? generatedReportTemplates.map((item) => <div className="sr-generated-saved-entry" key={item.id}><strong>{item.name}</strong><button type="button" onClick={() => { setGeneratedReportTheme(item.theme); setGeneratedReportBrandClub(item.brandClub || ""); setGeneratedReportSidebarOpen(false); }}>Use template</button></div>) : <p>No templates saved yet.</p>}</div> : <div className="sr-generated-sidebar-content"><h3>Saved reports</h3>{generatedReportArchive.length ? generatedReportArchive.map((item) => <div className="sr-generated-saved-entry" key={item.id}><strong>{item.name}</strong><small>{item.savedAt ? new Date(item.savedAt).toLocaleString("en-GB") : "Saved report"}</small><button type="button" onClick={() => applySavedReport(item)}>Open saved report</button></div>) : <p>No saved reports yet. Use “Save report” to keep this version.</p>}</div>}</aside></>, document.body)}
       <article className="sr-generated-report-page sr-generated-cover">
-        <div className="sr-generated-cover-kicker">SCOUTPRO · PLAYER DOSSIER</div>
+        <div className="sr-generated-cover-kicker">{generatedReportBrandClub && <ClubName club={generatedReportBrandClub} size={24} />}<span>SCOUTPRO · PLAYER DOSSIER</span></div>
         <div className="sr-generated-cover-main"><div className="sr-generated-cover-photo"><img src={generatedPlayerPhoto} alt={reportData.player} onError={(event) => retryPhoto(event, reportData.player)} /></div><div><p className="sr-generated-eyebrow">PLAYER REPORT</p><h1>{reportData.player}</h1><p className="sr-generated-cover-club"><ClubName club={reportData.club} size={28} /></p><span>{reportData.position}</span></div></div>
         <div className="sr-generated-cover-facts">{[["Age", reportData.age], ["Nationality", reportData.nationality], ["Preferred foot", reportData.foot], ["Reports reviewed", reportData.reports.length]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{label === "Nationality" ? <FlaggedNationality country={value}/> : value || "—"}</strong></div>)}</div>
         <div className="sr-generated-cover-footer"><span>Prepared {generatedAt}</span><span>Internal scouting report</span></div>
