@@ -1,4 +1,5 @@
 import { ClubName } from "./ClubBadge";
+import { FlaggedNationality } from "./CountryFlag";
 import React, { useState, useRef, useEffect, useCallback } from "react";
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
@@ -1308,7 +1309,7 @@ function ScoutReportPage({ shadowSquad, setShadowSquad }) {
               <div>Position: <strong>{selectedPlayer["Primary Position"]}</strong></div>
               <div>Competition: <strong>{getCompetitionValue(selectedPlayer)}</strong></div>
               <div>Age: <strong>{selectedPlayer.Age}</strong></div>
-              <div>Nationality: <strong>{selectedPlayer.Nationality}</strong></div>
+              <div>Nationality: <strong><FlaggedNationality country={selectedPlayer.Nationality}/></strong></div>
               <div>Games Played: <strong>{selectedPlayer["Appearances"]}</strong></div>
               <div>Minutes Played: <strong>{selectedPlayer["Minutes Played"]}</strong></div>
               <div>Average Rating: <strong>{averageRating(selectedPlayer)}</strong></div>
