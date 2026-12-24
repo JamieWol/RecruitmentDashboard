@@ -1,2 +1,2 @@
-.sr-country-flag{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;vertical-align:middle}
+.sr-country-flag{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-width:1.15em;vertical-align:middle;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
 .sr-nationality-with-flag{display:inline-flex;align-items:center;gap:6px;min-width:0;vertical-align:middle}

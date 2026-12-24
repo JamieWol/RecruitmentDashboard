@@ -59,5 +59,6 @@ export function CountryFlag({ country, size = 18 }) {
 
 export function FlaggedNationality({ country, size = 18 }) {
   if (!country) return <>—</>;
-  return <span className="sr-nationality-with-flag"><CountryFlag country={country} size={size}/><span>{country}</span></span>;
+  const countries = String(country).split(/\s*(?:\/|;|\|)\s*/).filter(Boolean);
+  return <span className="sr-nationality-with-flag">{countries.map((name, index) => <React.Fragment key={`${name}-${index}`}><span className="sr-nationality-item"><CountryFlag country={name} size={size}/><span>{name}</span></span>{index < countries.length - 1 && <span aria-hidden="true"> · </span>}</React.Fragment>)}</span>;
 }

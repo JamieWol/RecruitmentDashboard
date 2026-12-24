@@ -1,4 +1,5 @@
 import { ClubName } from "./ClubBadge";
+import { FlaggedNationality } from "./CountryFlag";
 import React, { useMemo, useState } from "react";
 import { useEffect } from "react";
 import { supabase } from "./supabaseClient";
@@ -359,6 +360,7 @@ export default function CreateAssignmentPage() {
                       setDetails({ ...details, [k]: e.target.value })
                     }
                   />
+                  {k === "nationality" && details[k] && <small className="sr-nationality-preview"><FlaggedNationality country={details[k]}/></small>}
                 </label>
               ))}
               <label className="sr-field">
