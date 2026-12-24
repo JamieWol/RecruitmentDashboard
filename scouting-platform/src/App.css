@@ -730,3 +730,6 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 
 /* Align recommendation case copy cleanly line by line. */
 .sr-recommendation-case textarea{text-align:justify;text-align-last:left;overflow-wrap:anywhere}
+
+/* Nationality is a cover value, so keep it white and in its stored case. */
+.sr-generated-cover-facts strong .sr-nationality-with-flag>span{color:#fff;font-size:inherit;font-weight:inherit;letter-spacing:normal;text-transform:none}
