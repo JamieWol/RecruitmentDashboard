@@ -713,3 +713,15 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 @media(max-width:700px){.sr-generated-cover-facts>div{border:0!important;padding:13px 10px!important}.sr-generated-cover-facts>div:first-child,.sr-generated-cover-facts>div:nth-child(3){padding-left:10px!important}}
 
 .sr-recommendation-rating{display:flex;align-items:center;gap:7px;min-width:0}.sr-recommendation-rating>i{display:block;flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#94a3b8}.sr-recommendation-rating.sr-rating-strong>i{background:#159653}.sr-recommendation-rating.sr-rating-moderate>i{background:#e3a008}.sr-recommendation-rating.sr-rating-weak>i{background:#d64550}.sr-recommendation-rating select{min-width:0}
+
+.sr-recommendation-action,.sr-recommendation-risk{display:grid;gap:6px}.sr-recommendation-action h3,.sr-recommendation-risk h3{margin:0;color:#53657b;font-size:15px;font-weight:750}.sr-recommendation-action>label,.sr-recommendation-action>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sr-recommendation-action>label{grid-template-columns:72px minmax(0,1fr);align-items:center;padding:5px 0;border-bottom:1px solid #d9e1e8}.sr-recommendation-action>label>span,.sr-recommendation-action>div label>span,.sr-recommendation-source label>span{color:#68788a;font-size:12px}.sr-recommendation-action input,.sr-recommendation-action select,.sr-recommendation-source select{box-sizing:border-box;min-width:0;width:100%;padding:5px;border:1px solid #d7e1e9;border-radius:5px;background:#fff;color:var(--generated-report-ink,#17243b);font:inherit;font-size:12px}.sr-recommendation-action>div label{display:grid;gap:3px}.sr-recommendation-risk textarea{box-sizing:border-box;width:100%;min-height:54px;padding:7px;border:1px solid #d7e1e9;border-radius:5px;background:#f7fafb;color:var(--generated-report-ink,#17243b);font:inherit;font-size:12px;line-height:1.4;resize:vertical}.sr-recommendation-source label{display:grid;grid-template-columns:1fr minmax(90px,.8fr);align-items:center;gap:8px;margin-top:3px}
+
+/* Keep report controls clear of the fixed blue app navigation and let the longer recommendation page grow. */
+.sr-generated-report-toolbar{top:96px!important}
+.sr-generated-report-preview{padding-top:190px!important}
+.sr-generated-report-page.sr-generated-recommendation-page{height:auto!important;min-height:1500px;overflow:visible!important}
+.sr-generated-recommendation-page .sr-recommendation-columns{flex:none!important;min-height:0!important}
+.sr-generated-recommendation-page .sr-recommendation-side{gap:14px}
+.sr-generated-recommendation-page .sr-recommendation-main{gap:14px}
+.sr-generated-page-player-photo{z-index:0}
+@media(max-width:700px){.sr-generated-report-toolbar{top:calc(64px + env(safe-area-inset-top) + 12px)!important}.sr-generated-report-preview{padding-top:244px!important}.sr-generated-report-page.sr-generated-recommendation-page{min-height:0}.sr-generated-recommendation-page .sr-recommendation-columns{flex:none!important}}
