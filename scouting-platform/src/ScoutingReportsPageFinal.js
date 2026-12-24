@@ -1,4 +1,5 @@
 import { ClubBadge, ClubName } from "./ClubBadge";
+import { clubBadgePathFor } from "./clubBadgePaths";
 import { FlaggedNationality } from "./CountryFlag";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -48,6 +49,57 @@ const searchReportClubs = (query, databaseTeams) => {
       }));
       return { club, theme: preset?.theme || null };
     });
+};
+const fallbackTeamTheme = (club) => {
+  const hue = [...String(club || "")].reduce((value, character) => (value * 31 + character.charCodeAt(0)) % 360, 19);
+  return { accent: `hsl(${hue} 62% 34%)`, page: "#ffffff", ink: "#17243b", highlight: `hsl(${hue} 55% 91%)` };
+};
+const deriveTeamTheme = async (club) => {
+  const normalized = normalizedClubSearch(club);
+  const preset = CLUB_REPORT_THEMES.find((item) => [item.club, ...item.search].some((name) => {
+    const candidate = normalizedClubSearch(name);
+    return candidate === normalized || normalized.includes(candidate) || candidate.includes(normalized);
+  }));
+  if (preset) return preset.theme;
+  const path = clubBadgePathFor(club);
+  const imageUrl = path ? supabase.storage.from("Club Badges").getPublicUrl(path).data?.publicUrl : "";
+  if (!imageUrl || typeof Image === "undefined") return fallbackTeamTheme(club);
+  try {
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    const loaded = await new Promise((resolve) => {
+      const timeout = setTimeout(() => resolve(false), 1800);
+      image.onload = () => { clearTimeout(timeout); resolve(true); };
+      image.onerror = () => { clearTimeout(timeout); resolve(false); };
+      image.src = imageUrl;
+    });
+    if (!loaded) return fallbackTeamTheme(club);
+    const canvas = document.createElement("canvas");
+    canvas.width = 40;
+    canvas.height = 40;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return fallbackTeamTheme(club);
+    context.drawImage(image, 0, 0, 40, 40);
+    const pixels = context.getImageData(0, 0, 40, 40).data;
+    let red = 0, green = 0, blue = 0, count = 0;
+    for (let index = 0; index < pixels.length; index += 4) {
+      const r = pixels[index], g = pixels[index + 1], b = pixels[index + 2], alpha = pixels[index + 3] / 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b), saturation = max ? (max - min) / max : 0;
+      if (alpha < .65 || saturation < .22 || max < 45 || max > 245) continue;
+      red += r; green += g; blue += b; count += 1;
+    }
+    if (!count) return fallbackTeamTheme(club);
+    red = Math.round(red / count); green = Math.round(green / count); blue = Math.round(blue / count);
+    const r = red / 255, g = green / 255, b = blue / 255, high = Math.max(r, g, b), low = Math.min(r, g, b), delta = high - low;
+    let hue = high === r ? 60 * (((g - b) / delta) % 6) : high === g ? 60 * ((b - r) / delta + 2) : 60 * ((r - g) / delta + 4);
+    if (!Number.isFinite(hue)) hue = 210;
+    hue = (hue + 360) % 360;
+    const lightness = (high + low) / 2;
+    const saturation = Math.max(.55, Math.min(.82, delta / Math.max(.01, 1 - Math.abs(2 * lightness - 1))));
+    return { accent: `hsl(${Math.round(hue)} ${Math.round(saturation * 100)}% 36%)`, page: "#ffffff", ink: "#17243b", highlight: `hsl(${Math.round(hue)} 58% 91%)` };
+  } catch {
+    return fallbackTeamTheme(club);
+  }
 };
 const clubFromReport = (...values) => {
   const club = values.find((value) => {
@@ -501,7 +553,7 @@ export default function ScoutingReportsPageFinal() {
     try { return JSON.parse(localStorage.getItem(generatedReportWorkspaceKey) || "{}").brandClub || ""; } catch { return ""; }
   });
   const [generatedReportDatabaseTeams, setGeneratedReportDatabaseTeams] = useState([]);
-  const [generatedReportDatabaseTeamsLoaded, setGeneratedReportDatabaseTeamsLoaded] = useState(false);
+  const [generatedReportDatabaseTeamsQuery, setGeneratedReportDatabaseTeamsQuery] = useState("");
   const [generatedReportDatabaseTeamsLoading, setGeneratedReportDatabaseTeamsLoading] = useState(false);
   const [generatedReportTemplates, setGeneratedReportTemplates] = useState(() => {
     try { return JSON.parse(localStorage.getItem(generatedReportWorkspaceKey) || "{}").templates || []; } catch { return []; }
@@ -511,6 +563,7 @@ export default function ScoutingReportsPageFinal() {
   });
   const [generatedReportTemplateName, setGeneratedReportTemplateName] = useState("");
   const [generatedReportTeamSearch, setGeneratedReportTeamSearch] = useState("");
+  const generatedReportTeamSelectionRef = useRef(0);
   const [generatedReportSummaryDraft, setGeneratedReportSummaryDraft] = useState("");
   const [generatedReportStrengthsDraft, setGeneratedReportStrengthsDraft] = useState([]);
   const [generatedReportWeaknessesDraft, setGeneratedReportWeaknessesDraft] = useState([]);
@@ -533,39 +586,52 @@ export default function ScoutingReportsPageFinal() {
     return () => { active = false; };
   }, [generatedPlayerReportOpen, user?.id]);
   useEffect(() => {
-    if (!generatedReportSidebarOpen || generatedReportDatabaseTeamsLoaded) return undefined;
+    const query = generatedReportTeamSearch.trim();
+    if (query.length < 2) {
+      setGeneratedReportDatabaseTeams([]);
+      setGeneratedReportDatabaseTeamsQuery(query);
+      setGeneratedReportDatabaseTeamsLoading(false);
+      return undefined;
+    }
     let active = true;
-    setGeneratedReportDatabaseTeamsLoading(true);
-    (async () => {
+    const timer = setTimeout(async () => {
+      setGeneratedReportDatabaseTeamsLoading(true);
       const fields = ["Team", "team", "club", "Club", "team_name", "club_name"];
-      for (const field of fields) {
-        const values = [];
-        let offset = 0;
-        let failed = false;
-        while (active) {
-          const { data, error } = await supabase.from("players").select(field).range(offset, offset + 999);
-          if (error) { failed = true; break; }
-          values.push(...(data || []).map((row) => row[field]));
-          if (!data || data.length < 1000) break;
-          offset += 1000;
-        }
-        if (!active) return;
-        if (!failed) {
-          const teams = [...new Set(values.map((value) => String(value || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-          if (teams.length) {
-            setGeneratedReportDatabaseTeams(teams);
+      try {
+        for (const field of fields) {
+          const values = [];
+          let offset = 0;
+          let failed = false;
+          while (active) {
+            const { data, error } = await supabase.from("players").select(field).ilike(field, `%${query}%`).range(offset, offset + 499);
+            if (error) { failed = true; break; }
+            values.push(...(data || []).map((row) => row[field]));
+            if (!data || data.length < 500) break;
+            offset += 500;
+          }
+          if (!active) return;
+          if (!failed) {
+            setGeneratedReportDatabaseTeams([...new Set(values.map((value) => String(value || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)));
+            setGeneratedReportDatabaseTeamsQuery(query);
             return;
           }
         }
+        if (active) {
+          setGeneratedReportDatabaseTeams([]);
+          setGeneratedReportDatabaseTeamsQuery(query);
+        }
+      } catch (error) {
+        if (active) {
+          setGeneratedReportDatabaseTeams([]);
+          setGeneratedReportDatabaseTeamsQuery(query);
+          console.error("Could not search player database clubs", error);
+        }
+      } finally {
+        if (active) setGeneratedReportDatabaseTeamsLoading(false);
       }
-    })().catch((error) => console.error("Could not load player database clubs", error)).finally(() => {
-      if (active) {
-        setGeneratedReportDatabaseTeamsLoaded(true);
-        setGeneratedReportDatabaseTeamsLoading(false);
-      }
-    });
-    return () => { active = false; };
-  }, [generatedReportSidebarOpen, generatedReportDatabaseTeamsLoaded]);
+    }, 250);
+    return () => { active = false; clearTimeout(timer); };
+  }, [generatedReportTeamSearch]);
   useEffect(() => {
     if (!generatedPlayerReportData) return;
     const editKey = String(generatedPlayerReportData.player || "");
@@ -2050,9 +2116,18 @@ export default function ScoutingReportsPageFinal() {
       setGeneratedReportTemplates((current) => [template, ...current]);
       setGeneratedReportTemplateName("");
     };
+    const selectReportTeam = async (item) => {
+      const selection = ++generatedReportTeamSelectionRef.current;
+      setGeneratedReportBrandClub(item.club);
+      setGeneratedReportTheme(item.theme || fallbackTeamTheme(item.club));
+      if (!item.theme) {
+        const derivedTheme = await deriveTeamTheme(item.club);
+        if (generatedReportTeamSelectionRef.current === selection) setGeneratedReportTheme(derivedTheme);
+      }
+    };
     return <main className="sr-generated-report-preview" style={{ "--generated-report-accent": accent, "--generated-report-banner-ink": bannerInk, "--generated-report-page": generatedReportTheme.page, "--generated-report-ink": generatedReportTheme.ink, "--generated-report-highlight": generatedReportTheme.highlight }}>
       {createPortal(<header className="sr-generated-report-toolbar"><button type="button" className="sr-outline" onClick={backToProfile}>‹ Back to player profile</button><div><strong>Generated player report</strong><span>{reportData.player} · {reportData.reports.length} published report{reportData.reports.length === 1 ? "" : "s"} used</span></div><div className="sr-generated-toolbar-actions"><button type="button" className="sr-outline" onClick={() => { setGeneratedReportSidebarTab("edit"); setGeneratedReportSidebarOpen((open) => !open); }}>Edit</button><button type="button" className="sr-outline" onClick={saveGeneratedReport}>Save report</button><button type="button" className="sr-cyan" onClick={exportGeneratedReportPdf} disabled={generatedPdfExporting}>{generatedPdfExporting ? "Exporting…" : "Export PDF"}</button></div>{generatedPdfExportError && <small className="sr-generated-export-error">{generatedPdfExportError}</small>}</header>, document.body)}
-      {generatedReportSidebarOpen && createPortal(<><button type="button" className="sr-generated-sidebar-scrim" aria-label="Close report sidebar" onClick={() => setGeneratedReportSidebarOpen(false)} /><aside className="sr-generated-report-sidebar"><header><strong>Report workspace</strong><button type="button" aria-label="Close sidebar" onClick={() => setGeneratedReportSidebarOpen(false)}>×</button></header><nav><button className={generatedReportSidebarTab === "edit" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("edit")}>Edit</button><button className={generatedReportSidebarTab === "templates" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("templates")}>Templates</button><button className={generatedReportSidebarTab === "reports" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("reports")}>Saved reports</button></nav>{generatedReportSidebarTab === "edit" ? <div className="sr-generated-sidebar-content"><h3>Team theme</h3><input className="sr-generated-template-name" aria-label="Search teams" value={generatedReportTeamSearch} onChange={(event) => setGeneratedReportTeamSearch(event.target.value)} placeholder="Search a club, e.g. Preston" />{generatedReportTeamSearch.trim() && <div className="sr-generated-team-results">{searchReportClubs(generatedReportTeamSearch, generatedReportDatabaseTeams).map((item) => <button type="button" className="sr-generated-team-choice" key={item.club} onClick={() => { if (item.theme) setGeneratedReportTheme(item.theme); setGeneratedReportBrandClub(item.club); }}><ClubBadge club={item.club} size={25} /><span>{item.club}</span><small>{item.theme ? "Apply colours" : "Use badge"}</small></button>)}{generatedReportDatabaseTeamsLoading && <p className="sr-generated-sidebar-hint">Loading teams from the player database…</p>}{generatedReportDatabaseTeamsLoaded && !searchReportClubs(generatedReportTeamSearch, generatedReportDatabaseTeams).length && <p className="sr-generated-sidebar-hint">No database team matched that search.</p>}</div>}<p className="sr-generated-sidebar-hint">Search only shows clubs found in your player database. Selecting a club adds its badge and applies a saved colour preset when available.</p><h3>Report colours</h3>{[["Accent", "accent"], ["Page background", "page"], ["Text", "ink"], ["Highlight", "highlight"]].map(([label, key]) => <label className="sr-generated-colour-row" key={key}><span>{label}</span><input type="color" aria-label={label} value={generatedReportTheme[key]} onChange={(event) => setGeneratedReportTheme((current) => ({ ...current, [key]: event.target.value }))} /></label>)}<p className="sr-generated-sidebar-hint">These colours also update saved dossier pages in this report.</p><h3>Save as template</h3><input className="sr-generated-template-name" value={generatedReportTemplateName} onChange={(event) => setGeneratedReportTemplateName(event.target.value)} placeholder="Template name" /><button type="button" className="sr-cyan" onClick={saveReportTemplate} disabled={!generatedReportTemplateName.trim()}>Save template</button></div> : generatedReportSidebarTab === "templates" ? <div className="sr-generated-sidebar-content"><h3>Saved templates</h3>{generatedReportTemplates.length ? generatedReportTemplates.map((item) => <div className="sr-generated-saved-entry" key={item.id}><strong>{item.name}</strong><button type="button" onClick={() => { setGeneratedReportTheme(item.theme); setGeneratedReportBrandClub(item.brandClub || ""); setGeneratedReportSidebarOpen(false); }}>Use template</button></div>) : <p>No templates saved yet.</p>}</div> : <div className="sr-generated-sidebar-content"><h3>Saved reports</h3>{generatedReportArchive.length ? generatedReportArchive.map((item) => <div className="sr-generated-saved-entry" key={item.id}><strong>{item.name}</strong><small>{item.savedAt ? new Date(item.savedAt).toLocaleString("en-GB") : "Saved report"}</small><button type="button" onClick={() => applySavedReport(item)}>Open saved report</button></div>) : <p>No saved reports yet. Use “Save report” to keep this version.</p>}</div>}</aside></>, document.body)}
+      {generatedReportSidebarOpen && createPortal(<><button type="button" className="sr-generated-sidebar-scrim" aria-label="Close report sidebar" onClick={() => setGeneratedReportSidebarOpen(false)} /><aside className="sr-generated-report-sidebar"><header><strong>Report workspace</strong><button type="button" aria-label="Close sidebar" onClick={() => setGeneratedReportSidebarOpen(false)}>×</button></header><nav><button className={generatedReportSidebarTab === "edit" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("edit")}>Edit</button><button className={generatedReportSidebarTab === "templates" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("templates")}>Templates</button><button className={generatedReportSidebarTab === "reports" ? "active" : ""} onClick={() => setGeneratedReportSidebarTab("reports")}>Saved reports</button></nav>{generatedReportSidebarTab === "edit" ? <div className="sr-generated-sidebar-content"><h3>Team theme</h3><input className="sr-generated-template-name" aria-label="Search teams" value={generatedReportTeamSearch} onChange={(event) => setGeneratedReportTeamSearch(event.target.value)} placeholder="Search a club, e.g. Preston" />{generatedReportTeamSearch.trim() && <div className="sr-generated-team-results">{searchReportClubs(generatedReportTeamSearch, generatedReportDatabaseTeamsQuery === generatedReportTeamSearch.trim() ? generatedReportDatabaseTeams : []).map((item) => <button type="button" className="sr-generated-team-choice" key={item.club} onClick={() => selectReportTeam(item)}><ClubBadge club={item.club} size={25} /><span>{item.club}</span><small>{item.theme ? "Apply colours" : "Use badge"}</small></button>)}{generatedReportDatabaseTeamsLoading && <p className="sr-generated-sidebar-hint">Loading teams from the player database…</p>}{generatedReportDatabaseTeamsQuery === generatedReportTeamSearch.trim() && !generatedReportDatabaseTeamsLoading && !searchReportClubs(generatedReportTeamSearch, generatedReportDatabaseTeams).length && <p className="sr-generated-sidebar-hint">No database team matched that search.</p>}</div>}<p className="sr-generated-sidebar-hint">Search only shows clubs found in your player database. Their badge and theme colours are applied together.</p><h3>Report colours</h3>{[["Accent", "accent"], ["Page background", "page"], ["Text", "ink"], ["Highlight", "highlight"]].map(([label, key]) => <label className="sr-generated-colour-row" key={key}><span>{label}</span><input type="color" aria-label={label} value={generatedReportTheme[key]} onChange={(event) => setGeneratedReportTheme((current) => ({ ...current, [key]: event.target.value }))} /></label>)}<p className="sr-generated-sidebar-hint">These colours also update saved dossier pages in this report.</p><h3>Save as template</h3><input className="sr-generated-template-name" value={generatedReportTemplateName} onChange={(event) => setGeneratedReportTemplateName(event.target.value)} placeholder="Template name" /><button type="button" className="sr-cyan" onClick={saveReportTemplate} disabled={!generatedReportTemplateName.trim()}>Save template</button></div> : generatedReportSidebarTab === "templates" ? <div className="sr-generated-sidebar-content"><h3>Saved templates</h3>{generatedReportTemplates.length ? generatedReportTemplates.map((item) => <div className="sr-generated-saved-entry" key={item.id}><strong>{item.name}</strong><button type="button" onClick={() => { setGeneratedReportTheme(item.theme); setGeneratedReportBrandClub(item.brandClub || ""); setGeneratedReportSidebarOpen(false); }}>Use template</button></div>) : <p>No templates saved yet.</p>}</div> : <div className="sr-generated-sidebar-content"><h3>Saved reports</h3>{generatedReportArchive.length ? generatedReportArchive.map((item) => <div className="sr-generated-saved-entry" key={item.id}><strong>{item.name}</strong><small>{item.savedAt ? new Date(item.savedAt).toLocaleString("en-GB") : "Saved report"}</small><button type="button" onClick={() => applySavedReport(item)}>Open saved report</button></div>) : <p>No saved reports yet. Use “Save report” to keep this version.</p>}</div>}</aside></>, document.body)}
       <article className="sr-generated-report-page sr-generated-cover">
         <div className="sr-generated-cover-kicker">{generatedReportBrandClub && <ClubName club={generatedReportBrandClub} size={24} />}<span>SCOUTPRO · PLAYER DOSSIER</span></div>
         <div className="sr-generated-cover-main"><div className="sr-generated-cover-photo"><img src={generatedPlayerPhoto} alt={reportData.player} onError={(event) => retryPhoto(event, reportData.player)} /></div><div><p className="sr-generated-eyebrow">PLAYER REPORT</p><h1>{reportData.player}</h1><p className="sr-generated-cover-club"><ClubName club={reportData.club} size={28} /></p><span>{reportData.position}</span></div></div>
