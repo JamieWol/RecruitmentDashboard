@@ -31,6 +31,8 @@ const CLUB_REPORT_THEMES = [
   { club: "Real Madrid", search: ["real madrid"], theme: { accent: "#1752a1", page: "#ffffff", ink: "#17243b", highlight: "#e1eafa" } },
   { club: "Barcelona", search: ["barcelona", "fc barcelona"], theme: { accent: "#a50044", page: "#fffdf8", ink: "#17243b", highlight: "#f4d9e4" } },
   { club: "Bayern Munich", search: ["bayern", "bayern munich"], theme: { accent: "#dc052d", page: "#ffffff", ink: "#17243b", highlight: "#f5d9df" } },
+  { club: "Palermo", search: ["palermo", "palermo fc", "palermo football club"], theme: { accent: "#e6007e", page: "#ffffff", ink: "#25202a", highlight: "#f8d8e9" } },
+  { club: "Yokohama F. Marinos", search: ["yokohama", "yokohama f marinos", "yokohama f. marinos", "yokohama marinos"], theme: { accent: "#0068b7", page: "#ffffff", ink: "#12304b", highlight: "#dceefa" } },
 ];
 const normalizedClubSearch = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "");
 const searchReportClubs = (query, databaseTeams) => {
