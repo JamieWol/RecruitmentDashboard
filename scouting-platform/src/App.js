@@ -373,6 +373,9 @@ function Header() {
   </div>;
 
   const goTo = (path) => {
+    // Keep the current Reports & Assignments view in its session storage when
+    // moving between app tabs. Returning through the header should restore the
+    // same player/report page instead of forcing the assignments list.
     navigate(path);
   };
 

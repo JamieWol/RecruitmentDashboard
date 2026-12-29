@@ -5,8 +5,25 @@ import { useEffect } from "react";
 import { supabase } from "./supabaseClient";
 import { useAuth } from "./AuthContext";
 import { createMasterPlayer } from "./playerDatabase";
+import { useLocation, useNavigate } from "react-router-dom";
 
 export default function CreateAssignmentPage() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const assignmentReturnTo = location.state?.returnTo || sessionStorage.getItem("scoutingCreateAssignmentReturnTo") || "/scouting-reports";
+  const assignmentReturnState = location.state?.returnState || (() => {
+    try { return JSON.parse(sessionStorage.getItem("scoutingCreateAssignmentReturnState") || "null"); } catch { return null; }
+  })();
+  useEffect(() => {
+    if (!location.state?.returnTo) return;
+    sessionStorage.setItem("scoutingCreateAssignmentReturnTo", location.state.returnTo);
+    sessionStorage.setItem("scoutingCreateAssignmentReturnState", JSON.stringify(location.state.returnState || null));
+  }, [location.key, location.state]);
+  const returnFromAssignment = () => {
+    sessionStorage.removeItem("scoutingCreateAssignmentReturnTo");
+    sessionStorage.removeItem("scoutingCreateAssignmentReturnState");
+    navigate(assignmentReturnTo, { state: assignmentReturnState || null });
+  };
   const { appState, updateAppState, profile, user } = useAuth();
   const [profilePrefill] = useState(() => {
     try {
@@ -242,11 +259,11 @@ export default function CreateAssignmentPage() {
       }, { onConflict: "id" })));
     }
     localStorage.removeItem("editingAssignment");
-    window.history.back();
+    returnFromAssignment();
   };
   return (
     <main className="sr-page sr-wizard">
-      <button className="sr-back" onClick={() => window.history.back()}>
+      <button type="button" className="sr-back" onClick={returnFromAssignment}>
         ‹ Back to Reports & Assignments
       </button>
       <div className="sr-wizard-title">

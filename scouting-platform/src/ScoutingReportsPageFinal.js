@@ -5,7 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toPng } from "html-to-image";
 import jsPDF from "jspdf";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "./supabaseClient";
 import { useAuth } from "./AuthContext";
 import { hasFullToolAccess } from "./planAccess";
@@ -483,6 +483,7 @@ const playerSummaryText = (player, profile, reports = []) => {
 };
 export default function ScoutingReportsPageFinal() {
   const nav = useNavigate();
+  const location = useLocation();
   const { appState, updateAppState, user, profile: accountProfile, entitlement, workspaceEntitlement } = useAuth();
   const canUseFullTools = hasFullToolAccess(accountProfile, entitlement, workspaceEntitlement);
   const isIndependentTrialRequest = accountProfile?.workspace_type === "independent"
@@ -501,24 +502,34 @@ export default function ScoutingReportsPageFinal() {
   const [playerSearch, setPlayerSearch] = useState("");
   const [playerMatches, setPlayerMatches] = useState([]);
   const [profile, setProfile] = useState(() => {
+    if (location.state?.resetScoutingReportsProfile) return null;
+    const name = String(localStorage.getItem("scoutingProfilePlayer") || "").trim();
+    const origin = localStorage.getItem("scoutingProfileOrigin") || "assignments";
+    let savedProfile = null;
     try {
-      const savedProfile = JSON.parse(localStorage.getItem(openPlayerProfileStorageKey) || sessionStorage.getItem(openPlayerProfileStorageKey) || "null");
-      if (savedProfile?.profile?.player) {
-        if (savedProfile.origin) localStorage.setItem("scoutingProfileOrigin", savedProfile.origin);
-        return savedProfile.profile;
-      }
+      savedProfile = JSON.parse(localStorage.getItem(openPlayerProfileStorageKey) || sessionStorage.getItem(openPlayerProfileStorageKey) || "null");
     } catch {}
-    const n = JSON.parse(localStorage.getItem("scoutingAssignments") || "[]"), name = localStorage.getItem("scoutingProfilePlayer");
-    if (!name) return null;
-    if (localStorage.getItem("scoutingProfileOrigin") === "scout-report-page") {
+    if (name) {
+      if (savedProfile?.profile?.player && normalizePlayerName(savedProfile.profile.player) === normalizePlayerName(name)) return savedProfile.profile;
+      if (origin === "scout-report-page") {
+        try {
+          const playerKey = `scoutReportSelectedPlayer:${user?.id || "anonymous"}`;
+          const savedPlayer = JSON.parse(localStorage.getItem(playerKey) || sessionStorage.getItem("scoutReportSelectedPlayer") || "null");
+          if (savedPlayer && normalizePlayerName(savedPlayer.player || savedPlayer.Name || savedPlayer["Player Name"]) === normalizePlayerName(name)) return { ...savedPlayer, player: name };
+        } catch {}
+      }
       try {
-        const savedPlayer = JSON.parse(sessionStorage.getItem("scoutReportSelectedPlayer") || "null");
-        if (savedPlayer) return { ...savedPlayer, player: name };
+        const assignments = JSON.parse(localStorage.getItem("scoutingAssignments") || "[]");
+        const assignment = assignments.find((item) => normalizePlayerName(item.player) === normalizePlayerName(name));
+        if (assignment) return assignment;
       } catch {}
+      return { player: name };
     }
-    const assignment = n.find((x) => x.player === name);
-    if (assignment) return assignment;
-    return { player: name };
+    if (savedProfile?.profile?.player) {
+      if (savedProfile.origin) localStorage.setItem("scoutingProfileOrigin", savedProfile.origin);
+      return savedProfile.profile;
+    }
+    return null;
   });
   useEffect(() => {
     try {
@@ -535,6 +546,22 @@ export default function ScoutingReportsPageFinal() {
       }
     } catch {}
   }, [profile, openPlayerProfileStorageKey]);
+  useEffect(() => {
+    if (!location.state?.resetScoutingReportsProfile) return;
+    setProfile(null);
+    setActive(null);
+    setProfileReturnReport(null);
+    setDashboardView("reports");
+    try {
+      localStorage.removeItem(openPlayerProfileStorageKey);
+      sessionStorage.removeItem(openPlayerProfileStorageKey);
+      localStorage.removeItem("scoutingProfilePlayer");
+      localStorage.removeItem("scoutingProfileOrigin");
+      localStorage.removeItem("scoutingProfileReturnPath");
+      sessionStorage.removeItem("scoutingActiveReport");
+    } catch {}
+    nav("/scouting-reports", { replace: true, state: null });
+  }, [location.state, nav, openPlayerProfileStorageKey]);
   const [active, setActive] = useState(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem("scoutingActiveReport") || "null");
@@ -1852,7 +1879,7 @@ export default function ScoutingReportsPageFinal() {
             onClick={() => {
               localStorage.setItem("editingAssignment", JSON.stringify(active));
               setActive(null);
-              nav("/create-assignment");
+              nav("/create-assignment", { state: { returnTo: "/scouting-reports" } });
             }}
           >Edit Games</button>}
         </div>
@@ -2312,7 +2339,7 @@ export default function ScoutingReportsPageFinal() {
                 position: mainPosition === "—" ? "" : mainPosition,
               }));
             } catch {}
-            nav("/create-assignment");
+            nav("/create-assignment", { state: { returnTo: "/scouting-reports" } });
           }}>
             Create Assignment
           </button>
@@ -2606,7 +2633,7 @@ export default function ScoutingReportsPageFinal() {
               <button type="button" role="menuitem" disabled={!profileCandidates.length} onClick={() => { setActionsMenuOpen(false); setVisualDesignerOpen(true); }}>Visual Report Designer</button>
             </div>}
           </div>
-          <button className="sr-cyan" onClick={() => nav("/create-assignment")}>
+          <button className="sr-cyan" onClick={() => nav("/create-assignment", { state: { returnTo: "/scouting-reports", returnState: { resetScoutingReportsProfile: true } } })}>
             Create New Assignment
           </button>
         </div>
