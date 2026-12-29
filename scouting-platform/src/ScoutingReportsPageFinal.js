@@ -20,6 +20,7 @@ const CLUB_REPORT_THEMES = [
   { club: "Bradford City", search: ["bradford", "bradford city"], theme: { accent: "#7f263a", page: "#ffffff", ink: "#29212a", highlight: "#f3dfbd" } },
   { club: "Manchester United", search: ["manchester united", "man united", "man utd"], theme: { accent: "#da291c", page: "#fffdf8", ink: "#241713", highlight: "#f5d6d3" } },
   { club: "Manchester City", search: ["manchester city", "man city"], theme: { accent: "#6cabdd", page: "#ffffff", ink: "#12304b", highlight: "#d9eefb" } },
+  { club: "Melbourne City", search: ["melbourne city", "melbourne city fc"], theme: { accent: "#00a7e1", page: "#ffffff", ink: "#063b66", highlight: "#ddf5fc" } },
   { club: "Liverpool", search: ["liverpool", "liverpool fc"], theme: { accent: "#c8102e", page: "#ffffff", ink: "#2b151b", highlight: "#f4dce1" } },
   { club: "Arsenal", search: ["arsenal", "arsenal fc"], theme: { accent: "#ef0107", page: "#ffffff", ink: "#24171a", highlight: "#f8dadd" } },
   { club: "Chelsea", search: ["chelsea", "chelsea fc"], theme: { accent: "#034694", page: "#ffffff", ink: "#14243b", highlight: "#dce8f7" } },
