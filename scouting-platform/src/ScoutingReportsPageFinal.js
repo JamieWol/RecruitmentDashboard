@@ -491,6 +491,10 @@ export default function ScoutingReportsPageFinal() {
   const reportImportStorageKey = `scoutingReportImport:${user?.id || user?.email || "guest"}`;
   const openPlayerProfileStorageKey = `scoutingOpenPlayerProfile:${user?.id || user?.email || "guest"}`;
   const profileContentTabStorageKey = `scoutingProfileContentTab:${user?.id || user?.email || "guest"}`;
+  const profilePlayerDraftStorageKey = `scoutingAddPlayerDraft:${user?.id || user?.email || "guest"}`;
+  const readProfilePlayerDraft = () => {
+    try { return JSON.parse(sessionStorage.getItem(profilePlayerDraftStorageKey) || "{}"); } catch { return {}; }
+  };
   const [items, setItems] = useState(() => JSON.parse(localStorage.getItem("scoutingAssignments") || "[]"));
   const [tab, setTab] = useState(() => localStorage.getItem(`${reportViewStorageKey}:tab`) || sessionStorage.getItem("scoutingReportsTab") || "My Assignments");
   const [query, setQuery] = useState("");
@@ -679,11 +683,11 @@ export default function ScoutingReportsPageFinal() {
   const [playerDataLoading, setPlayerDataLoading] = useState(false);
   const [playerDataError, setPlayerDataError] = useState("");
   const [addingProfilePlayer, setAddingProfilePlayer] = useState(false);
-  const [profilePlayerFormOpen, setProfilePlayerFormOpen] = useState(false);
-  const [missingPlayerDob, setMissingPlayerDob] = useState("");
-  const [missingPlayerNationality, setMissingPlayerNationality] = useState("");
-  const [missingPlayerFoot, setMissingPlayerFoot] = useState("");
-  const [profilePlayerSaveMessage, setProfilePlayerSaveMessage] = useState("");
+  const [profilePlayerFormOpen, setProfilePlayerFormOpen] = useState(() => Boolean(readProfilePlayerDraft().open));
+  const [missingPlayerDob, setMissingPlayerDob] = useState(() => readProfilePlayerDraft().dob || "");
+  const [missingPlayerNationality, setMissingPlayerNationality] = useState(() => readProfilePlayerDraft().nationality || "");
+  const [missingPlayerFoot, setMissingPlayerFoot] = useState(() => readProfilePlayerDraft().foot || "");
+  const [profilePlayerSaveMessage, setProfilePlayerSaveMessage] = useState(() => readProfilePlayerDraft().message || "");
   const [ageDate, setAgeDate] = useState(() => new Date());
   const [summaryDraft, setSummaryDraft] = useState("");
   const [summaryEditing, setSummaryEditing] = useState(false);
@@ -718,6 +722,29 @@ export default function ScoutingReportsPageFinal() {
     localStorage.setItem(profileContentTabStorageKey, profileContentTab);
     sessionStorage.setItem(profileContentTabStorageKey, profileContentTab);
   }, [profileContentTab, profileContentTabStorageKey]);
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(profilePlayerDraftStorageKey, JSON.stringify({ open: profilePlayerFormOpen, dob: missingPlayerDob, nationality: missingPlayerNationality, foot: missingPlayerFoot, message: profilePlayerSaveMessage }));
+    } catch {}
+  }, [profilePlayerDraftStorageKey, profilePlayerFormOpen, missingPlayerDob, missingPlayerNationality, missingPlayerFoot, profilePlayerSaveMessage]);
+  useEffect(() => {
+    if (!profile?.player) return undefined;
+    const scrollKey = `${openPlayerProfileStorageKey}:scroll`;
+    const restoreScroll = () => {
+      const savedPosition = Number(sessionStorage.getItem(scrollKey));
+      if (Number.isFinite(savedPosition) && savedPosition > 0) window.scrollTo(0, savedPosition);
+    };
+    const saveScroll = () => sessionStorage.setItem(scrollKey, String(window.scrollY));
+    const frame = window.requestAnimationFrame(restoreScroll);
+    window.addEventListener("scroll", saveScroll, { passive: true });
+    window.addEventListener("pagehide", saveScroll);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      saveScroll();
+      window.removeEventListener("scroll", saveScroll);
+      window.removeEventListener("pagehide", saveScroll);
+    };
+  }, [profile?.player, openPlayerProfileStorageKey]);
   const [profileFilters, setProfileFilters] = useState(readProfileCheckerFilters);
   const profileFiltersActive = Object.entries(profileFilters).some(([key, value]) => ["performance", "potential"].includes(key) ? value.length > 0 : Boolean(value));
   const summaryKey = String(playerData?.id || playerData?.player_id || profile?.playerId || normalizePlayerName(profile?.player));
@@ -2364,6 +2391,8 @@ export default function ScoutingReportsPageFinal() {
                       ageFromDob(dataValue(...playerDobKeys)) ?? dataValue(...keys)
                     ) : label === "Dominant Foot" ? (
                       reportFoot || dataValue(...keys)
+                    ) : label === "Nationality" ? (
+                      <FlaggedNationality country={dataValue(...keys)} />
                     ) : (
                       dataValue(...keys)
                     )}
