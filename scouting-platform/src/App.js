@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route, useNavigate, useSearchParams } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { supabase } from "./supabaseClient";
@@ -324,6 +324,7 @@ function AppRoutes() {
 // ------------------- HEADER COMPONENT -------------------
 function Header() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, profile } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -376,6 +377,16 @@ function Header() {
     // Keep the current Reports & Assignments view in its session storage when
     // moving between app tabs. Returning through the header should restore the
     // same player/report page instead of forcing the assignments list.
+    // On phones, discard a stale Shortlists origin when entering Reports &
+    // Assignments so the old player profile cannot reopen there.
+    const mobile = typeof window !== "undefined" && window.matchMedia("(max-width: 1100px)").matches;
+    if (mobile && path === "/scouting-reports" && location.pathname !== "/scouting-reports" && localStorage.getItem("scoutingProfileOrigin") === "shortlists") {
+      localStorage.removeItem("scoutingProfilePlayer");
+      localStorage.removeItem("scoutingProfileOrigin");
+      localStorage.removeItem("scoutingProfileReturnPath");
+      navigate(path, { state: { resetScoutingReportsProfile: true } });
+      return;
+    }
     navigate(path);
   };
 
