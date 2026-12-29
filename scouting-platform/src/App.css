@@ -738,6 +738,27 @@ header{z-index:1000!important}.sr-page{position:relative;z-index:1}.sr-pitch{z-i
 .sr-generated-cover .sr-generated-cover-facts strong .sr-nationality-with-flag .sr-country-flag{opacity:1!important;filter:none!important;}
 .sr-recommendation-verdict{display:flex;align-items:center;gap:9px;min-height:36px}.sr-recommendation-verdict>i{display:block;flex:none;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 3px rgba(20,35,50,.06)}.sr-verdict-sign>i{background:#159653}.sr-verdict-monitor>i{background:#e3a008}.sr-verdict-pass>i{background:#d64550}.sr-recommendation-decision .sr-recommendation-verdict select{min-width:0;padding:0;color:#17243b;font-size:25px;line-height:1.2}.sr-verdict-sign select{color:#138447!important}.sr-verdict-monitor select{color:#9a6800!important}.sr-verdict-pass select{color:#c4323d!important}
 
+/* Mobile report pages use the full viewport width; stack the SWOT panels so
+   their headings, controls and text never get squeezed off the page. */
+@media(max-width:700px){
+  .sr-generated-report-preview{box-sizing:border-box;width:100%;max-width:100vw;overflow-x:hidden;padding-right:8px!important;padding-left:8px!important}
+  .sr-generated-report-page{box-sizing:border-box;width:100%;max-width:100%;padding-right:14px;padding-left:14px}
+  .sr-generated-report-toolbar{grid-template-columns:minmax(0,1fr)!important;align-items:stretch;gap:7px!important}
+  .sr-generated-report-toolbar>div:not(.sr-generated-toolbar-actions){grid-column:1!important;grid-row:auto!important;order:0;min-width:0}
+  .sr-generated-report-toolbar>button:first-child{grid-column:1!important;grid-row:auto!important;order:1;justify-self:start;max-width:100%;font-size:13px!important}
+  .sr-generated-report-toolbar>.sr-generated-toolbar-actions{grid-column:1!important;grid-row:auto!important;order:2}
+  .sr-generated-overview-page{padding:18px 10px 18px 42px}
+  .sr-overview-grid{box-sizing:border-box;width:100%;height:auto;min-height:0;grid-template-rows:none}
+  .sr-overview-swot{grid-template-columns:minmax(0,1fr);grid-template-rows:none;min-height:0;overflow:hidden}
+  .sr-overview-swot>section{box-sizing:border-box;width:100%;min-width:0;min-height:0;padding:12px}
+  .sr-overview-swot .sr-generated-bullet-heading{display:flex!important;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .sr-overview-swot .sr-generated-bullet-heading h3{margin:0}
+  .sr-overview-swot .sr-generated-bullet-heading button{position:static;flex:none;max-width:100%;margin:0;font-size:11px}
+  .sr-overview-swot ul{padding-left:17px}
+  .sr-overview-swot li{grid-template-columns:minmax(0,1fr) auto}
+  .sr-overview-swot li textarea{box-sizing:border-box;width:100%;height:auto;min-height:36px;overflow:visible;white-space:pre-wrap;overflow-wrap:anywhere;resize:vertical}
+}
+
 /* Carry all four selected report colours through every report page and its PDF. */
 .sr-generated-report-page:not(.sr-generated-cover){background:var(--generated-report-page,#fff)!important;color:var(--generated-report-ink,#17243b)!important}
 .sr-generated-overview-page{background:color-mix(in srgb,var(--generated-report-page,#fff) 96%,var(--generated-report-highlight,#168da2))!important}
