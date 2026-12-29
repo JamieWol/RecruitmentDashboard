@@ -35,7 +35,10 @@ describe("Västerås SK badge names", () => {
 });
 
 describe("Shenzhen Peng City badge names", () => {
-  test.each(["Shenzhen Peng City", "Shenzhen Peng City FC", "Shenzhen Xinpengcheng", "Shenzhen Xinpengcheng FC"]) ("maps %s to the Shenzhen badge", (name) => {
+  test.each(["Shenzhen Peng City", "Shenzhen Peng City FC", "Shezhen Peng City FC"]) ("maps %s to the renamed Shenzhen badge", (name) => {
+    expect(clubBadgePathFor(name)).toBe("logos/china/shezhen-peng-city-fc.png");
+  });
+  test.each(["Shenzhen Xinpengcheng", "Shenzhen Xinpengcheng FC"]) ("keeps %s pointed at the original Shenzhen badge", (name) => {
     expect(clubBadgePathFor(name)).toBe("logos/china/shenzhen-xinpengcheng.png");
   });
 });
