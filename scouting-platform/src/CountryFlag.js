@@ -1,5 +1,6 @@
 import React from "react";
 import "./countryFlag.css";
+import englandFlag from "./assets/england-flag.png";
 
 const entries = {
   AD: ["andorra", "andorran"], AE: ["united arab emirates", "uae", "emirati"], AF: ["afghanistan", "afghan"],
@@ -41,9 +42,11 @@ const entries = {
 };
 const normalise = (value) => String(value || "").toLocaleLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 const lookup = new Map(Object.entries(entries).flatMap(([code, names]) => names.map((name) => [normalise(name), code])));
-const flagFor = (country) => {
+const codeFor = (country) => {
   const value = String(country || "").trim();
-  const code = /^[A-Za-z]{2}$/.test(value) ? value.toUpperCase() : lookup.get(normalise(value));
+  return /^[A-Za-z]{2}$/.test(value) ? value.toUpperCase() : lookup.get(normalise(value)) || "";
+};
+const flagFor = (code) => {
   if (!code) return "";
   if (code.startsWith("GB_")) {
     const subdivision = code === "GB_ENG" ? "eng" : code === "GB_SCT" ? "sct" : code === "GB_WLS" ? "wls" : "";
@@ -53,7 +56,10 @@ const flagFor = (country) => {
 };
 
 export function CountryFlag({ country, size = 18 }) {
-  const flag = flagFor(country);
+  const code = codeFor(country);
+  if (!code) return null;
+  if (code === "GB_ENG") return <img className="sr-country-flag sr-country-flag-image" src={englandFlag} alt={`${country} flag`} title={country} style={{ width: `${size * 1.35}px`, height: `${size * 1.35}px` }} />;
+  const flag = flagFor(code);
   return flag ? <span className="sr-country-flag" role="img" aria-label={`${country} flag`} title={country} style={{ fontSize: size, lineHeight: 1 }}>{flag}</span> : null;
 }
 
